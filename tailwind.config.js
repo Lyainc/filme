@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  future: { hoverOnlyWhenSupported: true },
   darkMode: ['class', '.theme-dark'],
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx}",
