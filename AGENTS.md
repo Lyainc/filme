@@ -22,7 +22,7 @@ Read only the references relevant to the task:
 - `docs/KOBIS_API.md` for the current server-proxied KOBIS integration
 - `docs/PRINT_CALIBRATION.md` before changing print-sensitive ticket visuals
 - `docs/COPY_TONE_GUIDE.md` before changing user-visible copy
-- `docs/HARNESS.md` before touching the headless Chrome measurement harness, rail slot height, or frame-containment axes
+- `docs/HARNESS.md` before touching the headless Chrome measurement harness, dock height, or frame-containment axes
 - `docs/TESTING.md` for the rationale behind the test rules (CI timeout parity, `mock.module` restore, DOM `received` serialization)
 - `docs/CONTRIBUTING.md` for review-gate/Git/release rationale, removed-feature history (TMDB etc.), and OCR freshness rationale
 - `.agents/skills/ocr-pipeline/SKILL.md` before reading or changing the OCR pipeline
@@ -81,4 +81,4 @@ Always revoke blob URLs for cropped posters, uploaded stamps, signatures, and do
 
 ## Project Status
 
-The current app includes six moods, optional posters, KOBIS search, Gemini OCR, manual cropping, material/coating effects, draft persistence, sharing, and high-resolution export. There is no confirmed next-feature roadmap; do not infer one from old specs.
+The current app includes six moods, optional posters, KOBIS search, Gemini OCR, manual cropping, material/coating effects, draft persistence, sharing, and high-resolution export. The app-screen and mood renewal is tracked in epic #826; do not infer other roadmap items from old specs. Do not reintroduce the removed TMDB in-app poster search: see `docs/CONTRIBUTING.md` section 4.

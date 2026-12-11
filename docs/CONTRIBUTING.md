@@ -84,7 +84,7 @@ PR #739·#740 실측, 2026-08-21. 같은 파일에 같은 import를 다른 줄�
 
 `public/assets/{chains,formats}_transparent/` 파일명이 한때 단일 소스였지만 저작권 문제를 피하려고 **번들 로고를 제거**했다. 지금은 사용자가 도크 사진 모드(`src/components/v2/dock/PhotoPane.tsx`)의 극장/포맷 행이나 온티켓 인플레이스 에디터(`src/components/v2/InPlaceFieldEditor.tsx`)에서 로고를 직접 올리고, 각각 자유 비율 크롭(`useLogoCrop` + `ImageCropModal`)을 거친다.
 
-- `FieldEditSheet`는 #355에서 드로어로 대체됐다. `FieldEditorBody`/`StampSheet`는 살아 있는 앱 호출부가 없다 — 앱이 `src/components/v2/FieldEditorBody.tsx`에서 import하는 건 `DateSheet`·`INPUT_CLS`·`KobisResultList`뿐이고(유일한 importer는 `InPlaceFieldEditor.tsx`), `fieldSheets`·`titleSheetSearch` 테스트가 아직 `FieldEditorBody`를 렌더한다.
+- `FieldEditSheet`는 #355에서 드로어로 대체됐다. `FieldEditorBody`/`StampSheet`는 살아 있는 앱 호출부가 없다 — 앱이 `src/components/v2/FieldEditorBody.tsx`에서 import하는 건 `KobisResultList`뿐이고(유일한 importer는 `InPlaceFieldEditor.tsx`. #826 S3 전에는 `DateSheet`·`INPUT_CLS`도 가져왔다. 날짜 입력은 이제 `InPlaceFieldEditor`가 `@/components/ui/DateInput`을 직접 쓴다), `fieldSheets`·`titleSheetSearch` 테스트가 아직 `FieldEditorBody`를 렌더한다.
 - 옛 `TheaterChainPicker`/`FormatPicker`는 #231에서 제거됐다.
 - 파일 기반 에셋 매니페스트 코드젠(`scripts/generate-asset-manifest.ts` → `assets.generated.ts`, predev/prebuild 훅)은 #196에서 제거됐다.
 
@@ -102,6 +102,21 @@ PR #739·#740 실측, 2026-08-21. 같은 파일에 같은 import를 다른 줄�
 ### 진입 동선 재설계 맥락
 
 진입 동선 재설계(#612·#615·#635)와 포스터 선택 사항화(#631)는 main에 반영됐다. 앱 화면·무드 리뉴얼은 #826 에픽이 다루고, OCR 제목 → 포스터 자동 검색 체인은 #665로 폐기됐다.
+
+### 포스터 사이즈 정책의 변천 (#440 → #525 → #527 · #529)
+
+CLAUDE.md "Core Mechanisms"는 현행 규칙만 쥔다. 아래는 그 규칙이 이렇게 선 경위다.
+
+- **#440**: fit 기본을 contain으로 두고 blur 레터박스 배경이 0.667 포스터와 0.626 캔버스의 차이를 덮게 했다.
+- **#525**: 전 무드 `components.posterFit` 'cover' opt-in을 폐지했다. 사용자가 0.667로 잡은 프레임을 슬롯 비율에 맞춰 다시 잘라내 크롭 화면과 결과가 어긋났고, 그 잘림이 룰 5 위반의 유일한 출처였다. 크롭 모달의 "원본 비율 보존" 토글이 크롭 프레임 비율만 정하게 된 것(크롭과 렌더 fit의 분리)도 이때다.
+- **#527**: cover를 크롭이 아니라 렌더 옵션으로 되살려 DESIGN '크기'의 "꽉 채우기" 토글에 두고(`POSTER_FILL_MOODS`), 대상은 당시 슬롯별 브라우저 실측으로 minimal 하나로 좁혔다: minimal(0.626 캔버스)은 cover 시 가로 6.13%(좌우 각 3.07%) 잘림, editorial·criterion·35mm는 슬롯이 이미 0.667이라 잘림 0%, 당시 Stub 밴드 960×900(1.067)은 세로 37.5% 손실이라 "꽉 채우기"가 아니라 확정한 크롭을 무르는 것이어서 제외했다. 그 뒤 같은 이슈에서 Stub 밴드를 960×900 → **960×640(3:2)**으로 옮겼다(밴드 폭이 캔버스 960으로 잠겨 있어 3:2를 지키는 최대 크기가 유일하게 그것). 세로 크롭이 넘어오면 프레임 427×640 + 좌우 blur 55.6%다.
+- **v5(#524)**: 35mm·35mm Wide·Criterion은 풀블리드 슬롯이 아니라 고정 비율 컷/도판이라 `posterFitProps`를 안 태우고 `Poster`를 직접 부른다(옵션이 의미 없고 `frameInsetY`를 실으면 레터박스 0이 깨진다). 35mm Wide의 포스터 컷만 `fit="cover"`인 건 시안이 cover를 골라서(c1 시안 충실)였는데, 컷이 3:2 가로 판이라 표준 세로 크롭(2:3)과 방향이 어긋나 세로 포스터의 위아래가 잘렸다.
+- **#529**: 그 어긋남을 크롭 쪽에서 풀었다 — 크롭 프리셋 방향이 `LayoutSpec.posterOrientation`을 따른다. 실측(브라우저, 포스터 프레임 rect): 35mm Wide는 세로 크롭에서 세로 −125%(포스터 높이 55.6% 손실) → 가로 크롭에서 −0.05%, 반대로 editorial에 가로 크롭을 넣으면 레터박스 0이 55.6%로 깨진다. 무드별 재크롭(`posterOriginal` 기반 구조 변경)은 결정 2로 범위 밖이고, 가로 출력 해상도 1440×960은 결정 3이다.
+
+### 셸 방향 분기 조건과 랜딩 진입 (#826)
+
+- 옛 결과 hero의 `--hero-dvh-budget`이 프레임 축 조건을 `@container`로 쓴 예였고(1440×900 뷰포트는 landscape인데 400×900 프레임은 portrait), #826 S7에서 방향 분기 없는 `cqh` 한 식으로 바뀌며 걷혔다.
+- 랜딩 진입은 #826 S9에서 옛 링크 쌍("포스터 업로드 · 포스터 없이 직접 입력", #665)이 걷히고 '티켓 스크린샷으로 자동입력' · '직접 입력' 둘이 됐다. 포스터만 따로 고르는 입구를 없앤 이유는 "티켓은 있는데 포스터가 없는" 사람의 갈림길을 없애려는 것이다(`docs/specs/826-s9-landing-attach.yaml`).
 
 ## 5. OCR 최신성 판정 근거 (#388·#793·#806)
 
