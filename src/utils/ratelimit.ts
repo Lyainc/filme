@@ -119,8 +119,10 @@ export function resetRateLimitCacheForTests(): void {
 
 /**
  * OCR은 Google AI Studio free tier 직결이고, 그 한도는 **API 키(프로젝트) 단위**다 —
- * gemini-3.1-flash-lite 기준 15 RPM · 500 RPD (2026-07-13 실측: 429 QuotaFailure의
+ * 15 RPM · 500 RPD — gemini-3.1-flash-lite 기준(2026-07-13 실측: 429 QuotaFailure의
  * quotaId `GenerateRequestsPerMinutePerProjectPerModel-FreeTier`, quotaValue 15).
+ * 한도는 모델별이라 현행 `OCR_MODEL_ID`(3.5 flash-lite)엔 아직 실측이 없다 — 모델을 바꾸면 그
+ * 모델의 무료 티어 한도로 아래 수치를 다시 확인할 것.
  * IP별 카운터만으로는 이 총량을 못 막는다 — IP 10개가 각자 하루치를 쓰면 키가 소진되고,
  * IP 둘이 동시에 버스트하면 1분에 15를 넘겨 Google이 429를 뱉는다(우리는 재시도하지
  * 않으므로 그대로 502 실패로 유저에게 나간다). 그래서 shared 윈도우로 키 총량을 우리가

@@ -49,7 +49,7 @@ bun run dev                  # http://localhost:3000
 - **Framework**: Next.js 16 (Pages Router), React 19, TypeScript
 - **Styling**: Tailwind CSS v3
 - **Ticket rendering**: DOM (JSX/CSS) captured with `html-to-image`; `react-image-crop` for poster cropping
-- **OCR / AI**: Gemini 3.1 Flash Lite vision via `ai` SDK v6 + `@ai-sdk/google` (direct Google AI Studio), Zod schemas, Upstash rate limiting
+- **OCR / AI**: Gemini 3.5 Flash Lite vision via `ai` SDK v6 + `@ai-sdk/google` (direct Google AI Studio), Zod schemas, Upstash rate limiting
 - **Movie data**: KOBIS Open API
 - **Package manager**: Bun
 - **Testing**: `bun run test` with happy-dom + `@testing-library/react` for interaction tests

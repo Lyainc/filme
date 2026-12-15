@@ -11,6 +11,7 @@ import sharp from 'sharp';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'fs';
 import { generateObject, type LanguageModel } from 'ai';
 import { google } from '@ai-sdk/google';
+import { OCR_MODEL_ID } from '../src/utils/ocrModel';
 import { z } from 'zod';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -31,6 +32,9 @@ const RATES: Record<string, { in: number; out: number }> = {
   // #299 후속 — AI Gateway 우회, Google AI Studio 직결(@ai-sdk/google). 가격은 ai.google.dev
   // 공식 리스트 기준(2026-07-12 확인)이라 Gateway 마진이 안 붙는다.
   'google-direct/gemini-3.1-flash-lite': { in: 0.25, out: 1.5 },
+  // 현행 프로덕션 모델(OCR_MODEL_ID = gemini-3.5-flash-lite). 가격은 Vercel AI Gateway·Vertex
+  // 리스트 기준(ai.google.dev 미확인) — 모델을 바꾸면 이 단가도 갈아 끼울 것.
+  [`google-direct/${OCR_MODEL_ID}`]: { in: 0.3, out: 2.5 },
 };
 
 /**

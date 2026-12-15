@@ -49,7 +49,7 @@ bun run dev                  # http://localhost:3000
 - **Framework**: Next.js 16 (Pages Router), React 19, TypeScript
 - **Styling**: Tailwind CSS v3
 - **티켓 렌더링**: DOM(JSX/CSS) + `html-to-image` 캡처, `react-image-crop` 포스터 크롭
-- **OCR / AI**: Gemini 3.1 Flash Lite vision — `ai` SDK v6 + `@ai-sdk/google`(Google AI Studio 직결), Zod 스키마, Upstash rate limit
+- **OCR / AI**: Gemini 3.5 Flash Lite vision — `ai` SDK v6 + `@ai-sdk/google`(Google AI Studio 직결), Zod 스키마, Upstash rate limit
 - **영화 데이터**: KOBIS Open API
 - **Package Manager**: Bun
 - **테스트**: `bun run test` — happy-dom + `@testing-library/react`로 상호작용 테스트
