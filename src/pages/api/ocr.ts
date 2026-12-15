@@ -3,6 +3,7 @@ import { generateObject } from 'ai';
 import { google } from '@ai-sdk/google';
 import { z } from 'zod';
 import { validateOcrRequest } from '@/utils/ocrRoute';
+import { OCR_MODEL_ID } from '@/utils/ocrModel';
 
 /**
  * 클라이언트가 base64 JSON으로 이미지를 보낸다(multipart 대신). Pages Router 기본
@@ -16,7 +17,7 @@ export const config = {
 };
 
 /**
- * Gemini 3.1 Flash Lite vision으로 추출할 7필드 + chain + format.
+ * Gemini flash-lite vision(`OCR_MODEL_ID`)으로 추출할 7필드 + chain + format.
  *
  * 모든 필드를 `.nullable()`로 둔다(`.optional()` 아님). structured output은 optional
  * 필드에서 NoObjectGeneratedError를 던질 수 있어 nullable이 안전하다. 없는 값은 모델이
@@ -78,14 +79,14 @@ function buildSystemPrompt(year: number): string {
 }
 
 /**
- * 티켓 스크린샷(base64) → Gemini 3.1 Flash Lite vision → 구조화 JSON.
+ * 티켓 스크린샷(base64) → Gemini flash-lite vision(`OCR_MODEL_ID`) → 구조화 JSON.
  *
  * Google AI Studio 직결(`@ai-sdk/google`, env `GOOGLE_GENERATIVE_AI_API_KEY`) — AI Gateway를
  * 거치지 않는다. Gateway free tier의 모델별 요청 한도가 실사용에서 자주 걸렸고(무료 크레딧
  * 잔액과 무관하게 paid credits 구매 여부로 게이팅), 직결은 그 한도를 안 탄다. 대가로 Gateway의
  * provider fallback·통합 비용 관측·OIDC 무키 인증은 포기한다(#125·#299).
  *
- * gpt-4o-mini 대비 STRICT 정확도 100% vs 95.6%, 요청당 입력 토큰 1.9k vs 15.3k,
+ * gemini-3.1-flash-lite 실측으로 gpt-4o-mini 대비 STRICT 정확도 100% vs 95.6%, 요청당 입력 토큰 1.9k vs 15.3k,
  * 1000요청 $0.64 vs $2.34 (#125 A/B, 실 티켓 15장). imageDetail은 OpenAI 전용이라 없다 —
  * Gemini는 이미지를 자체 타일링하므로 전처리 폭 512(ocrPreprocess)만으로 충분하다.
  *
@@ -100,7 +101,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const { object } = await generateObject({
-      model: google('gemini-3.1-flash-lite'),
+      model: google(OCR_MODEL_ID),
       maxRetries: 0, // 키 전체 한도 소진 시 재시도로 요청을 늘리지 않는다(#773).
       schema: TicketSchema,
       system: buildSystemPrompt(new Date().getFullYear()),
