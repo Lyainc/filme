@@ -216,61 +216,89 @@
   /* =========================================================
      입력 · 키보드
      ========================================================= */
-  function kb(sel, inner, kind, o) {
+  function kb(sel, name, inner, kind, o) {
     o = o || {};
     var y = ({ title: 67, seat: 85, foot: 94, date: 76, screen: 76 })[sel] || 70;
     var zoom = '<div class="c-canvas" style="overflow:hidden"><div style="position:absolute;left:50%;width:84%;margin-left:-42%;bottom:-' + (o.lift || 30) + '%;aspect-ratio:960/1534;transform:scale(1.18);transform-origin:50% ' + y + '%">' + S.ticket({}) + (sel ? S.sel(sel, { nolab: true }) : '') + '</div></div>';
-    return S.phone(zoom + S.panel('inp', inner, { aria: '입력' }) + (kind === 'none' ? SAFE : S.kbd(kind)));
+    return S.phone(zoom + S.panel('inp', inner, { aria: name + ' 입력', role: 'group' }) + (kind === 'none' ? SAFE : S.kbd(kind)));
   }
-  function ihead(name, id) {
-    return '<div class="c-ph" style="margin-top:0"><label class="t" for="' + id + '" style="font-size:13px;line-height:20px;font-weight:500;color:var(--pr-ink-2)">' + name + '</label><span class="gap"></span><button class="c-ib" aria-label="이전 항목">' + i('back') + '</button><button class="c-ib" aria-label="다음 항목">' + i('next') + '</button><button class="c-btn txt">닫기</button></div>';
+  /* 입력 패널(D12 · D13 ① · D15 2B): 첫 줄 [‹ 이전 항목][입력 자리][› 다음 항목][닫기]. 이름 줄은 없다 — 이름은 입력의
+     안내 글자와 티켓의 재단 표시가 맡는다. 둘째 줄은 옵션이 있는 필드만(표기 · 정밀도 · 재개봉, 별, 글꼴 ‹ 미리보기 ›, 이미지로,
+     KOBIS 결과). 표시 토글은 패널에 없고 정보 목록 눈으로만 바꾼다(D14-1, 재개봉일만 예외). 앱: InPlaceFieldEditor.tsx */
+  function irow(slot) { return '<div class="c-krow"><button class="c-ib" aria-label="이전 항목">' + i('back') + '</button>' + slot + '<button class="c-ib" aria-label="다음 항목">' + i('next') + '</button><button class="c-close"><span>닫기</span></button></div>'; }
+  /* o.blur: 포커스가 목록 · 다른 줄로 간 상태, o.noph: 안내 글자 없음(소수 입력) */
+  function inp(name, id, attrs, o) { o = o || {}; return '<div class="c-field' + (o.blur ? '' : ' focus') + '"><input id="' + id + '" aria-label="' + name + '"' + (o.noph ? '' : ' placeholder="' + name + '"') + (attrs || '') + '></div>'; }
+  /* 둘째 줄 = toolbar. 배타 선택만 radio, 독립 토글(재개봉) · 동작(이미지로)은 그 밖의 버튼(APG toolbar · radio) */
+  function optrow(label, inner) { return '<div class="c-orow" role="toolbar" aria-label="' + label + ' 옵션">' + inner + '</div>'; }
+  function radios(items, sel, label) { return '<div role="radiogroup" aria-label="' + label + '" style="display:contents">' + items.map(function (x) { return '<button class="c-opt" role="radio" aria-checked="' + (x === sel) + '">' + x + '</button>'; }).join('') + '</div>'; }
+  /* 글꼴 ‹ 미리보기 ›(D14-2 A): 이름이 아니라 입력한 글을 그 서체로 보이고, 누르면 키보드 자리에 목록이 열린다(D12). */
+  function fontrow(label, sample, cur, open, img) {
+    return optrow(label, '<button class="c-ib" aria-label="이전 글꼴">' + i('back') + '</button><button class="c-fprev" aria-haspopup="listbox" aria-expanded="' + !!open + '" aria-label="' + label + ' 글꼴, 지금 ' + cur + '">' + sample + '</button><button class="c-ib" aria-label="다음 글꼴">' + i('next') + '</button>' + (img ? '<button class="c-opt">이미지로</button>' : ''));
   }
-  /* 칩 줄 = toolbar. 동작(이미지로)·독립 토글(재개봉)은 라디오 그룹 밖, 배타 선택만 radio(APG toolbar · radio) */
-  function chips(items, sel, label, act, tog) { return '<div class="c-acc" role="toolbar" aria-label="' + label + ' 옵션">' + (act ? '<button class="c-opt act">' + act + '</button>' : '') + '<div role="radiogroup" aria-label="' + label + '" style="display:contents">' + items.map(function (x) { return '<button class="c-opt" role="radio" aria-checked="' + (x === sel) + '">' + x + '</button>'; }).join('') + '</div>' + (tog ? '<button class="c-opt" aria-pressed="false">' + tog + '</button>' : '') + '</div>'; }
+  /* 패널 안 목록(listbox) — 글꼴과 개봉일 표기가 같이 쓴다. 항목 = [미리보기][작은 이름][현재 ✓], 접근 이름은 이름. */
+  function plist(label, items, cur) {
+    return '<ul class="c-plist" role="listbox" aria-label="' + label + '">' + items.map(function (x) { return '<li role="option" aria-selected="' + (x[0] === cur) + '" aria-label="' + x[0] + '"><span class="pv">' + x[1] + '</span><small>' + x[0] + '</small><span class="ck">' + (x[0] === cur ? i('check') : '') + '</span></li>'; }).join('') + '</ul>';
+  }
   function title(state) {
-    var b = ihead('제목 · 필수', 'k1') + '<div class="c-field focus"><input id="k1" value="먼 바" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="k1l"' + S.rl('h') + '></div>';
-    if (state === 'results') b += '<ul class="c-list" id="k1l" role="listbox" style="margin-top:8px"><li role="option"><span class="th"></span><span class="kt"><b>먼 바다</b><small>2024 · 드라마 · 홍길동</small></span></li><li role="option"><span class="th"></span><span class="kt"><b>먼 바다의 소리</b><small>2019 · 다큐멘터리 · 감독 없음</small></span></li></ul>';
-    if (state === 'loading') b += '<div class="c-kh" role="status"><span>검색 중…</span></div><ul class="c-list sk" aria-hidden="true"><li><span class="th"></span><span class="kt"><span class="bar" style="width:46%"></span><span class="bar" style="width:70%;margin-top:6px"></span></span></li></ul>';
-    if (state === 'empty') b += '<p class="c-hint" role="status" style="margin-top:8px">검색 결과가 없어요</p>';
+    var b = irow(inp('제목', 'k1', ' value="먼 바" autocomplete="off"' + S.rl('h')));
+    /* KOBIS 결과(FieldEditorBody.tsx KobisResultList): 둘째 줄 자리, 3행까지 보이고 넘치면 스크롤. 행 = 제목 + 메타 두 줄 버튼 */
+    var R = function (t, m1, m2) { return '<li role="option" aria-selected="false"><button class="kr"><b>' + t + '</b><small>' + m1 + '</small><small>' + m2 + '</small></button></li>'; };
+    if (state === 'results') b += '<ul class="c-klist" role="listbox" aria-label="검색 결과">' + R('먼 바다', '장편 · 홍길동 · 개봉', '2024.05.01. · 드라마 · 한국') + R('먼 바다의 소리', '장편 · 감독 없음 · 개봉', '2019.08.14. · 다큐멘터리 · 한국') + '</ul>';
+    if (state === 'loading') b += '<p class="c-hint" role="status">검색 중…</p>';
+    if (state === 'empty') b += '<p class="c-hint" role="status">검색 결과가 없어요</p>';
     if (state === 'error') b += '<div class="c-acts"><span class="c-hint warn" role="alert" style="flex:1">검색에 실패했어요</span><button class="c-btn txt u">다시 검색</button></div>';
     return b;
   }
   F({ id: 'K-01', page: 'input', name: '제목 입력 · KOBIS 검색', comps: ['C-INP', 'C-FLD', 'C-LIST', 'C-KBD', 'C-SEL'],
-    variants: [{ st: '결과', html: kb('title', title('results')) }, { st: '로딩 · 검색 중', html: kb('title', title('loading')) }, { st: '빈 결과', html: kb('title', title('empty')) }, { st: '오류', html: kb('title', title('error')) }],
-    states: ['입력 패널이 키보드 위에 붙어 이름·입력을 보여 주고(①), 티켓은 고른 필드가 패널 위에 오도록 1.18배로 확대해 가로가 잘리지 않아요(②). 요구 4.', '입력 16px(요구 3). 결과는 입력 아래 목록. 선택 표시 라벨은 입력 중엔 생략(패널이 이름을 보여 줌).'],
-    flow: [['결과 행', 'I-01', '제목·개봉일·출연 채움, 키보드 닫힘'], ['닫기', 'K-08', '복원'], ['다음 ›', 'K-02', '다음 항목']], notes: ['키보드 300은 iOS 근사. 실제는 visualViewport로 재요.'] });
+    variants: [{ st: '결과', html: kb('title', '제목', title('results')) }, { st: '로딩 · 검색 중', html: kb('title', '제목', title('loading')) }, { st: '빈 결과', html: kb('title', '제목', title('empty')) }, { st: '오류', html: kb('title', '제목', title('error')) }],
+    states: ['입력 패널이 키보드 위에 붙고(①), 티켓은 고른 필드가 패널 위에 오도록 확대해요. 배율은 min(1.18, 무대 폭 ÷ 맞춤 폭)이라 가로가 잘리지 않아요(②, D17 1-A). 요구 4.', '첫 줄은 [‹][입력][›][닫기] 하나예요. 이름 줄은 없고 이름은 입력의 안내 글자와 티켓의 재단 표시가 맡아요(D12 · D13 ① · D15 2B). 입력 16px(요구 3).', 'KOBIS 결과는 둘째 줄 자리에 열려 3줄까지 보이고 넘치면 스크롤해요. 고르면 패널이 한 줄로 돌아와요.'],
+    flow: [['결과 행', 'K-01', '제목 · 개봉일 · 출연 채움, 목록만 닫혀 한 줄 패널로'], ['닫기', 'K-08', '복원'], ['다음 ›', 'K-02', '다음 항목']], notes: ['키보드 300은 iOS 근사. 실제는 visualViewport로 재요.'] });
   F({ id: 'K-02', page: 'input', name: '텍스트 입력', comps: ['C-INP', 'C-FLD', 'C-KBD'],
     variants: [
-      { st: '기본 · 작은 필드', html: kb('seat', ihead('좌석', 'k2') + '<div class="c-field focus"><input id="k2" value="H12" enterkeyhint="next"></div>' + chips(['티켓에 표시', '숨김'], '티켓에 표시', '표시'), 'text', { lift: 22 }) },
-      { st: '비어 있음', html: kb('foot', ihead('예매 번호', 'k2b') + '<div class="c-field focus"><input id="k2b" placeholder="예매 번호" enterkeyhint="done"></div>' + chips(['티켓에 표시', '숨김'], '티켓에 표시', '표시'), 'text', { lift: 2 }) }
+      { st: '기본 · 작은 필드', html: kb('seat', '좌석', irow(inp('좌석', 'k2', ' value="H12" enterkeyhint="next"')), 'text', { lift: 22 }) },
+      { st: '비어 있음', html: kb('foot', '예매 번호', irow(inp('예매 번호', 'k2b', ' enterkeyhint="next"')), 'text', { lift: 2 }) }
     ],
-    states: ['필드 옵션은 입력 아래 칩 한 줄(여기선 표시/숨김). Enter는 다음 항목.'], flow: [['닫기', 'K-08', '']], notes: [] });
+    states: ['옵션이 없는 필드는 첫 줄 하나만 있는 한 줄 패널이라 티켓이 남은 높이를 다 써요(D12). Return은 다음 항목, 마지막 필드에선 닫기(D13 ①).', '표시 · 숨김은 패널에 없어요. 정보 목록 행의 눈으로만 바꿔요(D14-1).'], flow: [['닫기', 'K-08', ''], ['‹ · › · Return', 'K-01~K-07', '그 무드가 그리는 필드만 순회']], notes: [] });
   F({ id: 'K-03', page: 'input', name: '% 직접 입력', comps: ['C-SL', 'C-FLD', 'C-KBD'],
-    variants: [{ st: '기본', html: S.phone('<div class="c-canvas"><div class="tkw" style="top:8px;bottom:8px">' + S.ticket({}) + '</div></div>' + S.panel('inp', ihead('재질 강도', 'k3').replace('<button class="c-ib" aria-label="이전 항목">' + i('back') + '</button><button class="c-ib" aria-label="다음 항목">' + i('next') + '</button>', '') + '<div class="c-field focus"><input id="k3" value="60" inputmode="numeric"' + S.rl('h') + '></div>') + S.kbd('num')) }],
-    states: ['값(%)을 누르면 숫자 키패드 + 16px 입력. 범위 밖은 0~100으로 조용히 맞춰요(현행).', '닫으면 들어오기 전 도크 도구로 돌아가요(③).'], flow: [['닫기', 'D-03', '']], notes: ['여섯 % 입력 모두 같은 화면.'] });
+    variants: [{ st: '기본', html: S.phone('<div class="c-canvas"><div class="tkw" style="top:8px;bottom:8px">' + S.ticket({}) + '</div></div>' + S.panel('inp', '<div class="c-krow"><label class="lb" for="k3">재질 강도</label><div class="c-field focus"><input id="k3" value="60" inputmode="numeric" enterkeyhint="done" aria-label="재질 강도 퍼센트"' + S.rl('h') + '></div><button class="c-close"><span>닫기</span></button></div>', { aria: '재질 강도 입력' }) + S.kbd('num')) }],
+    states: ['값(%)을 누르면 키보드에 붙는 한 줄 패널 [이름][숫자][닫기]가 떠요(D17 2-A). 숫자 키패드 + 16px 입력, Return은 닫기. 범위 밖은 0~100으로 조용히 맞춰요(현행).', '닫으면 들어오기 전 도크 도구로 돌아가요(③).'], flow: [['닫기', 'D-03', '']], notes: ['여섯 % 입력 모두 같은 화면.'] });
+  var DATE_FMT = ['2014.11.06.', '2014-11-06', '06·NOV·2014', 'November 6, 2014'];
+  function releaseOpts(open) {
+    return optrow('개봉일', '<div class="c-segbox" role="radiogroup" aria-label="개봉일 정밀도"><button role="radio" aria-checked="false">연</button><button role="radio" aria-checked="false">연·월</button><button role="radio" aria-checked="true">연·월·일</button></div>' +
+      '<button class="c-pick" aria-haspopup="listbox" aria-expanded="' + (open === true) + '" aria-label="개봉일 표기, 지금 점"><span class="bx"><span>2024.05.01.</span>' + i('chev', open === true ? ' style="transform:rotate(180deg)"' : '') + '</span></button><button class="c-opt push" aria-pressed="' + (open === 'reissue') + '">재개봉</button>');
+  }
   F({ id: 'K-04', page: 'input', name: '날짜 입력', comps: ['C-INP', 'C-FLD', 'C-ACC'],
     variants: [
-      { st: '관람일', html: kb('date', ihead('관람일', 'k4') + '<div class="c-field focus"><input id="k4" value="2026-11-15"></div>' + chips(['11.15 토', '2026.11.15', 'NOV 15'], '11.15 토', '표기'), 'text') },
-      { st: '개봉일', html: kb('date', ihead('개봉일 · 필수', 'k4b') + '<div class="c-field focus"><input id="k4b" value="2024-05-01"></div>' + chips(['연', '연·월', '연·월·일'], '연·월·일', '정밀도', null, '재개봉'), 'text') }
+      { st: '관람일', html: kb('date', '관람일', irow(inp('관람일', 'k4', ' type="date" value="2026-11-15"', { noph: true })) + optrow('관람일', radios(DATE_FMT, DATE_FMT[0], '관람일 표기')), 'text') },
+      { st: '개봉일', html: kb('date', '개봉일', irow(inp('개봉일', 'k4b', ' type="date" value="2024-05-01"', { noph: true })) + releaseOpts(false), 'text') },
+      { st: '개봉일 · 재개봉', html: kb('date', '개봉일', irow(inp('개봉일', 'k4c', ' type="date" value="2024-05-01"', { noph: true })) + releaseOpts('reissue') + '<div class="c-krow">' + inp('재개봉일', 'k4d', ' type="date" value="2025-10-01"', { blur: true, noph: true }) + '<span class="t-meta">2025.10.01.</span><button class="c-ib" role="switch" aria-checked="true" aria-label="재개봉일 티켓에 표시" style="color:var(--pr-ink)">' + i('eye') + '</button></div>', 'text') },
+      { st: '개봉일 · 표기 목록', html: kb('date', '개봉일', irow(inp('개봉일', 'k4e', ' type="date" value="2024-05-01"', { blur: true, noph: true })) + releaseOpts(true) + plist('개봉일 표기', [['점', '2024.05.01.'], ['하이픈', '2024-05-01'], ['영문 약어', '01·MAY·2024'], ['영문', 'May 1, 2024']], '점'), 'none') }
     ],
-    states: ['날짜는 OS 날짜 입력(16px). 표기·정밀도·재개봉은 칩 한 줄.', '"재개봉"을 켜면 다음 항목으로 재개봉일이 생겨요.'], flow: [['닫기', 'K-08', '']], notes: ['현행 DateSheet를 입력 패널 칩으로 옮겼어요.'] });
+    states: ['관람일은 둘째 줄에 표기 네 가지 칩이에요.', '개봉일은 옵션 한 줄: 정밀도 세그먼트 · 지금 표기로 쓴 날짜(누르면 키보드 자리에 표기 목록) · 재개봉 토글(D16 3-A). 정밀도가 "연"이면 네 표기가 같아 표기 버튼이 꺼져요.', '"재개봉"을 켜면 재개봉일 줄이 하나 더 생기고, 정보 목록에 행이 없어서 표시 토글(눈)이 여기 남는 유일한 예외예요(D14-1).'], flow: [['닫기', 'K-08', '']], notes: ['옛 DateSheet를 입력 패널 둘째 줄로 옮겼어요.'] });
+  function stars(n) {
+    return '<div class="c-stars" role="radiogroup" aria-label="별점">' + [1, 2, 3, 4, 5].map(function (k) { return '<button role="radio" aria-checked="' + (k <= n) + '" aria-label="' + k + '점" style="color:' + (k <= n ? 'var(--pr-accent)' : 'var(--pr-hair-strong)') + '">' + i('star', k <= n ? ' style="fill:currentColor"' : '') + '</button>'; }).join('') + '</div>';
+  }
+  function stepper(mid) { return '<div class="c-step"><button class="c-ib" aria-label="평점 0.1 내리기"><span class="bx" aria-hidden="true">−</span></button>' + mid + '<button class="c-ib" aria-label="평점 0.1 올리기"><span class="bx" aria-hidden="true">+</span></button></div>'; }
+  var STEPPER = stepper('<button class="nv" id="k5" aria-label="평점 소수 입력 토글">4.0</button>');
   F({ id: 'K-05', page: 'input', name: '평점', comps: ['C-INP', 'C-STAR'],
     variants: [
-      { st: '별점', html: kb(null, ihead('평점', 'k5') + '<div class="c-acts" role="radiogroup" aria-label="별점">' + [1, 2, 3, 4, 5].map(function (n) { return '<button class="c-ib" role="radio" aria-checked="' + (n === 4) + '" aria-label="' + n + '점" style="color:' + (n <= 4 ? 'var(--pr-ink)' : 'var(--pr-hair-strong)') + '">' + i('star', n <= 4 ? ' style="fill:currentColor"' : '') + '</button>'; }).join('') + '<button class="c-btn txt u push" id="k5">4.0</button></div>', 'none') },
-      { st: '소수 입력', html: kb(null, ihead('평점', 'k5b') + '<div class="c-field focus"><input id="k5b" value="4.3" inputmode="decimal"></div>', 'num') }
+      { st: '스테퍼 · 별', html: kb(null, '평점', irow(STEPPER) + stars(4), 'none', { lift: 4 }) },
+      { st: '소수 입력', html: kb(null, '평점', irow(stepper(inp('평점 직접 입력 (0.1 단위)', 'k5b', ' type="number" value="4.3" inputmode="decimal" step="0.1"', { noph: true }))) + stars(4), 'num') }
     ],
-    states: ['별 44×44. 0.1 단위는 숫자를 눌러 키패드로.'], flow: [['닫기', 'K-08', '']], notes: [] });
+    states: ['키보드 없이 첫 줄 [− 숫자 +] 스테퍼(0.1 단위, 누르고 있으면 반복), 둘째 줄 패널 폭 별 다섯(각 44 이상)이에요(D16 4-A).', '숫자를 누르면 가운데 숫자 자리만 소수 입력으로 바뀌고(− + 는 그대로) 키패드가 떠요. 별은 그대로 남고 반 별도 그려요.'], flow: [['닫기', 'K-08', '']], notes: [] });
   var FONTS = ['자동', '고딕', '바탕', '자람', '잉크', '은영', '붓', '쿨가이', '꽃길'];
+  var QUOTE = '파도 소리가 오래 남았다';
   F({ id: 'K-06', page: 'input', name: '서명 · 한줄평', comps: ['C-INP', 'C-ACC', 'C-FLD'],
     variants: [
-      { st: '서명 · 텍스트', html: kb('foot', ihead('서명', 'k6') + '<div class="c-field focus"><input id="k6" value="영화의 순간"></div>' + chips(FONTS, '자동', '서체', '이미지로'), 'text', { lift: 2 }) },
-      { st: '서명 · 이미지', html: kb('foot', ihead('서명', 'k6b') + '<div class="c-acts"><span class="t-body-s" style="flex:1;color:var(--pr-ink-2)">이미지 서명</span><button class="c-btn txt">제거</button><button class="c-btn sec" id="k6b">교체</button></div>', 'none', { lift: 2 }) },
-      { st: '한줄평(크라이테리언)', html: kb('foot', ihead('한줄평', 'k6c') + '<div class="c-field focus"><input id="k6c" value="파도 소리가 오래 남았다"></div>' + chips(FONTS, '바탕', '서체'), 'text', { lift: 2 }) }
+      { st: '서명 · 텍스트', html: kb('foot', '서명', irow(inp('서명', 'k6', ' value="영화의 순간"')) + fontrow('서명', '영화의 순간', '자동', false, true), 'text', { lift: 2 }) },
+      { st: '서명 · 이미지', html: kb('foot', '서명', irow('<div class="c-imgslot"><span class="th" role="img" aria-label="서명 이미지"></span><span class="gap"></span><button class="c-opt">제거</button><button class="c-opt bd" id="k6b">교체</button></div>'), 'none', { lift: 2 }) },
+      { st: '한줄평(크라이테리언)', html: kb('foot', '한줄평', irow(inp('한줄평', 'k6c', ' value="' + QUOTE + '"')) + fontrow('한줄평', QUOTE, '바탕'), 'text', { lift: 2 }) },
+      { st: '한줄평 · 글꼴 목록', html: kb('foot', '한줄평', irow(inp('한줄평', 'k6d', ' value="' + QUOTE + '"', { blur: true })) + fontrow('한줄평', QUOTE, '바탕', true) + plist('한줄평 글꼴', FONTS.map(function (f) { return [f, QUOTE]; }), '바탕'), 'none', { lift: 2 }) }
     ],
-    states: ['서체 9종은 칩 한 줄(가로 스크롤). 구현에선 각 칩을 그 서체로 렌더해요(티켓 폰트라 UI 단일 서체 결정 밖).', '이미지 서명이면 서체 칩이 사라져요. 한줄평 서체는 크라이테리언만.'], flow: [['이미지로 · 교체', 'C-02', '자유 비율 크롭']], notes: [] });
+    states: ['둘째 줄은 글꼴 ‹ 미리보기 ›예요. 이름이 아니라 입력한 글을 그 서체로 보이고, ‹ ›로 하나씩 넘기거나 미리보기를 누르면 키보드 자리에 9종 목록이 열려요(D12 · D14-2 A). 구현은 각 서체로 렌더해요(티켓 폰트라 UI 단일 서체 결정 밖).', '이미지 서명이면 첫 줄 입력 자리가 [이미지][제거][교체]가 되고 둘째 줄은 없어요(D15 5-A). 한줄평 서체는 크라이테리언만. pt 크기 조절은 없어요(D10 · #847).'], flow: [['이미지로 · 교체', 'C-02', '자유 비율 크롭'], ['미리보기', 'K-06', '글꼴 목록(키보드 내려감)']], notes: [] });
   F({ id: 'K-07', page: 'input', name: '로고 텍스트', comps: ['C-INP', 'C-FLD'],
-    variants: [{ st: '기본', html: kb(null, ihead('극장 로고', 'k7') + '<div class="c-field focus"><input id="k7" value="CGV"></div>' + chips(['티켓에 표시', '숨김'], '티켓에 표시', '표시', '이미지로'), 'text') }],
-    states: ['이미지가 있으면 텍스트보다 우선(현행).'], flow: [['이미지로', 'C-02', '']], notes: [] });
+    variants: [{ st: '기본', html: kb(null, '극장 로고', irow(inp('극장 로고', 'k7', ' value="CGV"')) + optrow('극장 로고', '<button class="c-opt push">이미지로</button>'), 'text') }],
+    states: ['이미지가 있으면 텍스트보다 우선(현행). 둘째 줄은 "이미지로" 하나예요.'], flow: [['이미지로', 'C-02', '']], notes: [] });
   F({ id: 'K-08', page: 'input', name: '키보드 닫힌 뒤 복원', comps: ['C-DOCK', 'C-IROW'],
     variants: [{ st: '복원', html: ed({ ticket: { ghost: true }, dock: info({}) }) }],
     states: ['닫기 · 키보드 내림 · 바깥 탭 · 뒤로 네 경로 모두: 들어오기 전 모드·도구로, 티켓은 맞춤 배율, 입력값 유지(요구 4 ③).'], flow: [['행', 'K-02', '다시 입력']], notes: ['종료 경로별 실기기 검증은 S8 Seed.'] });
@@ -297,21 +325,23 @@
   /* =========================================================
      메뉴
      ========================================================= */
+  /* D09 확정안(S2 구현): 카드 두 장(설정 · 문서), 행 44, 머리줄 · 닫기 버튼 없음. 스크림은 상단 줄 아래부터라 ⋯ 재탭이 닫기예요.
+     앱: EditorMenu.tsx */
   function menu(o) {
     o = o || {};
-    var sheet = '<div class="c-scrim" aria-hidden="true"></div><div class="c-sheet" role="dialog" aria-modal="true" aria-label="편집 메뉴"><div class="hd"><span class="t">메뉴</span><button class="c-ib" aria-label="닫기">' + i('close') + '</button></div>' +
-      '<button class="c-mi"><span class="lb">스크린샷으로 자동입력</span></button>' +
-      '<div class="c-mi"><span class="lb">빈 항목 표시</span><span class="c-sw" role="switch" aria-checked="false" aria-label="빈 항목 표시"></span></div>' +
-      '<div class="c-mi" role="group" aria-label="테마"><span class="lb">테마</span><span class="seg"><span class="on">시스템</span><span>라이트</span><span>다크</span></span></div>' +
-      '<div class="c-mi"><span class="lb">자동저장' + (o.autoOff ? '' : '<small>11:42 저장</small>') + '</span><span class="c-sw' + (o.autoOff ? '' : ' on') + '" role="switch" aria-checked="' + !o.autoOff + '" aria-label="자동저장"></span></div>' +
-      '<button class="c-mi"><span class="lb">임시저장</span></button>' +
-      '<button class="c-mi' + (o.armed ? ' armed' : '') + '"><span class="lb">' + (o.armed ? '한 번 더 눌러 전체 삭제' : '초기화') + '</span></button></div>';
+    var sw = function (lb, on, aria, meta) { return '<button class="c-mi" role="switch" aria-checked="' + !!on + '" aria-label="' + (aria || lb) + '"><span class="lb row">' + lb + (meta ? '<small>' + meta + '</small>' : '') + '</span><span class="c-sw' + (on ? ' on' : '') + '" aria-hidden="true"></span></button>'; };
+    var sheet = '<div class="c-scrim below-tb" aria-hidden="true"></div><div class="c-sheet m" role="dialog" aria-modal="true" aria-label="편집 메뉴">' +
+      '<div class="c-mcard" role="group" aria-label="설정">' + sw('빈 항목 표시', false) +
+      '<div class="c-mi" role="radiogroup" aria-label="테마"><span class="lb">테마</span><span class="seg"><button role="radio" aria-checked="true" class="on">시스템</button><button role="radio" aria-checked="false" tabindex="-1">라이트</button><button role="radio" aria-checked="false" tabindex="-1">다크</button></span></div>' +
+      sw('자동저장', !o.autoOff, o.autoOff ? '자동저장 꺼짐' : '자동저장 켜짐', o.autoOff ? '' : '11:42 저장') + '</div>' +
+      '<div class="c-mcard" role="group" aria-label="문서"><button class="c-mi"><span class="lb">스크린샷으로 자동입력</span></button><button class="c-mi"><span class="lb">임시저장</span></button>' +
+      '<button class="c-mi' + (o.armed ? ' armed' : '') + '"><span class="lb">' + (o.armed ? '한 번 더 눌러 전체 삭제' : '초기화') + '</span></button></div></div>';
     return S.phone(tb({ menuOpen: true }) + S.canvas({}) + design('무드', S.thumbs('minimal')) + sheet);
   }
   F({ id: 'M-01', page: 'menu', name: '메뉴 시트', comps: ['C-MENU', 'C-SWT', 'C-SEG'],
     variants: [{ st: '기본', html: menu({}) }, { st: '초기화 확인 대기', html: menu({ armed: true }) }, { st: '자동저장 꺼짐', html: menu({ autoOff: true }) }],
-    states: ['행 52. 초기화는 2탭 arm 유지(3.2초, 첫 탭 뒤 350ms 무시, 메뉴 닫으면 해제). 잠긴 문구 그대로.', '포스터 교체는 사진 모드로 옮겨서 메뉴에서 뺐어요.'],
-    flow: [['스크린샷으로 자동입력', 'E-02 · E-05', '인식'], ['임시저장', 'M-02', '"임시저장했어요"'], ['초기화 두 번', 'L-01', '"초기화했어요"']], notes: [] });
+    states: ['카드 두 장: 설정(빈 항목 표시 · 테마 · 자동저장) / 문서(스크린샷으로 자동입력 · 임시저장 · 초기화). 행 44, 머리줄 · 닫기 버튼 없음(D09).', '닫기는 시트 밖 탭 · ⋯ 다시 누르기 · Escape예요. 스크림은 상단 줄 아래부터 덮어서 ⋯가 늘 눌려요.', '초기화는 2탭 arm 유지(3.2초, 첫 탭 뒤 350ms 무시, 메뉴 닫으면 해제). 잠긴 문구 그대로.', '포스터 교체 · 재크롭 · 고급 설정 행은 없어요(D06). 포스터는 사진 모드가 맡아요.'],
+    flow: [['스크린샷으로 자동입력', 'E-02 · E-05', '인식'], ['임시저장', 'M-02', '"임시저장했어요"'], ['초기화 두 번', 'L-01', '"초기화했어요"'], ['⋯ · 밖 탭 · Escape', 'E-01', '닫기']], notes: [] });
   F({ id: 'M-02', page: 'menu', name: '저장 통보·실패', comps: ['C-TST'],
     variants: [
       { st: '기본 · 임시저장함', html: ed({ dock: design('무드', S.thumbs('minimal')), toast: S.toast('임시저장했어요', { bottom: 12 }) }) },
