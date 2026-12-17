@@ -990,6 +990,11 @@ try {
         save: rect(t('result-save')),
         link: rect(t('result-link')),
         share: rect(t('result-share')),
+        // 버튼 라벨이 칸 안에 한 줄로 다 드는가(PLAN05 R01) — 보이는 라벨 span의 글자 폭이 칸 폭을 넘으면 잘린 것이다.
+        labelsFit: ['result-save', 'result-link', 'result-share'].map((id) => {
+          const label = t(id)?.querySelector('span:not(.sr-only)');
+          return !!label && label.scrollWidth <= label.clientWidth + 0.5;
+        }),
         notice: rect(t('result-notice')),
         expiry: rect(t('result-expiry')),
         alert: rect(t('result-alert')),
@@ -1132,6 +1137,7 @@ try {
     c.heroWidth = r.hero.w <= f.w - 32 + 0.5;
     c.heroCentered = within1(r.hero.left - f.left, f.right - r.hero.right);
     c.buttonsMin44 = [r.save, r.link, r.share].every((b) => b.h >= 43.5);
+    c.buttonLabelsFit = r.labelsFit.every(Boolean);
     c.heroMatchesScaleWrapper = within1(r.hero.h, r.wrapper.h);
     if (kind === 'portrait') {
       c.heroGapTop8 = within1(r.hero.top - r.topbar.bottom, 8);

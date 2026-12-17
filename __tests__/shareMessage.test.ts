@@ -155,7 +155,7 @@ describe('ResultPanel → navigator.share 실제 조립 경로 (#504: #394가 �
       }),
     );
 
-    await user.click(await screen.findByRole('button', { name: '공유' }));
+    await user.click(await screen.findByRole('button', { name: '링크 공유' }));
     await waitFor(() => expect(calls.length).toBe(1));
 
     const payload = calls[0];

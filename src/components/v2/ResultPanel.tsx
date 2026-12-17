@@ -21,8 +21,11 @@ const ALERT_COPY: Record<'save' | 'link', string> = {
 /** 고지 블록 높이 — 만료 한 줄 + 고지 두 줄(16px 줄높이). ResultStage의 세로 예산이 이 값을 뺀다. */
 export const RESULT_NOTICE_BLOCK_PX = 48;
 
-// 보조 버튼([링크] · [공유]) 공통 모양.
-const SECONDARY_BUTTON = 'flex min-h-touch items-center justify-center gap-1.5 rounded-field-sm border border-hair bg-s2 px-2 text-body font-medium text-ink transition-colors disabled:cursor-not-allowed disabled:text-ink-3';
+// 세 버튼 공통 — 아이콘 간격 4 · 좌우 여백 8로 줄여야 320px 프레임에서도 라벨이 한 줄에 든다(라벨 실측 폭
+// 64 · 52 · 24px, 14px 본문). 줄바꿈 대신 칸 안에서 잘리게 nowrap을 건다.
+const ACTION_BUTTON = 'flex min-h-touch items-center justify-center gap-1 whitespace-nowrap rounded-field-sm px-2 text-body transition-colors disabled:cursor-not-allowed';
+// 보조 버튼([링크 복사] · [공유]) 공통 모양.
+const SECONDARY_BUTTON = cn(ACTION_BUTTON, 'border border-hair bg-s2 font-medium text-ink disabled:text-ink-3');
 
 const RESULT_NOTICE_SAVED = '저장했어요';
 const RESULT_NOTICE_COPIED = '링크를 복사했어요';
@@ -50,7 +53,7 @@ interface ResultPanelProps extends ResultTicketInput {
 }
 
 /**
- * 결과 화면의 조작 블록(#826 S7, 마스터 R-01~R-03 · D11 A) — 화면 밖 캡처 대상 + [저장] [링크] [공유] 한 줄 +
+ * 결과 화면의 조작 블록(#826 S7, 마스터 R-01~R-03 · D11 A) — 화면 밖 캡처 대상 + [이미지 저장] [링크 복사] [공유] 한 줄 +
  * 비공식 고지. 경고 상자와 대체 링크 칸은 버튼 줄 위에 겹쳐 떠서 티켓 크기를 바꾸지 않는다(constraint-19).
  *
  * 동작은 훅이 쥔다: 캡처 줄 · 미리 캡처 · 세대(`useResultCapture`), 파일 저장(`useResultSave`), 링크 · 공유
@@ -169,18 +172,19 @@ export function ResultPanel({
         )}
 
         {/* minmax(0, …) — fr의 최소가 내용 폭(auto)이면 진행 중 라벨이 링크 칸을 96→130px로 밀어 세 버튼 폭이 바뀌었다
-            (#826 리뷰 02 실측, 375·393 모두). 칸 폭은 상태와 무관하게 고정이다. */}
-        <div data-testid="result-actions" className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2">
+            (#826 리뷰 02 실측, 375·393 모두). 칸 폭은 상태와 무관하게 고정이다. 비율은 라벨 길이를 따른다 — 320px
+            프레임(버튼 줄 288)에서 108 · 95 · 69px로 각 버튼 필요 폭(100 · 88 · 60)을 넘는다. */}
+        <div data-testid="result-actions" className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1.1fr)_minmax(0,0.8fr)] gap-2">
           <button
             type="button"
             data-testid="result-save"
             onClick={handleSave}
             disabled={permaLoading}
             aria-busy={saveState === 'loading' || undefined}
-            className={cn(pressableVariants(), 'flex min-h-touch items-center justify-center gap-1.5 rounded-field-sm bg-accent px-3 text-body font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50')}
+            className={cn(pressableVariants(), ACTION_BUTTON, 'bg-accent font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-50')}
           >
             {saveState === 'loading' ? <Spinner /> : saveState === 'success' ? <CheckIcon /> : <DownloadIcon />}
-            <span>저장</span>
+            <span className="truncate">이미지 저장</span>
           </button>
           <button
             type="button"
@@ -191,19 +195,21 @@ export function ResultPanel({
             className={cn(pressableVariants(), SECONDARY_BUTTON)}
           >
             {permaLoading ? <Spinner /> : <LinkIcon />}
-            {/* 보이는 라벨은 고정이고 진행은 스피너가 말한다 — '링크 만드는 중…'은 고정 칸(≈96px)에 안 들어가 잘린다.
+            {/* 보이는 라벨은 고정이고 진행은 스피너가 말한다 — 진행 문구는 고정 칸에 안 들어가 잘린다.
                 접근명에는 진행 상태를 남긴다(aria-busy와 함께). */}
-            <span className="truncate">링크{permaLoading && <span className="sr-only"> 만드는 중…</span>}</span>
+            <span className="truncate">링크 복사{permaLoading && <span className="sr-only"> 중…</span>}</span>
           </button>
           <button
             type="button"
             data-testid="result-share"
             onClick={handleShare}
             disabled={isBusy}
+            // 보이는 '공유'는 링크를 보내는 동작이라 접근명에서 대상을 밝힌다 — 보이는 글자를 포함한다(label-in-name).
+            aria-label="링크 공유"
             className={cn(pressableVariants(), SECONDARY_BUTTON)}
           >
             <ShareIcon />
-            <span>공유</span>
+            <span className="truncate">공유</span>
           </button>
         </div>
 

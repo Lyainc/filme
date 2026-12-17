@@ -161,7 +161,7 @@ describe('#858 저장본 미리 캡처', () => {
     render(stage());
     await flush();
     await settle(0);
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
     expect(captureCalls).toBe(1);
     expect(shareFileCalls).toEqual([{ size: 3, inClick: true }]);
@@ -171,9 +171,9 @@ describe('#858 저장본 미리 캡처', () => {
     render(stage());
     await flush();
     await settle(0);
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
     expect(captureCalls).toBe(1);
     expect(shareFileCalls.map((c) => c.inClick)).toEqual([true, true]);
@@ -182,7 +182,7 @@ describe('#858 저장본 미리 캡처', () => {
   test('미리 캡처 중에 누르면 끝나길 기다려 그 파일을 쓴다(캡처 추가 없음)', async () => {
     render(stage());
     await flush();
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
     expect(shareFileCalls.length).toBe(0);
     await settle(0);
@@ -200,7 +200,7 @@ describe('#858 저장본 미리 캡처', () => {
     await settle(0, JPEG_3);
     expect(captureCalls).toBe(2);
     await settle(1, JPEG_6);
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
     expect(shareFileCalls).toEqual([{ size: 6, inClick: true }]);
   });
@@ -208,7 +208,7 @@ describe('#858 저장본 미리 캡처', () => {
   test('기다리던 미리 캡처가 내용 변경으로 밀려나면 옛 클릭은 조용히 멈춘다(대신 캡처 · 공유 · 경고 없음)', async () => {
     const { rerender } = render(stage());
     await flush();
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
     rerender(stage({ ...MOVIE, title: 'OTHER' }));
     await flush();
@@ -220,7 +220,7 @@ describe('#858 저장본 미리 캡처', () => {
     expect(screen.queryByRole('alert') === null).toBe(true);
     expect(screen.getByTestId('result-save').getAttribute('aria-busy')).toBe(null);
     // 새 내용의 [저장]은 바로 그 파일로 클릭 안에서 공유한다(옛 가드에 묶이지 않음).
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
     expect(shareFileCalls).toEqual([{ size: 6, inClick: true }]);
     expect(maxActive).toBe(1);
@@ -233,7 +233,7 @@ describe('#858 저장본 미리 캡처', () => {
       pending[0].reject(new Error('boom'));
     });
     await flush();
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
     expect(captureCalls).toBe(2);
     expect(shareFileCalls.length).toBe(0);
@@ -277,7 +277,7 @@ describe('#167 캡처 직렬화', () => {
     render(stage());
     await flush();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '링크' }));
+      fireEvent.click(screen.getByRole('button', { name: '링크 복사' }));
     });
     await flush();
     expect(captureCalls).toBe(1);
@@ -293,8 +293,8 @@ describe('#167 캡처 직렬화', () => {
     render(stage());
     await flush();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '저장' }));
-      fireEvent.click(screen.getByRole('button', { name: '저장' }));
+      fireEvent.click(screen.getByRole('button', { name: '이미지 저장' }));
+      fireEvent.click(screen.getByRole('button', { name: '이미지 저장' }));
     });
     await flush();
     expect(captureCalls).toBe(1);
@@ -311,7 +311,7 @@ describe('세대 — 입력 변경 · 떠남이면 부수효과 전에 멈춘다
       croppedImageUrl: 'blob:fake', movieInfo: MOVIE, components: COMPONENTS, fieldVisibility: ALL_ON, onNotice,
     }));
     await flush();
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
     unmount();
     await settle(0);
@@ -323,7 +323,7 @@ describe('세대 — 입력 변경 · 떠남이면 부수효과 전에 멈춘다
     moodReady = false;
     const { rerender } = render(stage());
     await flush();
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
     rerender(stage({ ...MOVIE, title: 'OTHER' }));
     await flush();
@@ -336,7 +336,7 @@ describe('세대 — 입력 변경 · 떠남이면 부수효과 전에 멈춘다
     canShare = false;
     const { rerender } = render(stage());
     await flush();
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
     expect(captureCalls).toBe(1);
     rerender(stage({ ...MOVIE, title: 'OTHER' }));
@@ -352,7 +352,7 @@ describe('세대 — 입력 변경 · 떠남이면 부수효과 전에 멈춘다
     const { unmount } = render(stage());
     await flush();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '링크' }));
+      fireEvent.click(screen.getByRole('button', { name: '링크 복사' }));
     });
     await flush();
     expect(captureCalls).toBe(1);
@@ -367,7 +367,7 @@ describe('세대 — 입력 변경 · 떠남이면 부수효과 전에 멈춘다
     const { rerender } = render(stage());
     await flush();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '링크' }));
+      fireEvent.click(screen.getByRole('button', { name: '링크 복사' }));
     });
     await flush();
     rerender(stage({ ...MOVIE, title: 'OTHER' }));
@@ -383,7 +383,7 @@ describe('세대 — 입력 변경 · 떠남이면 부수효과 전에 멈춘다
     const { unmount } = render(stage());
     await flush();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '링크' }));
+      fireEvent.click(screen.getByRole('button', { name: '링크 복사' }));
     });
     await flush();
     unmount();
@@ -406,7 +406,7 @@ describe('세대 — 입력 변경 · 떠남이면 부수효과 전에 멈춘다
       const { rerender } = render(stage());
       await flush();
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: '공유' }));
+        fireEvent.click(screen.getByRole('button', { name: '링크 공유' }));
       });
       await settle(0);
       expect(fetchCalls).toBe(1);
@@ -434,7 +434,7 @@ describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () 
   }
   async function clickLink() {
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '링크' }));
+      fireEvent.click(screen.getByRole('button', { name: '링크 복사' }));
     });
     await flush();
   }
@@ -444,7 +444,7 @@ describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () 
     moodReady = false;
     render(stage());
     await flush();
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
     expect(captureCalls).toBe(0);
     expect(downloadCalls).toBe(0);
@@ -496,7 +496,7 @@ describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () 
     rerender(stage({ ...MOVIE, title: 'OTHER' }));
     await flush();
     expect(screen.getByTestId('result-link').getAttribute('aria-busy')).toBe(null);
-    clickSync('저장');
+    clickSync('이미지 저장');
     await flush();
     rerender(stage({ ...MOVIE, title: 'THIRD' }));
     await flush();
