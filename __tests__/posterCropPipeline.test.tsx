@@ -420,7 +420,7 @@ describe('키보드 전용 포스터 업로드 경로 (#608)', () => {
     render(<MobileHarness onPhoto={(p) => { photo = p; }} />);
 
     // ① 주 버튼까지 Tab으로 도달 + Enter가 파일 선택이 아니라 시트를 연다.
-    await tabTo(user, landingCta(), '티켓 스크린샷으로 자동입력');
+    await tabTo(user, landingCta(), '티켓 또는 포스터로 시작');
     await user.keyboard('{Enter}');
     await screen.findByTestId('landing-attach-sheet');
 

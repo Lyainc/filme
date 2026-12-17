@@ -64,7 +64,7 @@ describe('랜딩 무드 전시 탭 타깃 (#615 → #826 S5 → S9, WCAG 2.2 SC 
     expect(buttons.length).toBe(GALLERY_LAYOUTS.length);
     // 높이 식은 전시 높이와 폭(엿보기 자리 112px를 뺀 폭의 세로 환산) 중 작은 쪽이다 — 세로로 긴 프레임에서 카드가 프레임
     // 폭을 넘지 않게(S9 헤드리스 캡처 2026-11-24). happy-dom은 min() · cq 단위를 버려 인라인 값을 못 읽으니 상수로 잠근다.
-    expect(CARD_H).toBe('min(calc(100cqh - 44px), calc((100cqw - 112px) * 1534 / 960))');
+    expect(CARD_H).toBe('min(calc(100cqh - 56px), calc((100cqw - 112px) * 1534 / 960))');
     for (const button of buttons) {
       // 옆 카드는 의도된 0.82배 엿보기라 assertNoShrink(인라인 scale<1 금지)는 가운데 카드에만 건다 — 옆은 배율 하한만 잠근다.
       if (button.getAttribute('aria-pressed') === 'true') assertNoShrink(button, nameOf(button));
@@ -88,7 +88,8 @@ describe('랜딩 무드 전시 탭 타깃 (#615 → #826 S5 → S9, WCAG 2.2 SC 
     const gallery = within(landing()).getByTestId('mood-gallery');
     expect(gallery.querySelectorAll('button[aria-hidden="true"]')).toHaveLength(0);
     expect(gallery.querySelectorAll('button[tabindex="-1"]')).toHaveLength(0);
-    expect(within(gallery).getAllByRole('button')).toHaveLength(GALLERY_LAYOUTS.length);
+    expect(cards()).toHaveLength(GALLERY_LAYOUTS.length);
+    expect(within(gallery).getByRole('button', { name: '자동 전시 정지' }).className).toContain('h-touch w-touch');
   });
 
   test('동작 줄이기 격자 카드도 24px 하한을 넘는다 — 3열이 가장 좁은 프레임에서도 칸마다 24px 이상', () => {

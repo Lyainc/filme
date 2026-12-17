@@ -64,23 +64,24 @@
     } else {
       var live = sh ? S.ticket({ poster: sh.poster ? 'img' : 'none', empty: !sh.poster && sh.ss !== 'done', ghost: true }) : S.ticket({});
       gal = '<div class="c-gal k" aria-roledescription="carousel" aria-label="무드 전시"' + S.rl('w') + '>' +
+        (sh ? '' : '<button class="playback" aria-label="자동 전시 정지">Ⅱ</button>') +
         (sh ? '' : '<button class="cd s l" tabindex="-1" aria-label="스텁">' + S.ticket({}) + '</button><button class="cd s r" aria-label="크라이테리언">' + S.ticket({}) + '</button>') +
         '<button class="cd" aria-pressed="true" aria-label="미니멀"' + (sh ? ' data-live="true"' : '') + '>' + live + CM + '</button>' +
         '<div class="prog" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span><span></span></div></div>';
     }
     var bottom;
     if (sh) {
-      var ssSub = sh.ss === 'busy' ? ATT.busy : sh.ss === 'done' ? ATT.done : sh.ss === 'err' || sh.ss === 'info' ? sh.err : '';
+      var ssSub = sh.ss === 'busy' ? ATT.busy : sh.ss === 'done' ? ATT.done : sh.ss === 'err' || sh.ss === 'info' ? sh.err : '영화와 관람 정보를 자동 입력해요';
       bottom = '<div class="c-asheet" role="dialog" aria-modal="true" aria-label="티켓과 포스터"' + S.rl('h') + '>' +
         '<div class="hd"><span class="t">티켓과 포스터</span><button class="c-ib" aria-label="닫기">' + i('close') + '</button></div>' +
         '<button class="c-ar"><span class="th">' + i('scan') + '</span><span class="tx"><b>티켓 스크린샷</b>' + (ssSub ? '<small' + (sh.ss === 'err' ? ' class="err"' : '') + '>' + ssSub + '</small>' : '') + '</span></button>' +
         (sh.act ? '<button class="c-btn txt u" style="align-self:flex-end">' + sh.act + '</button>' : '') +
-        '<button class="c-ar"><span class="th' + (sh.poster ? ' img' : '') + '">' + (sh.poster ? '' : i('pic')) + '</span><span class="tx"><b>포스터</b>' + (sh.poster ? '' : '<small>선택</small>') + '</span></button>' +
+        '<button class="c-ar"><span class="th' + (sh.poster ? ' img' : '') + '">' + (sh.poster ? '' : i('pic')) + '</span><span class="tx"><b>포스터</b>' + (sh.poster ? '' : '<small>포스터만으로도 시작할 수 있어요</small>') + '</span></button>' +
         '<button class="mk-btn' + (sh.make ? ' on' : '') + '"' + (sh.make ? '' : ' aria-disabled="true"') + '>만들기</button>' + SAFE + '</div>';
     } else {
       bottom = '<div class="c-lb">' +
         (o.resume ? '<button class="c-resume"' + S.rl('h') + '><span class="rt"><small>이어서 만들기</small><b>' + (o.resume === 'untitled' ? '제목 없는 티켓' : o.resume) + '</b></span><span class="t-meta">11월 15일</span>' + i('next') + '</button>' : '') +
-        '<button class="c-btn pri cta block"' + S.rl('h') + '>' + i('scan') + '티켓 스크린샷으로 자동입력</button>' +
+        '<button class="c-btn pri cta block"' + S.rl('h') + '>' + i('scan') + '티켓 또는 포스터로 시작</button>' +
         '<button class="c-btn sec cta block">직접 입력</button>' + SAFE + '</div>';
     }
     var notice = o.notice ? '<div class="c-sheet k" role="dialog" aria-modal="true" aria-label="이용 고지"><div class="hd"><span class="t">이용 고지</span><button class="c-ib" aria-label="닫기">' + i('close') + '</button></div>' +
@@ -90,9 +91,9 @@
   }
   F({ id: 'L-01', page: 'landing', name: '랜딩 · 첫 방문', comps: ['C-WM', 'C-CAR', 'C-BTN'],
     variants: [{ st: '기본 · 전시 재생', html: landing({}) }, { st: '동작 줄이기', html: landing({ grid: true }) }, { st: '이용 고지 시트', html: landing({ notice: true }) }],
-    states: ['워드마크 줄 바로 아래에 큰 가운데 티켓 한 장이 서요. 옆 카드는 0.82배 · 불투명도 .5로 양옆에서 엿보고, 전시 가장자리에서 잘려요.', '전시는 4초마다 넘어가요. 누르고 있거나 포커스가 들어오면 멈추고, 떼면 다시 돌아요. 카드를 탭하면 고르기만 해요(진입 아님). 고른 카드 둘레에 accent 재단 표시 네 개가 서고, 아래 5칸 진행 막대가 지금 칸을 보여요.', '시작은 아래 버튼 둘뿐이에요: "티켓 스크린샷으로 자동입력"(accent) · "직접 입력"(같은 높이). 헤드라인 · 서브 · 링크 쌍 · 아래 판은 없어요.', '동작 줄이기(OS 설정)면 자동 전환 없이 3열 격자로 전부 보여요. 탭은 고르기고 재단 표시가 고른 카드로 옮겨 가요. 35mm 와이드는 가로라 전시에서 빠져요.', '"이용 고지"는 워드마크 줄 오른쪽 끝 글자 버튼이에요. 누르면 작은 아래 시트가 열리고(어둡게 덮지 않음, 밖을 탭하면 닫힘) 고지 문구 · 글꼴 크레딧 · GitHub가 들어 있어요. 문구는 그대로예요.'],
-    flow: [['티켓 스크린샷으로 자동입력', 'L-03', '첨부 시트 열기(전시가 시트 위로 올라 옆 카드 숨김)'], ['직접 입력', 'E-02', '고른 무드의 빈 티켓 편집'], ['전시 카드 탭', 'L-01', '그 카드를 고르기(진입 아님)'], ['가로 스와이프', 'L-01', '전시 한 칸'], ['이용 고지', 'L-01', '이용 고지 시트(밖 탭 · 닫기로 닫힘)']],
-    notes: ['S9(D25-12)로 랜딩을 다시 짰어요. 소유자 결정: 헤드라인 · 서브 · 기둥(beam) · 아래 판 · "1 / 5" 표시 · 링크 쌍 · 접힌 고지를 걷고, 카드 탭은 진입이 아니라 고르기로 바꿨어요.', '카드 높이는 min(전시 높이 − 44px, (전시 폭 − 112px) × 1534/960)예요. 세로로 긴 프레임에서 폭만 따라 늘어나 옆 카드 · 재단 표시가 밀리는 걸 막아요.', '고지 문구 상수는 결과 화면 · 공유 페이지와 같은 것을 써요.'] });
+    states: ['워드마크 줄 바로 아래에 큰 가운데 티켓 한 장이 서요. 옆 카드는 0.82배 · 불투명도 .5로 양옆에서 엿보고, 전시 가장자리에서 잘려요.', '전시는 4초마다 넘어가요. 누르는 동안과 시트가 열린 동안은 일시 정지해요. 탭·스와이프·키보드 포커스 뒤에는 재개 버튼을 누르기 전까지 선택을 유지해요. 고른 카드 둘레에 accent 재단 표시 네 개가 서고, 아래 5칸 진행 막대가 지금 칸을 보여요.', '시작은 아래 버튼 둘뿐이에요: "티켓 또는 포스터로 시작"(accent) · "직접 입력"(같은 높이). 헤드라인 · 서브 · 링크 쌍 · 아래 판은 없어요.', '동작 줄이기(OS 설정)면 자동 전환 없이 3열 격자로 전부 보여요. 탭은 고르기고 재단 표시가 고른 카드로 옮겨 가요. 35mm 와이드는 가로라 전시에서 빠져요.', '"이용 고지"는 워드마크 줄 오른쪽 끝 글자 버튼이에요. 누르면 작은 아래 시트가 열리고(어둡게 덮지 않음, 밖을 탭하면 닫힘) 고지 문구 · 글꼴 크레딧 · GitHub가 들어 있어요. 문구는 그대로예요.'],
+    flow: [['티켓 또는 포스터로 시작', 'L-03', '첨부 시트 열기(전시가 시트 위로 올라 옆 카드 숨김)'], ['직접 입력', 'E-02', '고른 무드의 빈 티켓 편집'], ['전시 카드 탭', 'L-01', '그 카드를 고르기(진입 아님)'], ['가로 스와이프', 'L-01', '전시 한 칸'], ['이용 고지', 'L-01', '이용 고지 시트(밖 탭 · 닫기로 닫힘)']],
+    notes: ['S9(D25-12)로 랜딩을 다시 짰어요. 소유자 결정: 헤드라인 · 서브 · 기둥(beam) · 아래 판 · "1 / 5" 표시 · 링크 쌍 · 접힌 고지를 걷고, 카드 탭은 진입이 아니라 고르기로 바꿨어요.', '카드 높이는 min(전시 높이 − 56px, (전시 폭 − 112px) × 1534/960)예요. 세로로 긴 프레임에서 폭만 따라 늘어나 옆 카드 · 재단 표시가 밀리는 걸 막아요.', '고지 문구 상수는 결과 화면 · 공유 페이지와 같은 것을 써요.'] });
   F({ id: 'L-02', page: 'landing', name: '랜딩 · 이어서 만들기', comps: ['C-RES', 'C-BTN'],
     variants: [{ st: '저장본 있음', html: landing({ resume: '먼 바다' }) }, { st: '제목 없는 저장본', html: landing({ resume: 'untitled' }) }],
     states: ['저장본이 있을 때만 "이어서 만들기" 행이 버튼 둘 위에 생겨요. 제목이 없으면 "제목 없는 티켓". 나머지는 L-01과 같아요.', '행이 생겨도 전시와 버튼 둘은 같은 자리에 서요(행 높이 56만큼 전시가 줄어요).'],
@@ -109,7 +110,7 @@
       { st: '진행 · 영화 정보 검색 중', html: landing({ sheet: { ss: 'info', err: '영화 정보 검색 중…', make: true } }) },
       { st: '빈 결과 · 영화 정보 없음', html: landing({ sheet: { ss: 'err', err: '영화 정보를 찾지 못했어요', act: '제목 확인', make: true } }) }
     ],
-    states: ['"티켓 스크린샷으로 자동입력"이 여는 시트 "티켓과 포스터"예요. 어둡게 덮지 않고, 열려 있는 동안 옆 카드는 숨고 가운데 티켓(지금 문서 그대로)이 시트 위에 서요.', '행 둘: "티켓 스크린샷"(상태 줄 없음 · "인식 중" 스피너 · "인식했어요" · 경고색 오류 글) · "포스터"("선택" 또는 올린 썸네일). 행을 누르면 OS 파일 선택이 떠요.', '"만들기"는 뭔가 넣었고 인식 중이 아닐 때만 accent로 켜져요. 그 전엔 테두리 버튼 모양으로 눌러도 아무 일 없어요.', '넣은 포스터와 인식 결과는 뒤의 큰 티켓에 바로 차올라요. 닫기(또는 시트 밖 탭 · Escape)는 시트를 열기 전 문서로 되돌려요(스냅샷).', '오류 문구는 "인식에 실패했어요" · "지금 요청이 많아요…" · "PNG, JPG, WebP만 인식할 수 있어요". 같은 자리: "HEIC는 지원하지 않아요" · "10MB 이하 이미지만 돼요" · "인식된 정보가 없어요. 직접 입력해 주세요."'],
+    states: ['"티켓 또는 포스터로 시작"이 여는 시트 "티켓과 포스터"예요. 어둡게 덮지 않고, 열려 있는 동안 옆 카드는 숨고 가운데 티켓(지금 문서 그대로)이 시트 위에 서요.', '행 둘: "티켓 스크린샷"("영화와 관람 정보를 자동 입력해요" · "인식 중" 스피너 · "인식했어요" · 경고색 오류 글) · "포스터"("포스터만으로도 시작할 수 있어요" 또는 올린 썸네일). 행을 누르면 OS 파일 선택이 떠요.', '"만들기"는 뭔가 넣었고 인식 중이 아닐 때만 accent로 켜져요. 그 전엔 테두리 버튼 모양으로 눌러도 아무 일 없어요.', '넣은 포스터와 인식 결과는 뒤의 큰 티켓에 바로 차올라요. 닫기(또는 시트 밖 탭 · Escape)는 시트를 열기 전 문서로 되돌려요(스냅샷).', '오류 문구는 "인식에 실패했어요" · "지금 요청이 많아요…" · "PNG, JPG, WebP만 인식할 수 있어요". 같은 자리: "HEIC는 지원하지 않아요" · "10MB 이하 이미지만 돼요" · "인식된 정보가 없어요. 직접 입력해 주세요."'],
     flow: [['만들기(스크린샷 있음)', 'E-05', '편집 + 자동입력 배너'], ['만들기(포스터만)', 'E-01', '포스터가 들어간 새 문서'], ['닫기', 'L-01', '문서 그대로, 시트 열기 전 스냅샷으로 되돌림'], ['인식된 정보 없음', 'L-03', '시트에 남아 행 아래 안내'], ['제목 확인', 'K-01', '만들기처럼 문서를 확정하고 정보 모드의 제목 입력']],
     notes: ['"지금 요청이 많아요…"·"인식된 정보가 없어요…"는 테스트가 잠근 문구라 두 문장 그대로예요.', '시트가 오류 글을 행 안에 싣게 되면서 옛 토스트 자리 안내는 걷었어요(S9 constraint-11).', '제목만 인식하면 "영화 정보 검색 중…"이 보조색으로, KOBIS가 못 찾으면 "영화 정보를 찾지 못했어요"가 경고색으로 행에 뜨고 [제목 확인]은 행 바로 아래에 서요(#852, 행 자체가 버튼이라 안에 못 넣어요). 버튼이 달린 안내는 3초 뒤 사라지지 않고, 누르거나 시트를 닫거나 새 스크린샷을 올리면 걷혀요.'] });
 

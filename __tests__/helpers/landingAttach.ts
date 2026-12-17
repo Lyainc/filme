@@ -36,7 +36,7 @@ export function loadCropImage(naturalWidth = 2000, naturalHeight = 3000) {
   fireEvent.load(img);
 }
 
-/** 주 버튼('티켓 스크린샷으로 자동입력')으로 시트를 연다. 이미 열려 있으면 그대로 둔다. */
+/** 주 버튼('티켓 또는 포스터로 시작')으로 시트를 연다. 이미 열려 있으면 그대로 둔다. */
 export async function openAttachSheet(user: User) {
   if (!attachSheet()) await user.click(screen.getByTestId('landing-cta'));
   return screen.findByTestId('landing-attach-sheet');

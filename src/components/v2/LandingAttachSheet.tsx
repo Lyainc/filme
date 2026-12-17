@@ -93,6 +93,9 @@ export function LandingAttachSheet({
             </span>
           }
         >
+          {screenshot.kind === 'empty' && (
+            <span className="text-caption leading-4 text-ink-2">영화와 관람 정보를 자동 입력해요</span>
+          )}
           {screenshot.kind === 'busy' && (
             <span className="flex items-center gap-1.5 text-caption leading-4 text-ink-2">
               <span aria-hidden="true" className="h-3 w-3 animate-sprocket-spin rounded-[6px] border-2 border-hair-strong border-t-ink motion-reduce:animate-none" />
@@ -144,7 +147,7 @@ export function LandingAttachSheet({
             </span>
           }
         >
-          {!posterThumb && <span className="text-caption leading-4 text-ink-2">선택</span>}
+          {!posterThumb && <span className="text-caption leading-4 text-ink-2">포스터만으로도 시작할 수 있어요</span>}
         </Row>
       </div>
 

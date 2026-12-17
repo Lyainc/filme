@@ -85,7 +85,7 @@ describe('랜딩 레이아웃 (constraint-3)', () => {
 
   test('주 버튼 · 직접 입력 · 이용 고지 · OCR 슬롯', () => {
     setup();
-    expect(screen.getByTestId('landing-cta').textContent).toContain('티켓 스크린샷으로 자동입력');
+    expect(screen.getByTestId('landing-cta').textContent).toContain('티켓 또는 포스터로 시작');
     expect(screen.getByTestId('landing-skip-poster').textContent).toBe('직접 입력');
     expect(!!screen.getByRole('button', { name: '이용 고지' })).toBe(true);
     expect(!!within(screen.getByTestId('landing-card-slot')).getByTestId('ocr-slot')).toBe(true);
@@ -109,7 +109,7 @@ describe('랜딩 레이아웃 (constraint-3)', () => {
 });
 
 describe('고르기 (constraint-5 · 7)', () => {
-  test('옆 카드 탭은 고르기만 하고 진입하지 않는다 · 가운데 탭은 no-op', async () => {
+  test('옆 카드 탭은 고르기만 하고 진입하지 않는다 · 가운데 탭도 진입하지 않는다', async () => {
     const user = userEvent.setup();
     const { fns } = setup();
     const names = GALLERY_LAYOUTS.map((l) => l.label);
@@ -161,6 +161,7 @@ describe('동작 줄이기 격자 (constraint-6)', () => {
       const { fns } = setup();
       expect(!!screen.getByRole('region', { name: '무드 전시(동작 줄이기)' })).toBe(true);
       expect(screen.queryByTestId('mood-gallery-progress') === null).toBe(true);
+      expect(screen.queryByRole('button', { name: /자동 전시/ }) === null).toBe(true);
       await user.click(card(GALLERY_LAYOUTS[2].label));
       const pressed = GALLERY_LAYOUTS.filter((l) => card(l.label).getAttribute('aria-pressed') === 'true');
       expect(pressed.map((l) => l.id)).toEqual([GALLERY_LAYOUTS[2].id]);
@@ -173,6 +174,27 @@ describe('동작 줄이기 격자 (constraint-6)', () => {
 });
 
 describe('자동 전환 (constraint-4)', () => {
+  test('직접 고른 무드는 시트를 닫아도 유지되고 양쪽 진입 경로에 전달된다', async () => {
+    jest.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const { fns, props, rerender } = setup();
+    await user.click(card(GALLERY_LAYOUTS[1].label));
+    act(() => jest.advanceTimersByTime(8100));
+    await user.click(screen.getByTestId('landing-cta'));
+    expect(fns.onOpenSheet).toHaveBeenCalledWith(GALLERY_LAYOUTS[1].id);
+    rerender(<Landing {...props} sheet={sheetOf()} />);
+    rerender(<Landing {...props} sheet={null} />);
+    act(() => jest.advanceTimersByTime(8100));
+    await user.click(screen.getByTestId('landing-skip-poster'));
+    expect(fns.onDirect).toHaveBeenCalledWith(GALLERY_LAYOUTS[1].id);
+    await user.click(card('자동 전시 재개'));
+    act(() => jest.advanceTimersByTime(4000));
+    expect(active()).toBe(2);
+    await user.click(card('자동 전시 정지'));
+    act(() => jest.advanceTimersByTime(8000));
+    expect(active()).toBe(2);
+  });
+
   test('4000ms마다 한 칸, 시트가 열린 동안은 8000ms가 지나도 안 넘어가고 닫으면 4000ms 뒤 넘어간다', () => {
     jest.useFakeTimers();
     const { rerender, props } = setup();
@@ -262,7 +284,7 @@ describe('첨부 시트 (constraint-8 · 10 · 11)', () => {
   test('스크린샷 행 상태: 없음 · 인식 중 · 인식했어요 · 오류(warn)', () => {
     const shot = () => screen.getByTestId('landing-sheet-screenshot');
     const { rerender, props } = setup({ sheet: sheetOf() });
-    expect(shot().textContent).not.toMatch(/인식/);
+    expect(shot().textContent).toContain('영화와 관람 정보를 자동 입력해요');
     rerender(<Landing {...props} sheet={sheetOf({ screenshot: { kind: 'busy' } })} />);
     expect(shot().textContent).toContain('인식 중');
     rerender(<Landing {...props} sheet={sheetOf({ screenshot: { kind: 'done' } })} />);
@@ -275,13 +297,13 @@ describe('첨부 시트 (constraint-8 · 10 · 11)', () => {
     expect(err.className).toContain('text-warn');
   });
 
-  test('포스터 행: 비면 선택, 넣으면 썸네일', () => {
+  test('포스터 행: 비면 단독 첨부 안내, 넣으면 썸네일', () => {
     const { rerender, props } = setup({ sheet: sheetOf() });
-    expect(screen.getByTestId('landing-sheet-poster').textContent).toContain('선택');
+    expect(screen.getByTestId('landing-sheet-poster').textContent).toContain('포스터만으로도 시작할 수 있어요');
     expect(screen.queryByTestId('landing-sheet-poster-thumb') === null).toBe(true);
     rerender(<Landing {...props} sheet={sheetOf({ posterThumb: 'blob:thumb' })} />);
     expect(screen.getByTestId('landing-sheet-poster-thumb').getAttribute('src')).toBe('blob:thumb');
-    expect(screen.getByTestId('landing-sheet-poster').textContent).not.toContain('선택');
+    expect(screen.getByTestId('landing-sheet-poster').textContent).not.toContain('포스터만으로도 시작할 수 있어요');
   });
 
   test('livePreview는 시트가 열린 동안 가운데 카드 자리에 서고 정적 견본을 대신한다', () => {

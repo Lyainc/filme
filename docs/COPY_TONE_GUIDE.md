@@ -275,8 +275,9 @@ eyebrow 필드 8종)를 놓쳤다 — fresh-context 리뷰가 낮은 확신으�
 | 문구 | 소유 | 기대하는 테스트 |
 |---|---|---|
 | `직접 입력` (#826 S9, 구 링크 쌍 `포스터 업로드` · `포스터 없이 직접 입력`(#665)은 걷혔다 — 남은 출현은 부재 단언) | `v2/Landing.tsx` | `awaitingPosterRestore` · `doneFailureInfoMode` · `kobisDetailUnmount` · `landingFreshStart` · `landingHeroMood` · `landingOverlay` · `landingS9Presentational` · `mobileChromeDarkHtmlBg` · `mobileChromeOrder` · `mobileEditorShellMenu` · `ocrNeedManualTitleSearch` · `ocrUndoRestore` |
-| `티켓과 포스터` · `만들기` · `인식했어요` (#826 S9 첨부 시트) · `이용 고지`(워드마크 줄 버튼 · 시트 제목) | `v2/LandingAttachSheet.tsx` · `v2/Landing.tsx` · `v2/LandingNoticeSheet.tsx` | `a11yFieldTapAndTapTargets` · `appFooterNotice` · `editorDockInitialMode` · `landingHeroMood` · `landingMoodGalleryTapTargets` · `landingOverlay` · `landingS9Presentational` · `mobileEditorShellOcrEntryConsolidation` · `ocrUndoRestore` · `posterCropPipeline` |
-| `티켓 스크린샷으로 자동입력`(랜딩 주 버튼 · OCR 파일 input `aria-label`) | `v2/Landing.tsx` · `v2/OcrUploadCard.tsx` | `landingOverlay` · `landingS9Presentational` · `mobileChromeOrder` · `posterCropPipeline` |
+| `자동 전시 정지` · `자동 전시 재개` | `v2/Landing.tsx` | `landingHeroMood` · `landingS9Presentational` |
+| `영화와 관람 정보를 자동 입력해요` · `포스터만으로도 시작할 수 있어요` · `티켓과 포스터` · `만들기` · `인식했어요` (#826 S9 첨부 시트) · `이용 고지`(워드마크 줄 버튼 · 시트 제목) | `v2/LandingAttachSheet.tsx` · `v2/Landing.tsx` · `v2/LandingNoticeSheet.tsx` | `a11yFieldTapAndTapTargets` · `appFooterNotice` · `editorDockInitialMode` · `landingHeroMood` · `landingMoodGalleryTapTargets` · `landingOverlay` · `landingS9Presentational` · `mobileEditorShellOcrEntryConsolidation` · `ocrUndoRestore` · `posterCropPipeline` |
+| `티켓 또는 포스터로 시작`(랜딩 주 버튼) · `티켓 스크린샷으로 자동입력`(OCR 파일 input `aria-label`) | `v2/Landing.tsx` · `v2/OcrUploadCard.tsx` | `landingOverlay` · `landingS9Presentational` · `mobileChromeOrder` · `posterCropPipeline` |
 | `스크린샷으로 자동입력`(정보 모드 버튼 · 편집 메뉴 행) · `티켓 인식 중…` | `v2/dock/InfoPane.tsx` · `v2/EditorMenu.tsx` · `v2/OcrUploadCard.tsx` | `editorDockInfo` · `editorDockInitialMode` · `landingOverlay` · `landingS9Presentational` · `mobileChromeOrder` · `mobileEditorShellFieldCoverage` · `mobileEditorShellMenu` · `mobileEditorShellOcrEntryConsolidation` · `ocrFailureFlow` · `ocrNeedManualTitleSearch` · `ocrUndoRestore` · `posterCropPipeline` |
 | `지금 요청이 많아요…` · `인식된 정보가 없어요…` | `v2/OcrUploadCard.tsx` | `landingHeroMood` · `landingOcrNotice` · `ocrFailureFlow` |
 | `인식에 실패했어요` · `PNG, JPG, WebP만 인식할 수 있어요` · `HEIC는 지원하지 않아요` · `10MB 이하 이미지만 돼요` (#826 S5, 구 두 문장 안내 — S9부터 첨부 시트의 '티켓 스크린샷' 행에 뜬다) | `v2/OcrUploadCard.tsx` | `landingHeroMood` · `landingOcrNotice` · `ocrFailureFlow`(첫 문구만), 나머지 셋은 `landingOcrNotice` |
@@ -309,10 +310,8 @@ eyebrow 필드 8종)를 놓쳤다 — fresh-context 리뷰가 낮은 확신으�
 목록은 grep 결과이지 자동 검증이 아니다. 문구를 바꾼 뒤 `bun test`를 돌려 실제로 깨지는 자리를
 다시 확인할 것.
 
-**OCR 진입점 두 라벨은 이제 한쪽이 다른 쪽의 접미사다** — 정보 모드 버튼 · 메뉴 행 `스크린샷으로 자동입력`이
-랜딩 `티켓 스크린샷으로 자동입력` 안에 통째로 들어 있고, 랜딩은 CSS `hidden`으로 항상 마운트라
-둘이 DOM에 동시에 산다. 새 테스트에서 `/자동입력/` 같은 부분일치 셀렉터를 쓰면 조용히 둘을
-잡으니 정확일치나 `within(...)` 스코프를 쓸 것(현행 정규식 셀렉터는 `^` 앵커 + 스코프라 안전).
+랜딩 주 버튼은 두 종류의 파일을 받는 첨부 시트를 열고, 숨은 파일 입력은 스크린샷 인식 전용이다.
+정보 모드와 메뉴의 `스크린샷으로 자동입력`은 숨은 입력의 접근명과 겹치므로 테스트에서는 역할과 정확한 이름을 함께 쓴다.
 
 ## 이슈 표와 코드가 다른 자리
 

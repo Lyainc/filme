@@ -65,18 +65,18 @@ function precedes(a: Element, b: Element): boolean {
 }
 
 describe('MobileEditorShell chrome 정보위계 (#261/#315/#363/#388)', () => {
-  test('업로드 전(랜딩, #363→#614→#635): OCR 주연 → 포스터 CTA 보조 순서, 편집 도크는 CSS hidden', async () => {
+  test('업로드 전(랜딩, #363→#614→#635): 첨부 → 직접 입력 순서, 편집 도크는 CSS hidden', async () => {
     render(<Harness />);
 
-    // #635 위계(OCR 주연)는 S9에서 주 버튼 '티켓 스크린샷으로 자동입력'이 그대로 잇고, 보조는 '직접 입력'이다(링크 쌍 삭제).
+    // 주 버튼은 티켓과 포스터를 받는 첨부 시트로 이어지고, 보조는 '직접 입력'이다(링크 쌍 삭제).
     const direct = screen.getByRole('button', { name: '직접 입력' });
     const ocr = await screen.findByTestId('landing-cta');
     const dock = screen.getByTestId('editor-dock');
 
-    expect(ocr.textContent).toContain('티켓 스크린샷으로 자동입력');
+    expect(ocr.textContent).toContain('티켓 또는 포스터로 시작');
     expect(precedes(ocr, direct)).toBe(true);
-    // 랜딩 안에는 OCR 카드의 보이는 버튼이 없다 — 숨은 입력(같은 라벨)과 role=status 리전만 남는다.
-    expect(screen.getAllByRole('button', { name: '티켓 스크린샷으로 자동입력' }).length).toBe(1);
+    // 랜딩 안에는 OCR 카드의 보이는 버튼이 없다 — 숨은 입력(스크린샷 전용 라벨)과 role=status 리전만 남는다.
+    expect(screen.getAllByRole('button', { name: '티켓 또는 포스터로 시작' }).length).toBe(1);
     expect(!!ocrInput()).toBe(true);
     // 도크는 마운트 유지(도구 선택 state 보존, #297 P1 패턴) + hidden 클래스로만 숨김.
     expect(dock.closest('.hidden')).not.toBeNull();

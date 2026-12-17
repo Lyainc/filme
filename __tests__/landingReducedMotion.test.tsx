@@ -107,14 +107,15 @@ describe('랜딩 무드 전시 동작 줄이기 (#615 → #826 S5 → S9)', () =
     }
   });
 
-  test('reduce가 아니면 기둥 위 캐러셀로 무드가 한 벌만 렌더된다', () => {
+  test('reduce가 아니면 무드 한 벌과 재생 제어가 있다', () => {
     const restore = stubReducedMotion(false);
     try {
       render(<Harness />);
       const gallery = within(landing()).getByTestId('mood-gallery');
       expect(gallery.className).toContain('overflow-hidden');
       expect(gallery.getAttribute('aria-roledescription')).toBe('carousel');
-      expect(gallery.querySelectorAll('button').length).toBe(GALLERY_LAYOUTS.length);
+      expect(gallery.querySelectorAll('button[data-index]').length).toBe(GALLERY_LAYOUTS.length);
+      expect(!!within(gallery).getByRole('button', { name: '자동 전시 정지' })).toBe(true);
     } finally {
       restore();
     }

@@ -64,10 +64,10 @@ const GALLERY_ROTATED: ReadonlySet<LayoutId> = new Set<LayoutId>(['editorial']);
 const SIDE_SCALE = 0.82;
 const SIDE_STEP = 'calc(91% + 18px)';
 
-/** 카드 높이 — 전시(container-type:size) 높이에서 위 여백 · 진행 막대 자리(44px)를 뺀 값과, 전시 폭에서 양옆 엿보기 자리
+/** 카드 높이 — 전시(container-type:size) 높이에서 위 여백(12px)과 재생 제어(44px)를 뺀 값과, 전시 폭에서 양옆 엿보기 자리
  *  (각 56px: 간격 18 + 옆 카드 38)를 뺀 폭의 세로 환산값 중 작은 쪽. 세로로 긴 프레임(393×852)에서 높이만 따르면 카드
  *  폭이 프레임만큼 넓어져 옆 카드 · 재단 표시가 밀려나던 걸 막는다(S9 constraint-3 · 4, 헤드리스 캡처 2026-11-24). */
-export const CARD_H = 'min(calc(100cqh - 44px), calc((100cqw - 112px) * 1534 / 960))';
+export const CARD_H = 'min(calc(100cqh - 56px), calc((100cqw - 112px) * 1534 / 960))';
 /** 카드 윗변 — 워드마크 줄 바로 아래(소유자 결정 D24 '워드마크 영역 바로 아래에 티켓을 크게'). 세로로 긴 프레임에서 남는
  *  높이는 카드 아래(버튼 쪽)로 간다. 시트 상태와 무관하게 같다. */
 const CARD_TOP = '12px';
@@ -130,9 +130,8 @@ function CropMarks() {
  * 무드 전시(S5 L-01 → S9 D25-12) — 큰 가운데 카드 한 장 + 좌우 한 장씩 엿보임. **카드 탭은 진입이 아니라 고르기다**
  * (S9 constraint-5): 옆 카드를 탭하면 가운데로 오고, 가운데 카드 탭은 아무 일도 없다. 시작은 아래 버튼 둘뿐이다.
  *
- * 정지 수단(S5 constraint-4 그대로 + 시트): 전시를 누르고 있는 동안, 키보드 포커스가 전시 안에 있는 동안, 첨부 · 이용 고지
- * 시트가 열린 동안(`paused`), OS 동작 줄이기(3열 격자). 포커스 정지는 "키보드로 들어온 포커스"만 친다 — 판정은 직전 입력
- * 모달리티(keydown vs pointerdown)다(마우스 클릭 뒤 남은 포커스로 영영 멈추지 않게).
+ * 카드 선택·스와이프·키보드 포커스는 직접 재생할 때까지 유지한다. 누르는 동안과 시트가 열린 동안은
+ * 재생 의도를 보존한 채 타이머만 멈춘다. 동작 줄이기는 전시 제어가 없는 격자다.
  *
  * 손짓: **탭** = 고르기, **길게 누름**(`LONG_PRESS_MS` 초과) = 멈춰 있기만(떼도 고르지 않음), **스와이프**(`SWIPE_STEP_PX`
  * 초과) = 끄는 방향으로 넘김(임계값마다 원점 재설정). 판정이 `gesture` **ref**에 사는 이유는 `click`이 `pointerup` 뒤에
@@ -158,7 +157,7 @@ function MoodCarousel({
 }) {
   const prefersReducedMotion = useMatchMedia('(prefers-reduced-motion: reduce)');
   const [pressed, setPressed] = useState(false);
-  const [focusPaused, setFocusPaused] = useState(false);
+  const [playing, setPlaying] = useState(true);
   const gesture = useRef({ x: 0, swiped: false, longPressed: false });
   const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pointerDownRef = useRef(false);
@@ -180,19 +179,20 @@ function MoodCarousel({
   }, []);
 
   useEffect(() => {
-    if (prefersReducedMotion || pressed || focusPaused || paused) return;
+    if (prefersReducedMotion || pressed || !playing || paused) return;
     const id = setInterval(
       () => onSelect((activeRef.current + 1) % GALLERY_LAYOUTS.length),
       CAROUSEL_INTERVAL_MS,
     );
     return () => clearInterval(id);
-  }, [prefersReducedMotion, pressed, focusPaused, paused, onSelect]);
+  }, [prefersReducedMotion, pressed, playing, paused, onSelect]);
 
   useEffect(() => () => clearTimeout(pressTimer.current), []);
 
   const step = (delta: number) => {
     const next = (activeRef.current + delta + GALLERY_LAYOUTS.length) % GALLERY_LAYOUTS.length;
     activeRef.current = next; // 같은 move 안에서 이어지는 스텝이 이전 값을 읽지 않게
+    setPlaying(false);
     onSelect(next);
   };
 
@@ -224,24 +224,22 @@ function MoodCarousel({
       gesture.current.x = e.clientX;
       step(dx < 0 ? 1 : -1);
     },
-    onPointerUp: release,
+    onPointerUp: (e: PointerEvent) => {
+      if (pointerDownRef.current) release(e);
+    },
     onPointerCancel: (e: PointerEvent) => {
+      if (!pointerDownRef.current) return;
       gesture.current.swiped = true;
       release(e);
     },
   };
 
-  const focusProps = {
-    onFocus: (e: FocusEvent<HTMLElement>) => {
-      const index = Number((e.target as HTMLElement).dataset.index);
-      if (!Number.isNaN(index) && !pointerDownRef.current) onSelect(index);
-      if (keyboardModality.current) setFocusPaused(true);
-    },
-    onBlur: (e: FocusEvent<HTMLElement>) => {
-      const next = e.relatedTarget as Node | null;
-      if (!next || !e.currentTarget.contains(next)) setFocusPaused(false);
-    },
-  };
+  function handleFocus(e: FocusEvent<HTMLElement>) {
+    if (pointerDownRef.current || !keyboardModality.current) return;
+    setPlaying(false);
+    const index = (e.target as HTMLElement).dataset.index;
+    if (index !== undefined) onSelect(Number(index));
+  }
 
   /** 중앙에서 몇 칸 떨어졌는지 — 다섯 장이라 -2..+2로 접힌다(원형 거리). */
   const distance = (index: number) => {
@@ -269,6 +267,7 @@ function MoodCarousel({
           // 넘기려던 손짓이나 길게 누름은 고르기가 아니다. 가드는 pointerdown을 거친 클릭에만 건다(키보드 활성화는
           // detail 0 — stale swiped가 Enter를 조용히 막지 않게, PR #653 7차 P1).
           if (e.detail !== 0 && (gesture.current.swiped || gesture.current.longPressed)) return;
+          setPlaying(false);
           onSelect(index);
         }}
         aria-label={layout.label}
@@ -342,16 +341,31 @@ function MoodCarousel({
         e.currentTarget.scrollTop = 0;
       }}
       {...gestureProps}
-      {...focusProps}
+      onFocus={handleFocus}
     >
+      {/* Tab 순서에서 카드보다 앞에 둔다. 카드 아래 44px를 비워 터치 영역이 겹치지 않는다. */}
+      {!sheetOpen && (
+        <button
+          type="button"
+          aria-label={playing ? '자동 전시 정지' : '자동 전시 재개'}
+          className="absolute left-1/2 z-10 ml-4 grid h-touch w-touch place-items-center rounded-full text-ink-2 focus-visible:outline focus-visible:outline-accent"
+          style={{ top: `calc(${CARD_TOP} + ${CARD_H})` }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => setPlaying((value) => !value)}
+        >
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d={playing ? 'M3 2h3.5v12H3zM9.5 2H13v12H9.5z' : 'M3 1.5v13L14 8z'} />
+          </svg>
+        </button>
+      )}
       {GALLERY_LAYOUTS.map((layout, i) => card(layout, i, true))}
       {/* 다섯 칸 진행 막대(S9 constraint-3) — 지금 칸만 길고 --pr-ink. 장식이라 aria-hidden. */}
       <div
         data-testid="mood-gallery-progress"
         aria-hidden="true"
-        className="absolute inset-x-0 z-10 flex items-center justify-center gap-1"
-        // 카드 바로 아래 12px — 카드가 세로 가운데로 내려와도 막대가 따라 붙는다.
-        style={{ top: `calc(${CARD_TOP} + ${CARD_H} + 14px)` }}
+        className="pointer-events-none absolute inset-x-0 z-10 flex items-center justify-center gap-1"
+        // 진행 막대와 재생 버튼의 세로 중심을 맞춘다.
+        style={{ top: `calc(${CARD_TOP} + ${CARD_H} + 22px)`, transform: sheetOpen ? 'translateY(-50%)' : 'translate(-16px, -50%)' }}
       >
         {GALLERY_LAYOUTS.map((l, i) => (
           <span key={l.id} className={cn('h-[3px]', i === active ? 'w-[18px] bg-ink' : 'w-[6px] bg-hair-strong')} />
@@ -415,7 +429,7 @@ export function Landing({
   restoreTitle: string;
   /** '직접 입력'(S9 constraint-7) — 고른 무드로 새 문서 + 편집 화면(정보 모드). */
   onDirect: (layout: LayoutId) => void;
-  /** 주 버튼 '티켓 스크린샷으로 자동입력'(S9 constraint-8) — 파일 선택이 아니라 첨부 시트를 연다. 고른 무드를 넘긴다. */
+  /** 주 버튼 '티켓 또는 포스터로 시작'(S9 constraint-8) — 파일 선택이 아니라 첨부 시트를 연다. 고른 무드를 넘긴다. */
   onOpenSheet: (layout: LayoutId) => void;
   /** 첨부 시트 상태 — null이면 닫힘. 셸이 쥔다. */
   sheet: null | {
@@ -588,7 +602,7 @@ export function Landing({
           )}
         >
           <ScanIcon size={16} />
-          티켓 스크린샷으로 자동입력
+          티켓 또는 포스터로 시작
         </button>
         {/* 직접 입력(S9 constraint-7) — 고른 무드로 새 문서. 옛 '포스터 없이 직접 입력'과 같은 경로라 testid를 유지한다. */}
         <button
