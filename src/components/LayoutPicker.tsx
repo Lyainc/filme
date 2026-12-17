@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { LAYOUTS } from '@/utils/layouts';
 import type { LayoutId } from '@/types';
 import { cn } from '@/utils/cn';
@@ -54,15 +54,104 @@ export const MOOD_CHIP_BG: Record<LayoutId, string> = {
 // 삭제됐다 — 셸이 하나로 통합돼(#603→#607, docs/CONTRIBUTING.md §4 "데스크톱/모바일 셸 이원화 삭제") 데스크톱도 이 스트립을 쓴다.
 // #367에서 rail 상세패널 공통 문법(46px 칩 + 이중 링 + 하단 라벨, ColorPicker·TexturePicker와
 // 동일)으로 축소 — 캡션·카드 프레임 제거로 패널이 낮아져 fit 스테이지(#370)의 티켓이 커진다.
+// 가장자리 페이드 폭과, 선택·포커스 칩을 드러낼 때 남기는 안쪽 여백(#826). 여백은 페이드 + 선택 링
+// (2px 배경 + 2px accent + scale 1.05 오버슈트 ≈ 5.15px)·전역 :focus-visible(3px + offset 2px)을
+// 덮는다 — 칩을 가장자리에 딱 붙이면 링이 페이드에 먹히거나 스크롤 박스에 잘린다.
+// 같은 값을 스트립 scroll-padding에도 건다 — snap-start가 드러낸 칩을 가장자리로 되당기지 않게.
+const EDGE_FADE_PX = 12;
+const REVEAL_MARGIN_PX = 20;
+
+/** 넘치는 쪽 가장자리에만 페이드를 거는 mask. 넘치지 않으면 mask 없음. */
+function edgeFadeMask(start: boolean, end: boolean): string | undefined {
+  if (!start && !end) return undefined;
+  const left = start ? `transparent 0, #000 ${EDGE_FADE_PX}px` : '#000 0';
+  const right = end ? `#000 calc(100% - ${EDGE_FADE_PX}px), transparent 100%` : '#000 100%';
+  return `linear-gradient(to right, ${left}, ${right})`;
+}
+
 export const LayoutStrip = memo(function LayoutStrip({ value, onChange }: LayoutPickerProps) {
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState({ start: false, end: false });
+
+  const measureOverflow = useCallback(() => {
+    const strip = stripRef.current;
+    if (!strip) return;
+    const start = strip.scrollLeft > 1;
+    const end = strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1;
+    setOverflow((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+  }, []);
+
+  // 칩을 스트립 안으로 드러낸다 — **가로 scrollLeft만** 움직인다(TexturePicker #563과 같은 이유:
+  // scrollIntoView는 도크의 세로 스크롤 조상까지 끌어당긴다). 판정은 inline:'nearest' + 여백.
+  const reveal = useCallback((chip: HTMLElement, smooth: boolean) => {
+    const strip = stripRef.current;
+    if (!strip) return;
+    const c = chip.getBoundingClientRect();
+    const s = strip.getBoundingClientRect();
+    let delta = 0;
+    if (c.left - REVEAL_MARGIN_PX < s.left) delta = c.left - REVEAL_MARGIN_PX - s.left;
+    else if (c.right + REVEAL_MARGIN_PX > s.right) delta = c.right + REVEAL_MARGIN_PX - s.right;
+    if (delta === 0) return;
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const left = strip.scrollLeft + delta;
+    if (smooth && !reduce && typeof strip.scrollTo === 'function') strip.scrollTo({ left, behavior: 'smooth' });
+    else strip.scrollLeft = left;
+  }, []);
+
+  // 선택 칩 노출(#826): 첫 마운트(복원된 draft·도크 재진입)는 즉시, 이후 선택 변경(클릭·방향키)은 부드럽게.
+  // 375/393 폭에서 마지막 무드가 선택된 채 열리면 칩이 23.48/5.48px 잘려 있었다.
+  const mountedRef = useRef(false);
+  const revealChecked = useCallback(
+    (smooth: boolean) => {
+      const strip = stripRef.current;
+      // 숨은 채(랜딩 아래 · display:none 패널) 마운트되면 폭이 0이라 잴 수 없다 — 보일 때 아래 ResizeObserver가 다시 부른다.
+      if (!strip || strip.clientWidth === 0) return;
+      const chip = strip.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
+      if (chip) reveal(chip, smooth);
+    },
+    [reveal],
+  );
+  useEffect(() => {
+    revealChecked(mountedRef.current);
+    mountedRef.current = true;
+    measureOverflow();
+  }, [value, revealChecked, measureOverflow]);
+
+  // 폭이 바뀌면(숨김 → 보임, 프레임 폭 변경) 선택 칩을 즉시 다시 드러내고 페이드를 다시 잰다.
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (!strip || typeof ResizeObserver === 'undefined') return;
+    let lastWidth = strip.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (strip.clientWidth !== lastWidth) {
+        lastWidth = strip.clientWidth;
+        revealChecked(false);
+      }
+      measureOverflow();
+    });
+    ro.observe(strip);
+    return () => ro.disconnect();
+  }, [revealChecked, measureOverflow]);
+
+  const mask = edgeFadeMask(overflow.start, overflow.end);
   return (
     <div
+      ref={stripRef}
       // py-1.5(#565): TexturePicker와 같은 링(4px) + scale(1.05)이라 5.15px가 필요한데
       // pt-1(4px)이라 1.15px 모자랐다. 전역 :focus-visible(3px + offset 2px)까지 덮는다.
-      className="flex gap-3 overflow-x-auto px-1 py-1.5 snap-x no-scrollbar"
+      // px-1.5(#826): 같은 이유로 양 끝 칩의 링·포커스 링(≈5.15px)이 스크롤 끝에서 잘리지 않게 한다.
+      className="flex gap-3 overflow-x-auto px-1.5 py-1.5 snap-x no-scrollbar"
+      style={{ scrollPaddingInline: REVEAL_MARGIN_PX, maskImage: mask, WebkitMaskImage: mask }}
       role="radiogroup"
       aria-label="무드 목록"
       onKeyDown={handleRadioGroupKeyDown}
+      onScroll={measureOverflow}
+      // Tab으로 들어온 칩도 드러낸다 — 브라우저 기본 포커스 스크롤은 여백 없이 가장자리에 붙인다.
+      // 키보드 포커스(:focus-visible)만 — 포인터 포커스에서 굴리면 탭 도중 칩이 손가락 밑에서 움직여
+      // click이 빗나갈 수 있다. 포인터 선택은 위 [value] effect가 드러낸다.
+      onFocus={(e) => {
+        if (e.target.getAttribute('role') === 'radio' && e.target.matches(':focus-visible')) reveal(e.target, true);
+      }}
     >
       {LAYOUTS.map((layout, index) => {
         const active = value === layout.id;
