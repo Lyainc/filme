@@ -47,9 +47,9 @@
 
 ### 헤드리스에서 결과 화면의 '저장'이 안 끝나는 건 앱 버그가 아니다
 
-**저장 버튼 선택자(#826 S7)**: 결과 화면의 저장 버튼은 `[data-testid="result-save"]`(텍스트 '저장')다. `capture-export.mjs`와 `scripts/ios-sim/run768.py`는 이 testid를 먼저 집고, 없으면 텍스트가 **정확히** '저장'인 버튼(`textContent.trim() === '저장'`)으로 폴백한다. `includes('저장')`은 쓰지 않는다 — '저장'이 '임시저장' 같은 다른 문구의 부분 문자열이라 엉뚱한 버튼이 잡힌다. 옛 '사진에 저장' 텍스트 선택자는 두 스크립트에 남아 있지 않다.
+**저장 버튼 선택자(#826 S7)**: 결과 화면의 저장 버튼은 `[data-testid="result-save"]`(텍스트 '이미지 저장')다. `capture-export.mjs`와 `scripts/ios-sim/run768.py`는 이 testid를 먼저 집고, 이전 빌드에서는 정확히 '저장'인 버튼으로 폴백한다. `includes('저장')`은 쓰지 않는다 — '저장'이 '임시저장' 같은 다른 문구의 부분 문자열이라 엉뚱한 버튼이 잡힌다. 옛 '사진에 저장' 텍스트 선택자는 두 스크립트에 남아 있지 않다.
 
-macOS 헤드리스 Chrome이 `navigator.canShare({files})`에 **true**를 줘서 `ResultPanel`이 `shareTicketAsJpeg` 경로를 타는데, OS 공유 시트가 못 뜨니 `navigator.share`의 Promise가 영영 settle하지 않아 CTA가 "저장 중..."에 묶인다. 캡처는 그 전에 이미 끝나 있다(`?debug=1` 로그 `[capture:main] out=…`이 t<3s).
+macOS 헤드리스 Chrome이 `navigator.canShare({files})`에 **true**를 줘서 `ResultPanel`의 `useResultSave`가 `shareTicketFile`을 부르는데, OS 공유 시트가 못 뜨니 `navigator.share`의 Promise가 영영 settle하지 않아 CTA가 "저장 중..."에 묶인다. 캡처는 그 전에 이미 끝나 있다(`?debug=1` 로그 `[capture:main] out=…`이 t<3s).
 
 그래서 이 하네스는 `canShare`를 false로 스텁해 다운로드 경로로 떨어뜨리고, 이미 있던 `capture-debug-result` 이벤트로 바이트를 회수한다. **Web Share 게이트를 타는 흐름을 헤드리스로 재는 새 스크립트는 전부 같은 스텁이 필요하다.**
 
