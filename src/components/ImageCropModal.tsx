@@ -15,6 +15,11 @@ import { getLayout } from '@/utils/layouts';
 import type { LayoutId } from '@/types';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { PHONE_FRAME_ID } from '@/components/v2/PhoneFrame';
+import { trapTab } from '@/utils/dialogFocusTrap';
+
+// 크롭 화면의 Tab 순환 대상 — 공용 기본보다 넓다(파일 입력 · [tabindex] 포함). tabindex=-1인 숨은 파일 입력은 뺀다(constraint-19).
+const CROP_TABBABLE =
+  'button:not([disabled]),input:not([disabled]):not([tabindex="-1"]),[href],[tabindex]:not([tabindex="-1"])';
 
 /**
  * 크롭 대상 → 제목 표(#826 S6 D20-2 A). 위 줄에 보이는 제목이자 다이얼로그 접근 이름이다.
@@ -177,67 +182,32 @@ export default function ImageCropModal({
   // 스크롤 잠금 + 배경 inert(#685) — dialogRef(포커스 트랩과 같은 루트)를 그대로 재사용.
   // 모달은 크롭 열림 상태에서만 마운트되므로 항상 열린 상태.
   useBodyScrollLock(true, dialogRef);
-  // tabindex=-1인 숨은 파일 입력은 순환 대상이 아니다(constraint-19) — input 선택자가 tabindex를 봐야 한다.
-  const getFocusables = useCallback(
-    () =>
-      dialogRef.current
-        ? Array.from(
-            dialogRef.current.querySelectorAll<HTMLElement>(
-              'button:not([disabled]),input:not([disabled]):not([tabindex="-1"]),[href],[tabindex]:not([tabindex="-1"])',
-            ),
-          )
-        : [],
-    [],
-  );
+  // 처리 중엔 모든 컨트롤이 disabled라 비고, 캔버스 클릭 등으로 포커스가 모달 밖에 있을 수도 있다 — 둘 다 다이얼로그
+  // 안으로 끌어와 가둔다(빈 경우엔 다이얼로그 자체로, trapTab emptyFocusSelf).
 
   // 마운트 시 첫 포커서블(없으면 다이얼로그 자체)로 포커스 이동, 언마운트 시 직전 포커스 복원.
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
-    (getFocusables()[0] ?? dialogRef.current)?.focus();
+    (dialogRef.current?.querySelector<HTMLElement>(CROP_TABBABLE) ?? dialogRef.current)?.focus();
     // 성공 크롭 등으로 트리거가 언마운트되면(showPreview 전환) prev는 detached — 복원하면
     // body로 떨어지므로 살아있을 때만 되돌린다. 그 경우 새 포커스 타깃은 모달을 연 부모 몫.
     return () => {
       if (prev?.isConnected) prev.focus();
     };
-  }, [getFocusables]);
+  }, []);
 
-  // Escape 닫기 + Tab 순환 트랩 (포커스가 모달 뒤 페이지로 새지 않게)
+  // Escape 닫기 + Tab 순환 트랩(포커스가 모달 뒤 페이지로 새지 않게). 밖에 포커스가 있어도 잡도록 document에 건다.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (!isProcessing) onClose();
         return;
       }
-      if (e.key !== 'Tab') return;
-      const node = dialogRef.current;
-      if (!node) return;
-      const els = getFocusables();
-      // 처리 중엔 모든 컨트롤이 disabled라 els가 비고, 캔버스 클릭 등으로 포커스가 모달 밖에
-      // 있을 수도 있다. 둘 다 다이얼로그 안으로 끌어와 가둔다(빈 경우엔 다이얼로그 자체로).
-      if (els.length === 0) {
-        e.preventDefault();
-        node.focus();
-        return;
-      }
-      const first = els[0];
-      const last = els[els.length - 1];
-      const active = document.activeElement;
-      // node.contains(node)는 true라(DOM: 자기 자신 포함) 다이얼로그 자체가 포커스를 쥔
-      // 경우(빈 focusables 분기 직후)도 "밖" 취급해 first로 끌어와야 Tab이 안 샌다.
-      if (!node.contains(active) || active === node) {
-        e.preventDefault();
-        first.focus();
-      } else if (e.shiftKey && active === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault();
-        first.focus();
-      }
+      if (dialogRef.current) trapTab(dialogRef.current, e, { selector: CROP_TABBABLE, emptyFocusSelf: true });
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [isProcessing, onClose, getFocusables]);
+  }, [isProcessing, onClose]);
 
   // 경고는 한 줄 하나 — 다음 행동은 버튼('다른 사진' · '적용')이 맡는다(COPY_TONE_GUIDE 축 3).
   const warning = loadFailed ? '이미지를 불러오지 못했어요' : cropFailed ? '자르지 못했어요' : null;
