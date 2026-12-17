@@ -30,7 +30,7 @@
     o = o || {};
     var miss = o.miss, R = S.irow;
     var b = '<div class="c-acts" style="margin-top:4px"><button class="c-btn sec"' + (o.busy ? ' aria-busy="true" aria-disabled="true"' : '') + '>' + (o.busy ? '<span class="spin" aria-hidden="true"></span>티켓 인식 중…' : '스크린샷으로 자동입력') + '</button></div>';
-    b += '<p class="c-igrp">영화</p>' + R('제목', miss && miss !== 'release' ? '' : '먼 바다', { req: 1, miss: miss && miss !== 'release' }) + R('개봉일', miss ? '' : '2024.05.01', { req: 1, miss: !!miss }) + R('원제', '') + R('출연', '');
+    b += '<p class="c-igrp">영화</p>' + R('제목', miss && miss !== 'release' ? '' : '먼 바다', { req: 1, miss: miss && miss !== 'release' }) + R('개봉일', miss ? '' : '2024.05.01', { req: 1, miss: !!miss }) + R('원제', '', { off: o.offDate }) + R('출연', '');
     b += '<p class="c-igrp">관람</p>' + R('관람일', '11.15 토', { off: o.offDate }) + R('관람 시간', '19:40') + R('극장', 'CGV 용산아이파크몰') + R('상영관', '7관') + R('좌석', 'H12') + R('예매 번호', '');
     b += '<p class="c-igrp">기록</p>' + R('평점', '4.0') + R('한줄평', '') + R('서명', '');
     return S.dock('info', b, { scroll: true, scrollIntended: true, miss: !!miss });
@@ -92,7 +92,7 @@
   F({ id: 'L-01', page: 'landing', name: '랜딩 · 첫 방문', comps: ['C-WM', 'C-CAR', 'C-BTN'],
     variants: [{ st: '기본 · 전시 재생', html: landing({}) }, { st: '동작 줄이기', html: landing({ grid: true }) }, { st: '이용 고지 시트', html: landing({ notice: true }) }],
     states: ['워드마크 줄 바로 아래에 큰 가운데 티켓 한 장이 서요. 옆 카드는 0.82배 · 불투명도 .5로 양옆에서 엿보고, 전시 가장자리에서 잘려요.', '전시는 4초마다 넘어가요. 누르는 동안과 시트가 열린 동안은 일시 정지해요. 탭·스와이프·키보드 포커스 뒤에는 재개 버튼을 누르기 전까지 선택을 유지해요. 고른 카드 둘레에 accent 재단 표시 네 개가 서고, 아래 5칸 진행 막대가 지금 칸을 보여요.', '시작은 아래 버튼 둘뿐이에요: "티켓 또는 포스터로 시작"(accent) · "직접 입력"(같은 높이). 헤드라인 · 서브 · 링크 쌍 · 아래 판은 없어요.', '동작 줄이기(OS 설정)면 자동 전환 없이 3열 격자로 전부 보여요. 탭은 고르기고 재단 표시가 고른 카드로 옮겨 가요. 35mm 와이드는 가로라 전시에서 빠져요.', '"이용 고지"는 워드마크 줄 오른쪽 끝 글자 버튼이에요. 누르면 작은 아래 시트가 열리고(어둡게 덮지 않음, 밖을 탭하면 닫힘) 고지 문구 · 글꼴 크레딧 · GitHub가 들어 있어요. 문구는 그대로예요.'],
-    flow: [['티켓 또는 포스터로 시작', 'L-03', '첨부 시트 열기(전시가 시트 위로 올라 옆 카드 숨김)'], ['직접 입력', 'E-02', '고른 무드의 빈 티켓 편집'], ['전시 카드 탭', 'L-01', '그 카드를 고르기(진입 아님)'], ['가로 스와이프', 'L-01', '전시 한 칸'], ['이용 고지', 'L-01', '이용 고지 시트(밖 탭 · 닫기로 닫힘)']],
+    flow: [['티켓 또는 포스터로 시작', 'L-03', '첨부 시트 열기(전시가 시트 위로 올라 옆 카드 숨김)'], ['직접 입력', 'E-02', '고른 무드의 빈 티켓 편집. 240ms 전환 중 탭 차단, 동작 줄이기에서는 즉시 진입'], ['전시 카드 탭', 'L-01', '그 카드를 고르기(진입 아님)'], ['가로 스와이프', 'L-01', '전시 한 칸'], ['이용 고지', 'L-01', '이용 고지 시트(밖 탭 · 닫기로 닫힘)']],
     notes: ['S9(D25-12)로 랜딩을 다시 짰어요. 소유자 결정: 헤드라인 · 서브 · 기둥(beam) · 아래 판 · "1 / 5" 표시 · 링크 쌍 · 접힌 고지를 걷고, 카드 탭은 진입이 아니라 고르기로 바꿨어요.', '카드 높이는 min(전시 높이 − 56px, (전시 폭 − 112px) × 1534/960)예요. 세로로 긴 프레임에서 폭만 따라 늘어나 옆 카드 · 재단 표시가 밀리는 걸 막아요.', '고지 문구 상수는 결과 화면 · 공유 페이지와 같은 것을 써요.'] });
   F({ id: 'L-02', page: 'landing', name: '랜딩 · 이어서 만들기', comps: ['C-RES', 'C-BTN'],
     variants: [{ st: '저장본 있음', html: landing({ resume: '먼 바다' }) }, { st: '제목 없는 저장본', html: landing({ resume: 'untitled' }) }],
@@ -110,8 +110,8 @@
       { st: '진행 · 영화 정보 검색 중', html: landing({ sheet: { ss: 'info', err: '영화 정보 검색 중…', make: true } }) },
       { st: '빈 결과 · 영화 정보 없음', html: landing({ sheet: { ss: 'err', err: '영화 정보를 찾지 못했어요', act: '제목 확인', make: true } }) }
     ],
-    states: ['"티켓 또는 포스터로 시작"이 여는 시트 "티켓과 포스터"예요. 어둡게 덮지 않고, 열려 있는 동안 옆 카드는 숨고 가운데 티켓(지금 문서 그대로)이 시트 위에 서요.', '행 둘: "티켓 스크린샷"("영화와 관람 정보를 자동 입력해요" · "인식 중" 스피너 · "인식했어요" · 경고색 오류 글) · "포스터"("포스터만으로도 시작할 수 있어요" 또는 올린 썸네일). 행을 누르면 OS 파일 선택이 떠요.', '"만들기"는 뭔가 넣었고 인식 중이 아닐 때만 accent로 켜져요. 그 전엔 테두리 버튼 모양으로 눌러도 아무 일 없어요.', '넣은 포스터와 인식 결과는 뒤의 큰 티켓에 바로 차올라요. 닫기(또는 시트 밖 탭 · Escape)는 시트를 열기 전 문서로 되돌려요(스냅샷).', '오류 문구는 "인식에 실패했어요" · "지금 요청이 많아요…" · "PNG, JPG, WebP만 인식할 수 있어요". 같은 자리: "HEIC는 지원하지 않아요" · "10MB 이하 이미지만 돼요" · "인식된 정보가 없어요. 직접 입력해 주세요."'],
-    flow: [['만들기(스크린샷 있음)', 'E-05', '편집 + 자동입력 배너'], ['만들기(포스터만)', 'E-01', '포스터가 들어간 새 문서'], ['닫기', 'L-01', '문서 그대로, 시트 열기 전 스냅샷으로 되돌림'], ['인식된 정보 없음', 'L-03', '시트에 남아 행 아래 안내'], ['제목 확인', 'K-01', '만들기처럼 문서를 확정하고 정보 모드의 제목 입력']],
+    states: ['"티켓 또는 포스터로 시작"이 여는 시트 "티켓과 포스터"예요. 어둡게 덮지 않고, 열려 있는 동안 옆 카드는 숨고 가운데 티켓(지금 문서 그대로)이 시트 위에 서요.', '행 둘: "티켓 스크린샷"("영화와 관람 정보를 자동 입력해요" · "인식 중" 스피너 · "인식했어요" · 경고색 오류 글) · "포스터"("포스터만으로도 시작할 수 있어요" 또는 올린 썸네일). 행을 누르면 OS 파일 선택이 떠요. Tab은 보이는 행에 멈춰요.', '"만들기"는 뭔가 넣었고 인식 중이 아닐 때만 accent로 켜져요. 그 전엔 테두리 버튼 모양으로 눌러도 아무 일 없어요.', '넣은 포스터와 인식 결과는 뒤의 큰 티켓에 바로 차올라요. 닫기(또는 시트 밖 탭 · Escape)는 시트를 열기 전 문서로 되돌려요(스냅샷).', '오류 문구는 "인식에 실패했어요" · "지금 요청이 많아요…" · "PNG, JPG, WebP만 인식할 수 있어요". 같은 자리: "HEIC는 지원하지 않아요" · "10MB 이하 이미지만 돼요" · "인식된 정보가 없어요. 직접 입력해 주세요."'],
+    flow: [['만들기(스크린샷 있음)', 'E-05', '편집 + 자동입력 배너. 전환 중 240ms 탭 차단'], ['만들기(포스터만)', 'E-01', '포스터가 들어간 새 문서. 전환 중 240ms 탭 차단(동작 줄이기는 즉시 진입)'], ['닫기', 'L-01', '문서 그대로, 시트 열기 전 스냅샷으로 되돌림'], ['인식된 정보 없음', 'L-03', '시트에 남아 행 아래 안내'], ['제목 확인', 'K-01', '만들기처럼 문서를 확정하고 정보 모드의 제목 입력']],
     notes: ['"지금 요청이 많아요…"·"인식된 정보가 없어요…"는 테스트가 잠근 문구라 두 문장 그대로예요.', '시트가 오류 글을 행 안에 싣게 되면서 옛 토스트 자리 안내는 걷었어요(S9 constraint-11).', '제목만 인식하면 "영화 정보 검색 중…"이 보조색으로, KOBIS가 못 찾으면 "영화 정보를 찾지 못했어요"가 경고색으로 행에 뜨고 [제목 확인]은 행 바로 아래에 서요(#852, 행 자체가 버튼이라 안에 못 넣어요). 버튼이 달린 안내는 3초 뒤 사라지지 않고, 누르거나 시트를 닫거나 새 스크린샷을 올리면 걷혀요.'] });
 
   /* =========================================================
@@ -127,20 +127,20 @@
     flow: [['티켓의 글 필드 탭', 'K-01 · K-02', '입력 패널 + 키보드 240ms'], ['티켓의 포스터·로고 탭', 'G-01', '사진 모드, 그 행 강조'], ['모드 탭', 'E-01', '도크 본문만 160ms 교체'], ['완료', 'R-01', '필수 통과 시. 실패 시 E-03'], ['전체 보기', 'E-04', ''], ['⋯', 'M-01', ''], ['‹', 'L-02', '랜딩(문서 보존)']],
     notes: ['떠 있는 툴바·드로어·대상 줄·고급 설정은 없어요. 실행 취소·다시 실행·전체 보기는 상단 줄.'] });
 
-  F({ id: 'E-02', page: 'editor', name: '편집 · 빈 티켓과 복원', comps: ['C-DOCK', 'C-IROW', 'C-BTN', 'C-TST'],
+  F({ id: 'E-02', page: 'editor', name: '편집 · 빈 티켓과 복원', comps: ['C-DOCK', 'C-IROW', 'C-BTN', 'C-TST', 'C-CUE'],
     variants: [
-      { st: '빈 상태', html: ed({ ticket: { poster: 'none', empty: true, ghost: true }, undo: { u: false, r: false }, blocked: true, dock: info({ miss: true }) }) },
-      { st: '로딩 · 스크린샷 인식 중', html: ed({ ticket: { poster: 'none', empty: true, ghost: true }, undo: { u: false, r: false }, blocked: true, dock: info({ miss: true, busy: true }) }) },
-      { st: '오류 · 인식 실패', html: ed({ ticket: { poster: 'none', empty: true, ghost: true }, undo: { u: false, r: false }, blocked: true, dock: info({ miss: true }), toast: S.toast('인식에 실패했어요', { err: true, bottom: 12 }) }) },
+      { st: '빈 상태', html: ed({ ticket: { poster: 'none', empty: true, ghost: true, cues: true }, undo: { u: false, r: false }, blocked: true, dock: info({ miss: true }) }) },
+      { st: '로딩 · 스크린샷 인식 중', html: ed({ ticket: { poster: 'none', empty: true, ghost: true, cues: true }, undo: { u: false, r: false }, blocked: true, dock: info({ miss: true, busy: true }) }) },
+      { st: '오류 · 인식 실패', html: ed({ ticket: { poster: 'none', empty: true, ghost: true, cues: true }, undo: { u: false, r: false }, blocked: true, dock: info({ miss: true }), toast: S.toast('인식에 실패했어요', { err: true, bottom: 12 }) }) },
       { st: '로딩 · 포스터 복원 중', html: ed({ ticket: { poster: 'load' }, dock: design('무드', S.thumbs('minimal')), toast: '<p class="c-spec" style="position:absolute;left:0;right:0;top:40%;text-align:center;color:rgba(30,27,24,.72)">포스터 불러오는 중…</p>' }) },
       { st: '오류 · 포스터 복원 실패', html: ed({ ticket: { poster: 'none' }, dock: photo([ROW.posterNone, ROW.chain, ROW.format]), toast: S.toast('저장된 포스터를 불러오지 못했어요', { err: true, close: true, top: 8 }) }) }
     ],
-    states: ['빈 상태는 정보 모드로 열려요. 필수(제목·개봉일) 행과 정보 탭에 앰버 점, 완료는 차단 모양.', '인식 중: "스크린샷으로 자동입력"이 "티켓 인식 중…"(aria-busy). 다른 편집은 계속돼요.', '포스터 복원 실패는 사진 모드로 열고 포스터 행을 "없음"으로.'],
-    flow: [['스크린샷으로 자동입력', 'E-02 · E-05', '인식 중 → 성공 E-05 · 실패 E-02.3'], ['제목 행', 'K-01', '입력'], ['포스터 추가', 'C-01', '']], notes: [] });
+    states: ['빈 상태는 정보 모드로 열려요. 빈 포스터에는 브릭 점선과 [포스터 추가] 단서, 빈 제목에는 브릭 테두리가 있어요. 기본 편집 보기의 빈 자리 단서예요. 필수(제목·개봉일) 행과 정보 탭에 앰버 점, 완료는 차단 모양.', '인식 중: "스크린샷으로 자동입력"이 "티켓 인식 중…"(aria-busy). 다른 편집은 계속돼요.', '포스터 복원 실패는 사진 모드로 열고 포스터 행을 "없음"으로.'],
+    flow: [['스크린샷으로 자동입력', 'E-02 · E-05', '인식 중 → 성공 E-05 · 실패 E-02.3'], ['제목 행', 'K-01', '입력'], ['포스터 추가', 'C-01', 'OS 파일 선택 뒤 포스터 자르기']], notes: [] });
 
-  F({ id: 'E-03', page: 'editor', name: '편집 · 완료 실패(필수 누락)', comps: ['C-DOCK', 'C-IROW', 'C-TST'],
+  F({ id: 'E-03', page: 'editor', name: '편집 · 완료 실패(필수 누락)', comps: ['C-DOCK', 'C-IROW', 'C-TST', 'C-CUE'],
     variants: [
-      { st: '오류 · 제목·개봉연도 없음', html: ed({ ticket: { empty: true, ghost: true }, blocked: true, dock: info({ miss: true }), toast: S.toast('제목과 개봉연도를 입력해 주세요', { err: true, top: 8 }) }) },
+      { st: '오류 · 제목·개봉연도 없음', html: ed({ ticket: { empty: true, ghost: true, cues: true }, blocked: true, dock: info({ miss: true }), toast: S.toast('제목과 개봉연도를 입력해 주세요', { err: true, top: 8 }) }) },
       { st: '오류 · 개봉연도만 없음', html: ed({ blocked: true, dock: info({ miss: 'release' }), toast: S.toast('개봉연도를 입력해 주세요', { err: true, top: 8 }) }) }
     ],
     states: ['완료를 누르면 정보 모드로 바꾸고 빈 필수 행을 앰버로 표시해요. 내려 둔 목록에서는 첫 누락 행을 보여 줘요. 4초 토스트에는 빠진 항목만 나와요. 제목만 비면 "제목을 입력해 주세요"예요. 키보드는 자동으로 올리지 않아요.', '필수 판정은 현행 그대로(제목 trim, 개봉일 4자 이상).'],
@@ -171,8 +171,8 @@
      도크 · 디자인 / 정보 / 사진
      ========================================================= */
   F({ id: 'D-01', page: 'dock', name: '디자인 · 무드', comps: ['C-TOOLS', 'C-MOOD'],
-    variants: [{ st: '기본', html: ed({ dock: design('무드', S.thumbs('minimal')) }) }, { st: '가로 무드 선택', html: ed({ wide: true, ticket: { wide: true }, dock: design('무드', S.thumbs('editorial')) }) }],
-    states: ['무드 썸네일 6장 가로 스크롤(의도된 잘림). 이름은 한글.'], flow: [['썸네일', 'D-01', '티켓 즉시 교체']], notes: [] });
+    variants: [{ st: '기본', html: ed({ dock: design('무드', S.thumbs('minimal')) }) }, { st: '마지막 가로 무드 선택', html: ed({ wide: true, ticket: { wide: true }, dock: design('무드', S.thumbs('35mmw')) }) }],
+    states: ['무드 썸네일 6장 가로 스크롤. 넘치는 쪽에만 12px 페이드를 표시해요. 선택한 칩과 키보드 포커스를 받은 칩은 가로 스크롤로 드러내요. 복원과 도크 진입, 동작 줄이기에서는 즉시 움직여요.'], flow: [['썸네일', 'D-01', '티켓 즉시 교체']], notes: [] });
   F({ id: 'D-02', page: 'dock', name: '디자인 · 색상', comps: ['C-TOOLS', 'C-SW'],
     variants: [
       { st: '기본', html: ed({ dock: design('색상', sw(1) + '<div class="c-acts" style="margin-top:4px"><button class="c-btn sec">직접 지정</button><span class="t-meta">#141414</span></div>') }) },
@@ -201,7 +201,7 @@
 
   F({ id: 'I-01', page: 'dock', name: '정보 · 목록', comps: ['C-DOCK', 'C-IROW'],
     variants: [{ st: '기본', html: ed({ ticket: { ghost: true }, dock: info({}) }) }, { st: '숨긴 항목', html: ed({ ticket: { ghost: true }, dock: info({ offDate: true }) }) }],
-    states: ['의도된 잘림: 무드에 따라 최대 15행이라 도크 안에서 세로 스크롤해요.', '행 = 이름 · 값(비면 "비어 있음") · 표시 토글. 행을 누르면 그 필드 입력(K). 제목은 필수라 숨김 비활성.', '무드가 그리지 않는 항목은 목록에서 빠져요(MOOD_EXCLUDED_FIELDS).'],
+    states: ['의도된 잘림: 무드에 따라 최대 15행이라 도크 안에서 세로 스크롤해요.', '행 = 이름 · 값(빈 선택 항목은 대시, 숨긴 빈 항목은 "숨김") · 표시 토글. 행을 누르면 그 필드 입력(K). 빈 선택 항목은 접근명에 비어 있음을 알리고, 빈 개봉일에는 연도만 써도 된다고 안내해요. 제목의 숨김 토글은 비활성이에요.', '무드가 그리지 않는 항목은 목록에서 빠져요(MOOD_EXCLUDED_FIELDS).'],
     flow: [['행', 'K-01 · K-02 · K-04 · K-05 · K-06', '입력'], ['표시 토글', 'I-01', '실행 취소 가능']], notes: ['옛 FieldDrawer(핸들·스와이프)를 대체했어요(S2).'] });
   F({ id: 'G-01', page: 'dock', name: '사진', comps: ['C-DOCK', 'C-AROW', 'C-SEL'],
     variants: [
@@ -328,9 +328,9 @@
   function result(o) {
     o = o || {};
     var busy = o.save === 'loading' || o.link === 'loading';
-    var save = '<button class="c-btn pri"' + (o.save === 'loading' ? ' aria-busy="true"' : '') + (o.link === 'loading' ? ' disabled' : '') + S.rl('h') + '>' + (o.save === 'loading' ? '<span class="spin"></span>' : i(o.save === 'done' ? 'check' : 'down')) + '<span class="lb">저장</span></button>';
-    var link = '<button class="c-btn sec"' + (o.link === 'loading' ? ' aria-busy="true" aria-label="링크 만드는 중…"' : '') + (busy ? ' disabled' : '') + '>' + (o.link === 'loading' ? '<span class="spin"></span><span class="lb">링크</span>' : i('link') + '<span class="lb">링크</span>') + '</button>';
-    var share = '<button class="c-btn sec"' + (busy ? ' disabled' : '') + '>' + i('share') + '<span class="lb">공유</span></button>';
+    var save = '<button class="c-btn pri"' + (o.save === 'loading' ? ' aria-busy="true"' : '') + (o.link === 'loading' ? ' disabled' : '') + S.rl('h') + '>' + (o.save === 'loading' ? '<span class="spin"></span>' : i(o.save === 'done' ? 'check' : 'down')) + '<span class="lb">이미지 저장</span></button>';
+    var link = '<button class="c-btn sec"' + (o.link === 'loading' ? ' aria-busy="true" aria-label="링크 복사 중…"' : '') + (busy ? ' disabled' : '') + '>' + (o.link === 'loading' ? '<span class="spin"></span><span class="lb">링크 복사</span>' : i('link') + '<span class="lb">링크 복사</span>') + '</button>';
+    var share = '<button aria-label="링크 공유" class="c-btn sec"' + (busy ? ' disabled' : '') + '>' + i('share') + '<span class="lb">공유</span></button>';
     var made = o.link === 'made';
     var float = (o.fallback ? '<div class="c-link"><input aria-label="공유 링크" value="filme.app/t/k3x9q2" readonly><button class="c-btn sec">복사</button></div>' : '') +
       (o.err ? '<div class="c-alert" role="alert"><span class="ic"></span><span class="tx">' + o.err + '</span></div>' : '');
@@ -342,17 +342,17 @@
   F({ id: 'R-01', page: 'result', name: '결과 · 저장', comps: ['C-TB', 'C-BTN', 'C-ALR', 'C-TST'],
     variants: [{ st: '기본', html: result({}) }, { st: '로딩 · 저장 중', html: result({ save: 'loading' }) }, { st: '완료 · 저장함', html: result({ save: 'done', toast: '저장했어요' }) }, { st: '오류 · 저장 실패', html: result({ err: '저장하지 못했어요' }) }, { st: '가로 무드', html: result({ wide: true }) }],
     states: ['D21(D11 A). 위 줄은 ‹ 하나(워드마크 · 크기 줄 · "새 티켓 만들기" 없음, 보이는 제목 없이 sr-only 제목 "결과"). 티켓은 좌우 16 가로 상한과 남는 높이 세로 상한 중 작은 쪽까지 커지고, 가로 무드는 돌리지 않고 남는 높이 가운데에 서요. 앱 기준 위 줄 44 · 위 간격 8 · 아래 간격 12 · 버튼 줄 44 · 고지 블록 48.',
-      '티켓 아래 [저장](강조) [링크] [공유] 한 줄(1.4 : 1 : 1)과 늘 보이는 비공식 고지. 저장물 그대로의 렌더(요구 6).',
-      '저장 중엔 [저장]이 진행 표시, [링크] · [공유]는 비활성. 성공하면 체크 약 1.5초 + 위쪽 통보 "저장했어요"(약 2초). OS 시트를 닫으면 통보 없이 원래대로.',
-      '실패는 버튼 줄 위에 겹쳐 뜨는 화면 안 경고 한 줄 "저장하지 못했어요"(티켓 크기가 안 바뀜). 다시 시도는 그 [저장] 버튼이고, 누르는 순간 경고가 지워져요.',
+      '티켓 아래 [이미지 저장](강조) [링크 복사] [공유] 한 줄(1.25 : 1.1 : 0.8)과 늘 보이는 비공식 고지. 저장물 그대로의 렌더(요구 6).',
+      '저장 중엔 [이미지 저장]이 진행 표시, [링크 복사] · [공유]는 비활성. 성공하면 체크 약 1.5초 + 위쪽 통보 "저장했어요"(약 2초). OS 시트를 닫으면 통보 없이 원래대로.',
+      '실패는 버튼 줄 위에 겹쳐 뜨는 화면 안 경고 한 줄 "저장하지 못했어요"(티켓 크기가 안 바뀜). 다시 시도는 그 [이미지 저장] 버튼이고, 누르는 순간 경고가 지워져요.',
       '결과 화면은 앱 테마(라이트 · 다크)를 따라요.'],
-    flow: [['저장', 'R-03', 'OS 공유 시트 또는 다운로드'], ['링크', 'R-02', ''], ['공유', 'R-03', '링크가 없으면 먼저 발급'], ['‹', 'E-01', '']], notes: [] });
+    flow: [['이미지 저장', 'R-03', 'OS 공유 시트 또는 다운로드'], ['링크 복사', 'R-02', ''], ['공유', 'R-03', '접근명은 링크 공유. 링크가 없으면 먼저 발급'], ['‹', 'E-01', '']], notes: [] });
   F({ id: 'R-02', page: 'result', name: '결과 · 링크', comps: ['C-FLD', 'C-BTN', 'C-ALR', 'C-TST'],
     variants: [{ st: '로딩 · 만드는 중', html: result({ link: 'loading' }) }, { st: '완료 · 복사함', html: result({ link: 'made', toast: '링크를 복사했어요' }) }, { st: '대체 · 클립보드 거부', html: result({ link: 'made', fallback: true }) }, { st: '오류 · 링크 실패', html: result({ err: '링크를 만들지 못했어요' }) }],
-    states: ['[링크]는 링크가 없으면 만들어 바로 복사하고, 있으면 다시 복사해요. 만드는 중엔 아이콘만 스피너로 바뀌고 라벨은 "링크" 그대로예요(접근명은 "링크 만드는 중…", 세 버튼 폭은 상태와 무관하게 고정). 다른 버튼은 비활성. 복사하면 위쪽 통보 "링크를 복사했어요"(약 2초).',
+    states: ['[링크 복사]는 링크가 없으면 만들어 바로 복사하고, 있으면 다시 복사해요. 만드는 중엔 아이콘만 스피너로 바뀌고 라벨은 "링크 복사" 그대로예요(접근명은 "링크 복사 중…", 세 버튼 폭은 상태와 무관하게 고정). 다른 버튼은 비활성. 복사하면 위쪽 통보 "링크를 복사했어요"(약 2초).',
       '클립보드가 거부될 때만(인앱 웹뷰 등) 버튼 줄 위에 16px 읽기 전용 대체 링크 칸 + [복사]가 떠요(포커스 · 전체 선택).',
       '링크가 생기면 고지 블록 위에 만료 문장 "이 링크는 3일 후 만료돼요."가 붙어요(자리는 미리 잡아 티켓 크기가 안 바뀜). 만료 문장과 비공식 고지는 현행 그대로이고, 링크 전 "3일 뒤 만료" 보조 문구는 없어요.',
-      '실패는 화면 안 경고 한 줄 "링크를 만들지 못했어요"이고 다시 시도는 그 [링크] 버튼이에요. 티켓 내용이 바뀌면 링크는 비워져 다시 만들어요.'],
+      '실패는 화면 안 경고 한 줄 "링크를 만들지 못했어요"이고 다시 시도는 그 [링크 복사] 버튼이에요. 티켓 내용이 바뀌면 링크는 비워져 다시 만들어요.'],
     flow: [['공유', 'R-03', ''], ['받은 사람이 열기', 'S-01', '']], notes: [] });
   F({ id: 'R-03', page: 'result', name: '저장 · 공유 진행', comps: ['C-TST'],
     variants: [

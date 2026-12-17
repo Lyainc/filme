@@ -18,6 +18,7 @@
     link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
     scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/>',
     pic: '<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1.6"/><path d="M20 15l-4.5-4.5L6 20"/>',
+    plus: '<path d="M12 5v14M5 12h14" stroke-width="3"/>',
     share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11v8a1 1 0 001 1h10a1 1 0 001-1v-8"/>'
   };
   P.i = function (n, extra) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"' + (extra || '') + '>' + ICONS[n] + '</svg>'; };
@@ -43,14 +44,15 @@
     return h + '</div>';
   };
 
-  /* 티켓 자리표시. o: {dark, wide, poster:'img'|'none'|'load', ghost, empty, title} */
+  /* 티켓 자리표시. o: {dark, wide, poster:'img'|'none'|'load', ghost, cues, empty, title} */
   P.ticket = function (o) {
     o = o || {};
     var cls = 'tk' + (o.dark ? ' dark' : '') + (o.wide ? ' wide' : '');
-    var po = o.poster === 'none' ? '<div class="po none">포스터 추가</div>' : o.poster === 'load' ? '<div class="po load"></div>' : '<div class="po"></div>';
+    var cue = o.cues ? '<span class="c-cue" aria-hidden="true">' + P.i('plus') + '포스터 추가</span>' : '';
+    var po = o.poster === 'none' ? '<div class="po none' + (o.cues ? ' cue' : '') + '">' + cue + '</div>' : o.poster === 'load' ? '<div class="po load"></div>' : '<div class="po"></div>';
     if (o.empty) {
       return '<div class="' + cls + '">' + po +
-        '<div class="f ti empty-ti">' + (o.ghost ? '제목' : '') + '</div>' +
+        '<div class="f ti empty-ti">' + (o.ghost ? '<span' + (o.cues ? ' class="c-cue-title"' : '') + '>제목</span>' : '') + '</div>' +
         (o.ghost ? '<div class="f c ghost" style="left:6%;top:74%"></div><div class="f c ghost" style="left:40%;top:74%"></div><div class="f c ghost" style="left:70%;top:74%"></div><div class="f c ghost" style="left:6%;top:83%;min-width:40%"></div><div class="f c ghost" style="left:70%;top:83%"></div>' : '') +
         '</div>';
     }
@@ -98,7 +100,7 @@
     { k: 'stub', n: '스텁', paper: '#EFE7DA' }, { k: '35mmw', n: '35mm 와이드', paper: '#22252A', dark: 1, wide: 1 }
   ];
   P.thumbs = function (sel) {
-    var h = '<div class="c-thumbs" role="radiogroup" aria-label="무드">';
+    var h = '<div class="c-thumbs' + (sel === '35mmw' ? ' at-end' : '') + '" role="radiogroup" aria-label="무드 목록">';
     P.MOODS.forEach(function (m) {
       h += '<button class="c-thumb" role="radio" aria-checked="' + (m.k === sel) + '"><span class="tb' + (m.wide ? ' wide' : '') + '"><span class="tk' + (m.dark ? ' dark' : '') + '" style="background:' + m.paper + ';display:block"><span class="po" style="display:block"></span></span></span><span class="nm">' + m.n + '</span></button>';
     });
@@ -139,7 +141,10 @@
   };
   P.irow = function (k, v, o) {
     o = o || {};
-    return '<div class="c-irow' + (o.off ? ' off' : '') + '"><span class="k">' + (o.miss ? '<span class="dot" aria-hidden="true"></span>' : '') + k + '</span><button class="v' + (v ? '' : (o.miss ? ' miss' : ' empty')) + '" style="border:0;background:transparent;padding:0;text-align:left;min-height:44px;color:inherit" aria-label="' + k + ' 입력">' + (v || (o.miss ? '필수' : '비어 있음')) + '</button>' +
+    var hint = o.miss && k === '개봉일' ? '연도만 써도 돼요' : '';
+    var value = P.esc(v) || (o.miss ? '필수' + (hint ? ' <small>' + hint + '</small>' : '') : (o.off ? '숨김' : '—'));
+    var label = [k, v || (o.miss ? '필수' : '비어 있음'), hint || (!v && !o.miss && o.off ? '숨김' : '')].filter(Boolean).join(' ');
+    return '<div class="c-irow' + (o.off ? ' off' : '') + '"><span class="k">' + (o.miss ? '<span class="dot" aria-hidden="true"></span>' : '') + k + '</span><button class="v' + (v ? '' : (o.miss ? ' miss' : ' empty')) + '" aria-label="' + P.esc(label) + '">' + value + '</button>' +
       (o.noEye ? '' : '<button class="c-ib" aria-label="' + k + ' 티켓에 표시" aria-pressed="' + !o.off + '"' + (o.req ? ' disabled' : '') + '>' + P.i(o.off ? 'eyeoff' : 'eye') + '</button>') + '</div>';
   };
   P.phone = function (inner, o) { return '<div class="ph' + (o && o.cls ? ' ' + o.cls : '') + '">' + P.sbar() + inner + P.home() + '</div>'; };
