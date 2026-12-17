@@ -180,9 +180,9 @@ describe('a3 버튼 · 고지 · 저장 통보', () => {
   test('버튼 이름 4개, 워드마크 · 해상도 · 새 티켓 만들기 없음, 고지는 링크 전후 모두 보인다', async () => {
     render(stage());
     for (const n of ['편집으로 돌아가기', '이미지 저장', '링크 복사', '링크 공유']) expect(!!btn(n)).toBe(true);
-    // 보이는 라벨은 한 줄 그대로이고, [공유]만 접근명이 대상을 밝힌다(보이는 '링크 공유'를 포함, label-in-name).
+    // 보이는 라벨은 한 줄 그대로이고, [공유]만 접근명이 대상을 밝힌다(보이는 '공유'를 포함, label-in-name).
     const visible = ['result-save', 'result-link', 'result-share'].map((id) => screen.getByTestId(id).textContent);
-    expect(visible).toEqual(['이미지 저장', '링크 복사', '링크 공유']);
+    expect(visible).toEqual(['이미지 저장', '링크 복사', '공유']);
     for (const id of ['result-save', 'result-link', 'result-share']) {
       expect(screen.getByTestId(id).className.includes('whitespace-nowrap')).toBe(true);
     }
