@@ -79,4 +79,10 @@ describe('공유 랜딩 세로 예산 (#491)', () => {
     expect(minHPx).toBeGreaterThanOrEqual(44);
     expect(minHPx).toBeLessThanOrEqual(48);
   });
+  test('수신자 안내: 해요체 소개 문장, 만료는 만든 날 기준 (#826 리뷰 U5)', () => {
+    const { container } = renderLanding();
+    expect(container.textContent).toContain('포토티켓을 만들어 보세요.');
+    expect(container.textContent).not.toContain('너도 만들어봐');
+    expect(container.textContent).toMatch(/링크의 기본 유효기간은 만든 날부터 \d+일이에요\./);
+  });
 });

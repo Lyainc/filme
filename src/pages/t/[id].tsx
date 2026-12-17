@@ -229,7 +229,7 @@ function TicketView({ imageUrl, title, pageUrl, width, height, ogImageUrl, ogDes
               FILME · Photoplay Premium Ticket
             </Eyebrow>
             <p className="text-body text-ink-2">
-              영화 포스터로 시네마틱한 포토티켓을, 너도 만들어봐.
+              영화 포스터로 시네마틱한 포토티켓을 만들어 보세요.
             </p>
             {/* CTA 슬림화(#491) — 44px는 탭 타깃 하한이라 더 낮추지 않는다. */}
             <Link
@@ -246,7 +246,8 @@ function TicketView({ imageUrl, title, pageUrl, width, height, ogImageUrl, ogDes
             최하단 저대비 캡션으로 내린다(#389). */}
         <footer className="shrink-0 px-5 pb-4 text-center">
           <p className="break-keep text-micro leading-snug text-ink-2">
-            이 링크는 {DEFAULT_TICKET_TTL_DAYS}일 후 만료돼요. {UNOFFICIAL_TICKET_NOTICE}
+            {/* 실제 정리 시각은 운영 설정과 cron에 따라 달라진다. 수신자에게는 생성 기준 기본 기간을 알린다. */}
+            링크의 기본 유효기간은 만든 날부터 {DEFAULT_TICKET_TTL_DAYS}일이에요. {UNOFFICIAL_TICKET_NOTICE}
           </p>
         </footer>
       </div>

@@ -1,5 +1,6 @@
 /* 바뀌거나 새로 생긴 문구. [자리, 지금, 마스터, 프레임, 잠김, 영향 테스트(__tests__ grep)] */
 window.COPY_CHANGES = [
+  ['공유 페이지 소개 · 만료', '영화 포스터로 시네마틱한 포토티켓을, 너도 만들어봐. · 이 링크는 3일 후 만료돼요.', '영화 포스터로 시네마틱한 포토티켓을 만들어 보세요. · 링크의 기본 유효기간은 만든 날부터 3일이에요.', 'S-01', '예', 'shareLandingLayout.test.tsx'],
   ['완료 실패', '제목과 개봉연도가 필요해요(토스트) + 드로어', '제목과 개봉연도를 입력해 주세요 · 제목을 입력해 주세요 · 개봉연도를 입력해 주세요(빈 항목만, exportBlockedMessage)', 'E-03', '예', 'doneFailureInfoMode.test.tsx(토스트 = 앰버 행)'],
   ['KOBIS 로딩', 'Loading…', '검색 중…', 'K-01', '예', 'titleSheetSearch.test.tsx:292(toBe(\'Loading…\'))'],
   ['KOBIS 빈 결과', '검색 결과가 없어요. 제목을 다시 확인해 주세요.', '검색 결과가 없어요', 'K-01', '예', 'titleSheetSearch.test.tsx:349'],
