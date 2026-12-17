@@ -24,7 +24,7 @@ const BOTTOM_STACK_PX = HERO_GAP_BOTTOM_PX + 44 + 8 + RESULT_NOTICE_BLOCK_PX + B
 
 /**
  * 결과 화면(#258 → #826 S7, 마스터 R-01 · D11 A) — 편집 셸을 교체하는 전체화면 스테이지.
- * 위 줄 ‹ 하나 + 화면 폭을 거의 채우는 티켓(표시 전용 TicketRenderer) + [저장] [링크] [공유] 한 줄과 고지(ResultPanel).
+ * 위 줄 ‹ 하나 + 화면 폭을 거의 채우는 티켓(표시 전용 TicketRenderer) + [이미지 저장] [링크 복사] [공유] 한 줄과 고지(ResultPanel).
  * 앱 테마를 따른다(D21-5 A): 다크일 때만 .chrome-dark 스코프, 라이트는 라이트 토큰(편집 셸과 같은 규칙, #415).
  */
 export function ResultStage({
