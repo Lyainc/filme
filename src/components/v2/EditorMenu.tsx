@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { cn } from '@/utils/cn';
 import { pressableVariants } from '@/components/ui/variants';
 import { handleRadioGroupKeyDown } from '@/utils/radioGroupKeyboard';
+import { trapTabKey } from '@/utils/dialogFocusTrap';
 import type { ThemePreference } from '@/constants/theme';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
@@ -148,7 +149,6 @@ export function EditorMenu({
   /** 닫힐 때 포커스가 돌아갈 ⋯ 버튼. */
   returnFocusRef: RefObject<HTMLButtonElement | null>;
 }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
   const firstRowRef = useRef<HTMLButtonElement>(null);
   const [clearArmed, setClearArmed] = useState(false);
   const armTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -178,24 +178,6 @@ export function EditorMenu({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Tab이 시트 밖으로 새지 않게 가둔다(aria-modal).
-  function onDialogKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key !== 'Tab') return;
-    const items = Array.from(
-      dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]):not([tabindex="-1"])') ?? [],
-    );
-    if (items.length === 0) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  }
-
   function handleClearTap() {
     if (!clearArmed) {
       setClearArmed(true);
@@ -215,12 +197,11 @@ export function EditorMenu({
       {/* 스크림은 상단 줄(52px) 아래부터다 — 덮으면 ⋯ 재탭이 스크림에 먹혀 "닫기"가 아니라 우연한 닫힘이 된다. */}
       <div className="fixed inset-x-0 bottom-0 top-[52px] z-40" onClick={onClose} aria-hidden="true" data-testid="editor-menu-scrim" />
       <div
-        ref={dialogRef}
         id="editor-menu-panel"
         role="dialog"
         aria-modal="true"
         aria-label="편집 메뉴"
-        onKeyDown={onDialogKeyDown}
+        onKeyDown={trapTabKey}
         className="fixed inset-x-0 bottom-0 z-50 flex flex-col gap-2 rounded-t-[12px] border-t border-hair-strong bg-s1 px-4 pt-2"
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}
       >
