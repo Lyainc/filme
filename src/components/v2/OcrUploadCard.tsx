@@ -372,10 +372,12 @@ export function OcrUploadCard({
 
   return (
     <div className={`relative ${className}`}>
-      {/* sr-only여도 tabbable이라 aria-hidden 금지(axe aria-hidden-focus) — 도크 로고 입력과 동일 판단. */}
+      {/* 보이는 트리거(자체 버튼 · 첨부 시트 행)가 따로 있어 tabIndex -1로 보이지 않는 탭 스톱을 없앤다(#826).
+          aria-hidden은 여전히 금지 — 접근 이름은 테스트·SR이 쓴다. */}
       <input
         ref={inputRef}
         type="file"
+        tabIndex={-1}
         accept="image/*"
         aria-label={idleLabel}
         className="sr-only"

@@ -553,6 +553,7 @@ function StampEditor({
       <input
         ref={fileInputRef}
         type="file"
+        tabIndex={-1}
         accept={IMAGE_ACCEPT}
         onChange={handleFileChange}
         className="sr-only"

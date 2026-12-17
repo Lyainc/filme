@@ -114,10 +114,11 @@ function useImageUpload(onChange: (url: string) => void, opts: { inputLabel: str
   const fileRef = useRef<HTMLInputElement>(null);
   const node = (
     <>
-      {/* sr-only여도 tabbable이라 aria-hidden 금지(axe aria-hidden-focus). */}
+      {/* 보이는 트리거(행의 업로드 · 교체 버튼)가 따로 있어 tabIndex -1로 보이지 않는 탭 스톱을 없앤다(#826). */}
       <input
         ref={fileRef}
         type="file"
+        tabIndex={-1}
         accept={IMAGE_ACCEPT}
         aria-label={opts.inputLabel}
         onChange={(e) => {
