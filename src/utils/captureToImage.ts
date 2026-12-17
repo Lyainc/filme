@@ -1,7 +1,7 @@
 import { POSTER_EDGE_FEATHER, parseObjectPosition, posterFeatherAxes } from './posterFeather';
 import { TEXTURE_RECIPES, gradientBitmapSvg, isNoiseRecipe, noiseTileSvg, type TextureBlend } from './textureRecipes';
 
-interface CaptureOptions {
+export interface CaptureOptions {
   width: number;
   height: number;
   filename: string;
@@ -1097,13 +1097,17 @@ export async function downloadTicketAsJpeg(
   node: HTMLElement,
   options: CaptureOptions
 ): Promise<void> {
-  const dataUrl = await captureNodeToJpeg(node, options);
+  downloadJpegDataUrl(await captureNodeToJpeg(node, options), options.filename);
+}
+
+/** 이미 캡처한 JPEG data URL을 파일로 내려받는다 — 캡처와 내려받기 사이에 최신성을 확인하려는 호출자용. */
+export function downloadJpegDataUrl(dataUrl: string, filename: string): void {
   // Go through Blob + ObjectURL: Chrome rejects very large `data:` hrefs on <a download>
   // and Safari sometimes ignores the download attribute on data URLs.
   const blob = dataUrlToJpegBlob(dataUrl);
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  link.download = options.filename;
+  link.download = filename;
   link.href = objectUrl;
   document.body.appendChild(link);
   link.click();
