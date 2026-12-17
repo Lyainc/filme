@@ -31,6 +31,7 @@ import { INITIAL_STATE } from '@/hooks/usePhototicket';
 import type { LayoutId, MovieInfo, TicketComponents, TicketField } from '@/types';
 import { isStampTarget, STAMP_KEYS, type SheetTarget } from '@/constants/fields';
 import { fieldBoxesIn, pickFieldAt } from '@/utils/fieldHitArea';
+import { EditorEmptyCues } from './EditorEmptyCues';
 import { ErrorToastHost } from '@/utils/errorToast';
 import type { ThemePreference } from '@/constants/theme';
 
@@ -450,6 +451,8 @@ export function MobileEditorShell({
   // TicketRenderer 폭 — 회전 후 세로가 화면 상한을 채우도록 역산. rotatedStageWidth(회전 후 화면에
   // 보이는 폭)는 같은 비율로 calc 유도해 반올림을 피한다.
   const rotateLandscape = layout.orientation === 'landscape' && isMax;
+  // 편집 화면 빈 항목 단서(PLAN05 E02)는 티켓의 ghost와 같이 켜진다 — 필드 입력 중엔 입력 패널이 주인공이라 끈다.
+  const cuesOn = viewMode === 'default' && !editing && (ghostMode || dockMode === 'info');
   const rotatedInnerWidth = `min(${PREVIEW_MAX_HEIGHT}, calc(90cqw * ${layout.width} / ${layout.height}))`;
   const rotatedStageWidth = `calc(${rotatedInnerWidth} * ${layout.height} / ${layout.width})`;
 
@@ -713,6 +716,13 @@ export function MobileEditorShell({
                     }
                   />
                 </div>
+                {/* 빈 포스터 · 빈 제목 탭 단서(PLAN05 E02) — 안쪽 div 뒤의 형제라 TicketRenderer depth는 그대로다. 빈 항목이 티켓에
+                    그려지는 동안(ghost on)만 켜고 편집 중엔 끈다 — ghost off · 전체 보기 · 결과 · 저장본은 지금 그대로다. */}
+                <EditorEmptyCues
+                  ticketEl={ticketBoxEl}
+                  poster={cuesOn && !croppedImageUrl}
+                  title={cuesOn && !previewMovieInfo.title?.trim()}
+                />
               </div>
             </div>
           )}
