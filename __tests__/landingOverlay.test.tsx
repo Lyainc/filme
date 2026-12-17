@@ -320,8 +320,10 @@ describe('오버레이 걷힘 전환 (#826 S5 constraint-7)', () => {
       expect(slot.closest('[inert]') === null).toBe(true);
       expect(slot.contains(document.querySelector('input[type="file"][accept="image/*"]'))).toBe(true);
       act(() => jest.advanceTimersByTime(239));
+      expect(landing().style.display).toBe('flex');
       expect(landing().style.pointerEvents).toBe('auto');
       act(() => jest.advanceTimersByTime(1));
+      expect(landing().style.display).toBe('');
       expect(landing().style.pointerEvents).toBe('none');
       expect(screen.queryByTestId('mood-gallery') === null).toBe(true);
     } finally {

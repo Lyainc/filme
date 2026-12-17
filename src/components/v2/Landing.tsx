@@ -1,5 +1,5 @@
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode, RefObject } from 'react';
-import { createContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { LayoutId } from '@/types';
 import { useMatchMedia } from '@/hooks/useMatchMedia';
 import { readDraftSavedAt } from '@/hooks/usePhototicket';
@@ -466,20 +466,18 @@ export function Landing({
     if (overlay) setSavedAt(readDraftSavedAt());
   }, [overlay]);
   // 걷히는 240ms 동안만 머리 · 전시를 남기고 탭을 삼킨다 — 바로 언마운트하면 사라지는 동안 아래만 위로 튀어 보인다.
-  // layout effect라 모드가 바뀐 커밋이 칠해지기 전에 판정이 선다 — 탭이 아래로 새는 프레임이 없다(#826).
-  const [leaving, setLeaving] = useState(false);
-  const wasOverlay = useRef(overlay);
-  useLayoutEffect(() => {
-    const left = wasOverlay.current && !overlay;
-    wasOverlay.current = overlay;
-    if (!left || prefersReducedMotion) {
-      setLeaving(false);
+  // 이탈 첫 렌더부터 박스를 유지한다. 한 번이라도 display:none이면 opacity 전환도 끊긴다.
+  const [keepOverlay, setKeepOverlay] = useState(overlay);
+  const leaving = !overlay && keepOverlay && !prefersReducedMotion;
+  useEffect(() => {
+    if (overlay || prefersReducedMotion) {
+      setKeepOverlay(overlay);
       return;
     }
-    setLeaving(true);
-    const id = setTimeout(() => setLeaving(false), OVERLAY_EXIT_MS);
+    if (!keepOverlay) return;
+    const id = setTimeout(() => setKeepOverlay(false), OVERLAY_EXIT_MS);
     return () => clearTimeout(id);
-  }, [overlay, prefersReducedMotion]);
+  }, [overlay, keepOverlay, prefersReducedMotion]);
   const showMarketing = overlay || leaving;
   // 포스터 드롭을 걷은 자리(D18-2) — 아무도 막지 않으면 파일을 떨어뜨린 브라우저가 그 파일로 이동해 메모리의 편집을 날린다.
   useEffect(() => {
@@ -512,18 +510,16 @@ export function Landing({
   return (
     <div
       data-testid="landing"
-      // 'hidden'과 'flex'를 동시에 얹으면 Tailwind 유틸 순서에 판정이 걸리므로 배타로 쓴다.
-      className={overlay ? 'fixed inset-0 z-50 flex flex-col overflow-y-auto bg-stage' : 'hidden'}
+      className={overlay ? 'fixed inset-0 z-50 flex flex-col overflow-y-auto bg-stage' : 'hidden flex-col overflow-y-auto bg-stage'}
       style={{
-        paddingTop: overlay ? 'env(safe-area-inset-top, 0px)' : undefined,
-        // 걷힐 때 전환(S5 constraint-7) — display를 allow-discrete로 같이 전환해 화면만 240ms 동안 사라진다. 그동안 탭은
-        // 루트가 받아 삼킨다(#826) — 아래 편집 화면으로 새지 않고, 안쪽 층은 inert라 랜딩 버튼도 다시 눌리지 않는다.
-        // 다 걷히면(동작 줄이기면 즉시) 루트는 탭을 받지 않고 카드 슬롯만 아래에서 되살린다.
+        paddingTop: showMarketing ? 'env(safe-area-inset-top, 0px)' : undefined,
+        // Chrome에서 display:none으로 전환 중인 층은 보이면서도 탭이 통과했다(#826).
+        // 걷히는 동안은 hidden을 덮어 실제 박스를 유지하고, 안쪽 조작은 inert로 막는다.
+        display: leaving ? 'flex' : undefined,
         ...(overlay
           ? { opacity: 1 }
           : { position: 'fixed', inset: 0, zIndex: 50, opacity: 0, pointerEvents: leaving ? 'auto' : 'none' }),
-        transition: prefersReducedMotion ? 'none' : `opacity ${OVERLAY_EXIT}, display ${OVERLAY_EXIT}`,
-        transitionBehavior: prefersReducedMotion ? undefined : 'allow-discrete',
+        transition: prefersReducedMotion ? 'none' : `opacity ${OVERLAY_EXIT}`,
       }}
     >
       {showMarketing && (
