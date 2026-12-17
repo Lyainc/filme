@@ -26,7 +26,8 @@ let realCaptureToImage: typeof import('@/utils/captureToImage');
 let realErrorToast: typeof import('@/utils/errorToast');
 
 // 테스트별 가변 구현
-let downloadImpl: () => Promise<unknown> = () => Promise.resolve();
+// 내려받기는 캡처 뒤의 동기 단계다(useResultSave가 캡처 → 세대 확인 → 내려받기로 나눈다). 실패는 throw로 낸다.
+let downloadImpl: () => void = () => {};
 let shareImpl: () => Promise<'shared' | 'cancelled'> = () => Promise.resolve('shared');
 let captureImpl: () => Promise<string> = () => Promise.resolve('data:image/jpeg;base64,AAAA');
 let canShare = false;
@@ -46,12 +47,11 @@ beforeAll(() => {
   mock.module('@/utils/captureToImage', () => ({
     ...realCaptureToImage,
     canShareTicketFile: () => canShare,
-    downloadTicketAsJpeg: () => {
+    downloadJpegDataUrl: () => {
       downloadCalls += 1;
-      return downloadImpl();
+      downloadImpl();
     },
-    shareTicketAsJpeg: () => shareImpl(),
-    // 미리 만든 파일 경로(#858)도 같은 가변 구현을 탄다.
+    // 미리 만든 파일 · 누를 때 캡처한 파일 모두 이 경로로 공유 시트에 간다(#858).
     shareTicketFile: () => shareImpl(),
     captureNodeToJpeg: () => captureImpl(),
   }));
@@ -116,7 +116,7 @@ function setNav(name: string, value: unknown) {
 }
 
 beforeEach(() => {
-  downloadImpl = () => Promise.resolve();
+  downloadImpl = () => {};
   shareImpl = () => Promise.resolve('shared');
   captureImpl = () => Promise.resolve('data:image/jpeg;base64,AAAA');
   canShare = false;
@@ -207,7 +207,7 @@ describe('a3 버튼 · 고지 · 저장 통보', () => {
 
   test('저장 중에는 저장 aria-busy, 링크 · 공유 비활성', async () => {
     let release!: () => void;
-    downloadImpl = () => new Promise<void>((r) => { release = r; });
+    captureImpl = () => new Promise<string>((r) => { release = () => r('data:image/jpeg;base64,AAAA'); });
     render(stage());
     await click('저장');
     expect(btn('저장').getAttribute('aria-busy')).toBe('true');
@@ -234,7 +234,7 @@ describe('a3 버튼 · 고지 · 저장 통보', () => {
 // --- a4 ---------------------------------------------------------------------
 describe('a4 실패는 경고 한 줄, 재시도는 같은 버튼', () => {
   test('저장 실패: alert, 다시 시도 버튼 없음, 재클릭으로 재호출', async () => {
-    downloadImpl = () => Promise.reject(new Error('boom'));
+    downloadImpl = () => { throw new Error('boom'); };
     render(stage());
     await click('저장');
     await flush();
@@ -381,7 +381,7 @@ describe('a14 통보 live region', () => {
     expect(toast() === node).toBe(true);
     expect(node.textContent).toBe('링크를 복사했어요');
     // 실패 경로들
-    downloadImpl = () => Promise.reject(new Error('x'));
+    downloadImpl = () => { throw new Error('x'); };
     await click('저장');
     await flush();
     fetchImpl = () => Promise.reject(new Error('x'));
@@ -426,11 +426,11 @@ describe('a17 저장 체크 약 1.5초', () => {
 // --- a18 --------------------------------------------------------------------
 describe('a18 경고 · 통보 소멸', () => {
   async function saveFail() {
-    downloadImpl = () => Promise.reject(new Error('x'));
+    downloadImpl = () => { throw new Error('x'); };
     await click('저장');
     await flush();
     expect(screen.queryByRole('alert') !== null).toBe(true);
-    downloadImpl = () => Promise.resolve();
+    downloadImpl = () => {};
   }
 
   test('경고 뒤 링크 성공은 경고를 지운다', async () => {

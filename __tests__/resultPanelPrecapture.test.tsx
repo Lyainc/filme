@@ -6,7 +6,8 @@
  *   (await 없이) share를 부른다 — iOS Safari가 캡처 뒤 share를 사용자 활성 소실로 거절했다.
  * - 티켓 내용이 바뀌면 다시 만들고, 늦게 끝난 옛 캡처는 쓰지 않는다.
  * - 미리 캡처 중에 누르면 끝나길 기다려 그 파일을 쓴다(캡처를 더 돌리지 않음). 미리 캡처가 실패하면 누를 때
- *   캡처하는 옛 경로로 간다.
+ *   캡처하는 경로로 간다. 기다리는 동안 입력이 바뀌면 옛 클릭은 조용히 멈춘다(지금 내용으로 대신 저장하지 않음).
+ * - 세대: 입력 변경 · 떠남이면 진행 중 저장 · 링크는 공유 · 내려받기 · 업로드 · 클립보드 · 통보 · 경고 전에 멈춘다.
  * - 다운로드 환경(공유 시트 없음)은 미리 캡처하지 않는다.
  * - #167: 미리 캡처 · 저장 · 링크가 같은 노드에 캡처를 겹쳐 돌리지 않는다(동시 실행 최대 1).
  *
@@ -30,7 +31,7 @@ let active = 0;
 let maxActive = 0;
 let captureCalls = 0;
 let shareFileCalls: Array<{ size: number; inClick: boolean }> = [];
-let shareAsJpegCalls = 0;
+let downloadCalls = 0;
 let inClick = false;
 let moodReady = true;
 
@@ -65,11 +66,9 @@ beforeAll(() => {
       shareFileCalls.push({ size: file.size, inClick });
       return Promise.resolve('shared');
     },
-    shareTicketAsJpeg: () => {
-      shareAsJpegCalls += 1;
-      return capture({}).then(() => 'shared');
+    downloadJpegDataUrl: () => {
+      downloadCalls += 1;
     },
-    downloadTicketAsJpeg: () => capture({}).then(() => undefined),
   }));
   ResultStage = require('@/components/v2/ResultStage').ResultStage;
 });
@@ -89,6 +88,8 @@ const COMPONENTS: TicketComponents = makeMoodBase('minimal');
 // base64 길이로 파일 크기를 갈라 어떤 캡처의 파일이 공유됐는지 본다(AAAA = 3바이트, AAAAAAAA = 6바이트).
 const JPEG_3 = 'data:image/jpeg;base64,AAAA';
 const JPEG_6 = 'data:image/jpeg;base64,AAAAAAAA';
+
+let fetchCalls = 0;
 
 function stage(movieInfo: MovieInfo = MOVIE) {
   return React.createElement(ResultStage, {
@@ -110,10 +111,14 @@ beforeEach(() => {
   maxActive = 0;
   captureCalls = 0;
   shareFileCalls = [];
-  shareAsJpegCalls = 0;
+  downloadCalls = 0;
   inClick = false;
   moodReady = true;
-  globalThis.fetch = (async () => new Response(JSON.stringify({ id: 'abc' }), { status: 200 })) as unknown as typeof fetch;
+  fetchCalls = 0;
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    return new Response(JSON.stringify({ id: 'abc' }), { status: 200 });
+  }) as unknown as typeof fetch;
   Object.defineProperty(navigator, 'clipboard', { configurable: true, writable: true, value: { writeText: () => Promise.resolve() } });
   jest.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -160,7 +165,6 @@ describe('#858 저장본 미리 캡처', () => {
     await flush();
     expect(captureCalls).toBe(1);
     expect(shareFileCalls).toEqual([{ size: 3, inClick: true }]);
-    expect(shareAsJpegCalls).toBe(0);
   });
 
   test('저장한 뒤 다시 눌러도 같은 파일로 클릭 안에서 share한다', async () => {
@@ -201,7 +205,7 @@ describe('#858 저장본 미리 캡처', () => {
     expect(shareFileCalls).toEqual([{ size: 6, inClick: true }]);
   });
 
-  test('기다리던 미리 캡처가 내용 변경으로 밀려나면 [저장]은 옛 파일 대신 지금 내용을 캡처한다', async () => {
+  test('기다리던 미리 캡처가 내용 변경으로 밀려나면 옛 클릭은 조용히 멈춘다(대신 캡처 · 공유 · 경고 없음)', async () => {
     const { rerender } = render(stage());
     await flush();
     clickSync('저장');
@@ -209,11 +213,16 @@ describe('#858 저장본 미리 캡처', () => {
     rerender(stage({ ...MOVIE, title: 'OTHER' }));
     await flush();
     await settle(0, JPEG_3);
-    // 옛 파일은 버려지고, 밀려난 줄 대신 새 미리 캡처(1) 뒤에 [저장]의 캡처(2)가 선다.
-    expect(shareFileCalls.length).toBe(0);
+    // 옛 파일은 버려지고 [저장]은 캡처를 더 줄 세우지 않는다 — 줄엔 새 미리 캡처(1)만 남는다.
     await settle(1, JPEG_6);
-    await settle(2, JPEG_6);
-    expect(shareAsJpegCalls).toBe(1);
+    expect(captureCalls).toBe(2);
+    expect(shareFileCalls.length).toBe(0);
+    expect(screen.queryByRole('alert') === null).toBe(true);
+    expect(screen.getByTestId('result-save').getAttribute('aria-busy')).toBe(null);
+    // 새 내용의 [저장]은 바로 그 파일로 클릭 안에서 공유한다(옛 가드에 묶이지 않음).
+    clickSync('저장');
+    await flush();
+    expect(shareFileCalls).toEqual([{ size: 6, inClick: true }]);
     expect(maxActive).toBe(1);
   });
 
@@ -226,8 +235,11 @@ describe('#858 저장본 미리 캡처', () => {
     await flush();
     clickSync('저장');
     await flush();
-    expect(shareAsJpegCalls).toBe(1);
+    expect(captureCalls).toBe(2);
     expect(shareFileCalls.length).toBe(0);
+    await settle(1, JPEG_6);
+    expect(shareFileCalls).toEqual([{ size: 6, inClick: false }]);
+    expect(screen.getByTestId('result-toast').textContent).toBe('저장했어요');
   });
 
   test('무드 청크가 아직 안 와 티켓이 비어 있으면 무드가 붙은 뒤에 캡처한다', async () => {
@@ -288,5 +300,227 @@ describe('#167 캡처 직렬화', () => {
     expect(captureCalls).toBe(1);
     await settle(0);
     expect(maxActive).toBe(1);
+  });
+});
+
+describe('세대 — 입력 변경 · 떠남이면 부수효과 전에 멈춘다', () => {
+  test('미리 캡처를 기다리던 [저장]은 결과 화면을 떠나면 공유 · 통보를 하지 않는다', async () => {
+    const onNotice = jest.fn();
+    const { ResultPanel } = require('@/components/v2/ResultPanel') as typeof import('@/components/v2/ResultPanel');
+    const { unmount } = render(React.createElement(ResultPanel, {
+      croppedImageUrl: 'blob:fake', movieInfo: MOVIE, components: COMPONENTS, fieldVisibility: ALL_ON, onNotice,
+    }));
+    await flush();
+    clickSync('저장');
+    await flush();
+    unmount();
+    await settle(0);
+    expect(shareFileCalls.length).toBe(0);
+    expect(onNotice).not.toHaveBeenCalled();
+  });
+
+  test('무드를 기다리던 미리 캡처에 매달린 [저장]은 내용이 바뀌면 캡처 · 공유 없이 끝나 새 [저장]을 막지 않는다', async () => {
+    moodReady = false;
+    const { rerender } = render(stage());
+    await flush();
+    clickSync('저장');
+    await flush();
+    rerender(stage({ ...MOVIE, title: 'OTHER' }));
+    await flush();
+    expect(captureCalls).toBe(0);
+    expect(shareFileCalls.length).toBe(0);
+    expect(screen.getByTestId('result-save').getAttribute('aria-busy')).toBe(null);
+  });
+
+  test('다운로드 환경: 누를 때 캡처하는 동안 내용이 바뀌면 내려받기 · 경고 · 통보 없이 멈춘다', async () => {
+    canShare = false;
+    const { rerender } = render(stage());
+    await flush();
+    clickSync('저장');
+    await flush();
+    expect(captureCalls).toBe(1);
+    rerender(stage({ ...MOVIE, title: 'OTHER' }));
+    await flush();
+    await settle(0);
+    expect(downloadCalls).toBe(0);
+    expect(screen.queryByRole('alert') === null).toBe(true);
+    expect(screen.getByTestId('result-toast').textContent).toBe('');
+    expect(screen.getByTestId('result-save').getAttribute('aria-busy')).toBe(null);
+  });
+
+  test('미리 캡처 뒤 줄에서 기다리던 [링크] 캡처는 떠나면 돌지 않고 업로드도 없다', async () => {
+    const { unmount } = render(stage());
+    await flush();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '링크' }));
+    });
+    await flush();
+    expect(captureCalls).toBe(1);
+    unmount();
+    await settle(0);
+    expect(captureCalls).toBe(1);
+    expect(fetchCalls).toBe(0);
+  });
+
+  test('[링크] 캡처 중에 내용이 바뀌면 업로드하지 않고 경고도 없다', async () => {
+    canShare = false;
+    const { rerender } = render(stage());
+    await flush();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '링크' }));
+    });
+    await flush();
+    rerender(stage({ ...MOVIE, title: 'OTHER' }));
+    await flush();
+    await settle(0);
+    expect(fetchCalls).toBe(0);
+    expect(screen.queryByRole('alert') === null).toBe(true);
+    expect(screen.getByTestId('result-link').getAttribute('aria-busy')).toBe(null);
+  });
+
+  test('[링크] 캡처 중에 결과 화면을 떠나면 업로드하지 않는다', async () => {
+    canShare = false;
+    const { unmount } = render(stage());
+    await flush();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '링크' }));
+    });
+    await flush();
+    unmount();
+    await settle(0);
+    expect(fetchCalls).toBe(0);
+  });
+
+  test('[공유] 업로드 중에 내용이 바뀌면 공유 시트 · 클립보드 · 통보 · 링크 없이 멈춘다', async () => {
+    canShare = false;
+    let release!: () => void;
+    globalThis.fetch = (() => {
+      fetchCalls += 1;
+      return new Promise<Response>((r) => { release = () => r(new Response(JSON.stringify({ id: 'abc' }), { status: 200 })); });
+    }) as unknown as typeof fetch;
+    const share = jest.fn(() => Promise.resolve());
+    const writeText = jest.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'share', { configurable: true, writable: true, value: share });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, writable: true, value: { writeText } });
+    try {
+      const { rerender } = render(stage());
+      await flush();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: '공유' }));
+      });
+      await settle(0);
+      expect(fetchCalls).toBe(1);
+      rerender(stage({ ...MOVIE, title: 'OTHER' }));
+      await flush();
+      await act(async () => release());
+      await flush();
+      expect(share).not.toHaveBeenCalled();
+      expect(writeText).not.toHaveBeenCalled();
+      expect(screen.getByTestId('result-toast').textContent).toBe('');
+      expect(screen.queryByTestId('result-expiry') === null).toBe(true);
+      expect(screen.queryByRole('alert') === null).toBe(true);
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>).share;
+    }
+  });
+});
+
+describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () => {
+  async function attachMood() {
+    await act(async () => {
+      document.querySelectorAll('[data-testid="ticket"]').forEach((el) => el.appendChild(document.createElement('i')));
+    });
+    await flush();
+  }
+  async function clickLink() {
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '링크' }));
+    });
+    await flush();
+  }
+
+  test('다운로드 환경 [저장]: 무드가 붙기 전엔 캡처 · 내려받기가 없고, 붙으면 캡처해 내려받는다', async () => {
+    canShare = false;
+    moodReady = false;
+    render(stage());
+    await flush();
+    clickSync('저장');
+    await flush();
+    expect(captureCalls).toBe(0);
+    expect(downloadCalls).toBe(0);
+    await attachMood();
+    expect(captureCalls).toBe(1);
+    await settle(0);
+    expect(downloadCalls).toBe(1);
+    expect(screen.getByTestId('result-toast').textContent).toBe('저장했어요');
+  });
+
+  test('[링크]: 무드가 붙기 전엔 캡처 · 업로드가 없고, 붙으면 캡처한 뒤 업로드한다', async () => {
+    canShare = false;
+    moodReady = false;
+    render(stage());
+    await flush();
+    await clickLink();
+    expect(captureCalls).toBe(0);
+    expect(fetchCalls).toBe(0);
+    await attachMood();
+    expect(captureCalls).toBe(1);
+    expect(pending[0].opts.pixelRatio).toBe(1);
+    await settle(0);
+    expect(fetchCalls).toBe(1);
+  });
+
+  test('공유 시트 환경: 무드가 붙으면 미리 캡처 → [링크] 캡처 순서로 하나씩 돈다', async () => {
+    moodReady = false;
+    render(stage());
+    await flush();
+    await clickLink();
+    expect(captureCalls).toBe(0);
+    await attachMood();
+    expect(captureCalls).toBe(1);
+    expect(pending[0].opts.pixelRatio).toBe(undefined);
+    await settle(0);
+    expect(captureCalls).toBe(2);
+    expect(pending[1].opts.pixelRatio).toBe(1);
+    await settle(1);
+    expect(maxActive).toBe(1);
+    expect(fetchCalls).toBe(1);
+  });
+
+  test('무드를 기다리던 [링크] · [저장]은 내용이 바뀌면 캡처 · 업로드 · 경고 없이 풀린다', async () => {
+    canShare = false;
+    moodReady = false;
+    const { rerender } = render(stage());
+    await flush();
+    await clickLink();
+    rerender(stage({ ...MOVIE, title: 'OTHER' }));
+    await flush();
+    expect(screen.getByTestId('result-link').getAttribute('aria-busy')).toBe(null);
+    clickSync('저장');
+    await flush();
+    rerender(stage({ ...MOVIE, title: 'THIRD' }));
+    await flush();
+    await attachMood();
+    expect(captureCalls).toBe(0);
+    expect(fetchCalls).toBe(0);
+    expect(downloadCalls).toBe(0);
+    expect(screen.queryByRole('alert') === null).toBe(true);
+    expect(screen.getByTestId('result-save').getAttribute('aria-busy')).toBe(null);
+  });
+
+  test('무드를 기다리던 [링크]는 결과 화면을 떠나면 캡처 · 업로드하지 않는다', async () => {
+    canShare = false;
+    moodReady = false;
+    const { unmount } = render(stage());
+    await flush();
+    await clickLink();
+    const ticket = document.querySelector('[data-testid="ticket"]');
+    unmount();
+    await act(async () => {
+      ticket?.appendChild(document.createElement('i'));
+    });
+    await flush();
+    expect(captureCalls).toBe(0);
+    expect(fetchCalls).toBe(0);
   });
 });
