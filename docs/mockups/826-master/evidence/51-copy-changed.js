@@ -11,7 +11,7 @@ window.COPY_CHANGES = [
   ['KOBIS 못 찾음', '영화 정보를 찾지 못했어요. 제목을 확인하고 다시 검색해 주세요.', '영화 정보를 찾지 못했어요 + [제목 확인]', 'E-05', '예', 'ocrKobisSelectionLifetime.test.tsx:343 · ocrNeedManualTitleSearch.test.tsx:106'],
   ['자동입력 배너', '{n}개 항목이 자동 입력되었어요.', '{n}개 항목을 채웠어요', 'E-05', '예', 'mobileEditorShellOcrEntryConsolidation:187 · ocrKobisSelectionLifetime:295 · ocrUndoRestore:733·737·752·780'],
   ['결과 저장 버튼', '사진에 저장 · 사진에 저장됨', '저장(성공은 체크 아이콘)', 'R-01', '아니요', '없음(D21, S7 출시 — 버튼은 data-testid="result-save"로 잡아요)'],
-  ['결과 링크 버튼', '링크 만들기 · 링크 생성됨! · 링크 다시 만들기 · 복사됨!', '링크 · 링크 만드는 중…', 'R-02', '아니요', '없음(D21, S7 출시 — data-testid="result-link")'],
+  ['결과 링크 버튼', '링크 만들기 · 링크 생성됨! · 링크 다시 만들기 · 복사됨!', '링크(진행 중엔 스피너, 접근명만 링크 만드는 중…)', 'R-02', '예', 'resultPanelShareGating.test.tsx(진행 중 접근명)'],
   ['결과 저장 실패', '저장에 실패했어요. + 다시 시도', '저장하지 못했어요(화면 안 경고 한 줄, 다시 시도는 [저장] 버튼)', 'R-01', '예', 'resultPanelShareGating.test.tsx:225(D21, S7 출시)'],
   ['링크 실패', '링크 생성에 실패했어요. 다시 시도해 주세요.', '링크를 만들지 못했어요(화면 안 경고 한 줄, 다시 시도는 [링크] 버튼)', 'R-02', '예', 'resultPanelShareGating.test.tsx:242·315(D21, S7 출시)'],
   ['저장 통보', '(통보 없음)', '저장했어요', 'R-01 · R-03', '예', 'resultPanelShareGating.test.tsx:189·193·196·202·362(D21, S7 출시, 위쪽 통보)'],

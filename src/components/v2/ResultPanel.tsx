@@ -388,7 +388,9 @@ export function ResultPanel({
           </div>
         )}
 
-        <div data-testid="result-actions" className="grid grid-cols-[1.4fr_1fr_1fr] gap-2">
+        {/* minmax(0, …) — fr의 최소가 내용 폭(auto)이면 진행 중 라벨이 링크 칸을 96→130px로 밀어 세 버튼 폭이 바뀌었다
+            (#826 리뷰 02 실측, 375·393 모두). 칸 폭은 상태와 무관하게 고정이다. */}
+        <div data-testid="result-actions" className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2">
           <button
             type="button"
             data-testid="result-save"
@@ -409,7 +411,9 @@ export function ResultPanel({
             className={cn(pressableVariants(), SECONDARY_BUTTON)}
           >
             {permaLoading ? <Spinner /> : <LinkIcon />}
-            <span className="truncate">{permaLoading ? '링크 만드는 중…' : '링크'}</span>
+            {/* 보이는 라벨은 고정이고 진행은 스피너가 말한다 — '링크 만드는 중…'은 고정 칸(≈96px)에 안 들어가 잘린다.
+                접근명에는 진행 상태를 남긴다(aria-busy와 함께). */}
+            <span className="truncate">링크{permaLoading && <span className="sr-only"> 만드는 중…</span>}</span>
           </button>
           <button
             type="button"

@@ -328,7 +328,7 @@
     o = o || {};
     var busy = o.save === 'loading' || o.link === 'loading';
     var save = '<button class="c-btn pri"' + (o.save === 'loading' ? ' aria-busy="true"' : '') + (o.link === 'loading' ? ' disabled' : '') + S.rl('h') + '>' + (o.save === 'loading' ? '<span class="spin"></span>' : i(o.save === 'done' ? 'check' : 'down')) + '<span class="lb">저장</span></button>';
-    var link = '<button class="c-btn sec"' + (o.link === 'loading' ? ' aria-busy="true"' : '') + (busy ? ' disabled' : '') + '>' + (o.link === 'loading' ? '<span class="spin"></span><span class="lb">링크 만드는 중…</span>' : i('link') + '<span class="lb">링크</span>') + '</button>';
+    var link = '<button class="c-btn sec"' + (o.link === 'loading' ? ' aria-busy="true" aria-label="링크 만드는 중…"' : '') + (busy ? ' disabled' : '') + '>' + (o.link === 'loading' ? '<span class="spin"></span><span class="lb">링크</span>' : i('link') + '<span class="lb">링크</span>') + '</button>';
     var share = '<button class="c-btn sec"' + (busy ? ' disabled' : '') + '>' + i('share') + '<span class="lb">공유</span></button>';
     var made = o.link === 'made';
     var float = (o.fallback ? '<div class="c-link"><input aria-label="공유 링크" value="filme.app/t/k3x9q2" readonly><button class="c-btn sec">복사</button></div>' : '') +
@@ -348,7 +348,7 @@
     flow: [['저장', 'R-03', 'OS 공유 시트 또는 다운로드'], ['링크', 'R-02', ''], ['공유', 'R-03', '링크가 없으면 먼저 발급'], ['‹', 'E-01', '']], notes: [] });
   F({ id: 'R-02', page: 'result', name: '결과 · 링크', comps: ['C-FLD', 'C-BTN', 'C-ALR', 'C-TST'],
     variants: [{ st: '로딩 · 만드는 중', html: result({ link: 'loading' }) }, { st: '완료 · 복사함', html: result({ link: 'made', toast: '링크를 복사했어요' }) }, { st: '대체 · 클립보드 거부', html: result({ link: 'made', fallback: true }) }, { st: '오류 · 링크 실패', html: result({ err: '링크를 만들지 못했어요' }) }],
-    states: ['[링크]는 링크가 없으면 만들어 바로 복사하고, 있으면 다시 복사해요. 만드는 중엔 "링크 만드는 중…"이고 다른 버튼은 비활성. 복사하면 위쪽 통보 "링크를 복사했어요"(약 2초).',
+    states: ['[링크]는 링크가 없으면 만들어 바로 복사하고, 있으면 다시 복사해요. 만드는 중엔 아이콘만 스피너로 바뀌고 라벨은 "링크" 그대로예요(접근명은 "링크 만드는 중…", 세 버튼 폭은 상태와 무관하게 고정). 다른 버튼은 비활성. 복사하면 위쪽 통보 "링크를 복사했어요"(약 2초).',
       '클립보드가 거부될 때만(인앱 웹뷰 등) 버튼 줄 위에 16px 읽기 전용 대체 링크 칸 + [복사]가 떠요(포커스 · 전체 선택).',
       '링크가 생기면 고지 블록 위에 만료 문장 "이 링크는 3일 후 만료돼요."가 붙어요(자리는 미리 잡아 티켓 크기가 안 바뀜). 만료 문장과 비공식 고지는 현행 그대로이고, 링크 전 "3일 뒤 만료" 보조 문구는 없어요.',
       '실패는 화면 안 경고 한 줄 "링크를 만들지 못했어요"이고 다시 시도는 그 [링크] 버튼이에요. 티켓 내용이 바뀌면 링크는 비워져 다시 만들어요.'],
