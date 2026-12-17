@@ -22,10 +22,10 @@
  * 대조하는 것 — 프리뷰가 아니라 `captureNodeToJpeg`가 실제로 뱉는 바이트다.
  *
  * ── 헤드리스에서 결과 화면의 '저장'이 안 끝나는 이유 (실측 확정) ─────────────
- * 저장 버튼은 `[data-testid="result-save"]`(텍스트 '저장', #826 S7에서 문구가 바뀌었다)다. 텍스트로 집을 땐
- * '저장'이 '임시저장' 같은 문구의 부분 문자열이라 includes가 아니라 trim 일치(===)로 집는다.
+ * 저장 버튼은 `[data-testid="result-save"]`(텍스트 '이미지 저장')다. 이전 빌드의 텍스트 폴백은
+ * trim 일치(===)로 '저장'을 집는다. '임시저장' 같은 다른 버튼을 피하기 위해서다.
  * 앱 버그가 아니다. macOS 헤드리스 Chrome에서 `navigator.canShare({files:[…]})`가
- * **true**를 준다 — 그래서 ResultPanel이 `shareTicketAsJpeg` 경로를 타고
+ * **true**를 준다 — 그래서 ResultPanel의 `useResultSave`가 `shareTicketFile`을 통해
  * `navigator.share(…)`를 부르는데, OS 공유 시트가 뜰 수 없는 환경이라 그 Promise가
  * 영영 settle하지 않아 CTA가 "저장 중..."에 묶인다. 캡처 자체는 그 전에 이미 끝나 있다
  * (진단 실행: `[capture:main] out=404483`이 t<3s에 찍히는데 CTA는 계속 "저장 중...").
