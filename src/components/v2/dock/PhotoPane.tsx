@@ -278,7 +278,7 @@ export function PhotoPane({
 }) {
   const layout = photo.state.components.layout;
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    <div className="-mx-4 min-h-0 flex-1 scroll-py-1.5 overflow-y-auto overscroll-contain px-4 pb-1.5">
       <PosterRow photo={photo} onPick={onPosterPick} onRecrop={onPosterRecrop} />
       {STAMP_TARGETS.map((target) => (
         <LogoRow key={target} target={target} photo={photo} onEdit={onEditField} />

@@ -300,7 +300,7 @@ export default function BrightnessSlider({
           }}
           onPointerUp={endTrack}
           onPointerCancel={endTrack}
-          className="absolute inset-x-0 top-1.5 h-8 w-full -translate-y-1/2 touch-pan-y"
+          className="absolute inset-x-0 top-1.5 h-8 w-full -translate-y-1/2 touch-pan-y focus-visible:-outline-offset-4"
         />
       </div>
       {panelOpen && (

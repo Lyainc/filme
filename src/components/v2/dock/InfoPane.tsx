@@ -133,7 +133,7 @@ export function InfoPane({
     listRef.current?.querySelector('[data-missing="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [revealMissing]);
   return (
-    <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    <div ref={listRef} className="-mx-4 min-h-0 flex-1 scroll-py-1.5 overflow-y-auto overscroll-contain px-4 pb-1.5">
       <button
         type="button"
         onClick={onOcrOpen}

@@ -35,7 +35,7 @@ export function DesignPane({
         panelId={DESIGN_PANEL_ID}
         className="no-scrollbar -mx-4 flex h-touch shrink-0 overflow-x-auto px-2 shadow-[inset_0_-1px_0_var(--pr-hair)]"
         tabClassName={(selected) =>
-          `h-touch shrink-0 whitespace-nowrap border-b-2 px-3 text-body transition-colors ${
+          `h-touch shrink-0 whitespace-nowrap focus-visible:-outline-offset-4 border-b-2 px-3 text-body transition-colors ${
             selected ? 'border-ink font-semibold text-ink' : 'border-transparent text-ink-2 hover:text-ink'
           }`
         }
@@ -45,7 +45,7 @@ export function DesignPane({
         id={DESIGN_PANEL_ID}
         role="tabpanel"
         aria-labelledby={`design-tool-tab-${active.id}`}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-2"
+        className="-mx-4 min-h-0 flex-1 scroll-py-1.5 overflow-y-auto overscroll-contain px-4 py-2"
       >
         {active.render(photo, { onEditField })}
       </div>
