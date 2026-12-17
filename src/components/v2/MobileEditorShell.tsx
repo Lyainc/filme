@@ -25,6 +25,7 @@ import { useEditHistory } from '@/hooks/useEditHistory';
 import { usePanelHistory } from '@/hooks/useInputKeyboard';
 import { editScale as editScaleFor } from '@/utils/inputKeyboard';
 import { useOcrUndo } from '@/hooks/useOcrUndo';
+import { useAttachStaging } from '@/hooks/useAttachStaging';
 import type { usePhototicket } from '@/hooks/usePhototicket';
 import { INITIAL_STATE } from '@/hooks/usePhototicket';
 import type { LayoutId, MovieInfo, TicketComponents, TicketField } from '@/types';
@@ -341,55 +342,22 @@ export function MobileEditorShell({
     ocr.confirm();
   }
 
-  // 첨부 시트(S9 constraint-8~10) — 열림 · 고른 무드 · 무엇을 넣었는지. 문서 수명은 photo의 staging이 쥐고, 셸은
-  // 실행 취소 스택 · OCR 되돌리기 · 도크 모드만 따로 뜬다(startFreshDoc이 그 셋을 갈아엎으므로). 진행 판정은
-  // stagingSnapRef(동기)로 한다 — photo.isStaging은 다음 렌더에야 바뀌어 같은 핸들러 안에서 못 읽는다.
+  // 첨부 시트(S9 constraint-8~10) — 열림 · 고른 무드 · 무엇을 넣었는지. 스냅샷의 시작 · 취소 · 확정 · 새 문서 판정은
+  // useAttachStaging 하나가 쥔다(#849) — 문서 수명(photo의 staging)과 실행 취소 스택 · OCR 되돌리기 · 도크 모드를 같이 뜨고 되돌린다.
   const [attach, setAttach] = useState<null | { layout: LayoutId; poster: boolean; screenshot: boolean }>(null);
   const attachRef = useRef(attach);
   attachRef.current = attach;
-  const stagingSnapRef = useRef<{
-    history: ReturnType<typeof history.exportStack>;
-    ocr: ReturnType<typeof ocr.exportState>;
-    dockMode: DockMode;
-    /** 고른 무드로 새 문서를 이미 열었는가 — 첫 포스터 크롭이 실패하면 스냅샷만 서고 새 문서는 아직이다. */
-    fresh: boolean;
-  } | null>(null);
-  /** 시트의 첨부 전에 스냅샷을 세운다(이미 섰으면 그대로). 새 문서는 claimFreshDoc이 한 번만 연다. */
-  function startAttachStaging(): void {
-    if (stagingSnapRef.current) return;
-    stagingSnapRef.current = { history: history.exportStack(), ocr: ocr.exportState(), dockMode, fresh: false };
-    photo.beginStaging();
-  }
-  /** 고른 무드의 새 문서를 아직 안 열었으면 true를 주고 열었다고 적는다(첫 성공 첨부에서 한 번). */
-  function claimFreshDoc(): boolean {
-    const snap = stagingSnapRef.current;
-    if (!snap || snap.fresh) return false;
-    snap.fresh = true;
-    return true;
-  }
-  /** 스냅샷으로 되돌린다 — 시트 닫기 · 첫 포스터 크롭 실패. 늦게 오는 OCR · KOBIS는 photo가 세대로 버린다. */
-  function cancelAttachStaging() {
-    const snap = stagingSnapRef.current;
-    if (!snap) return;
-    stagingSnapRef.current = null;
-    photo.cancelStaging();
-    history.importStack(snap.history);
-    ocr.importState(snap.ocr);
-    setDockMode(snap.dockMode);
-    setAttach((a) => (a ? { ...a, poster: false, screenshot: false } : a));
-  }
+  const staging = useAttachStaging({ photo, history, ocr, dockMode, setDockMode });
   const unlessRestoring = (fn: () => void) => () => {
     if (!photo.awaitingPosterRestore) fn();
   };
   function closeAttach() {
-    cancelAttachStaging();
+    staging.cancel();
     setAttach(null);
   }
   function makeFromAttach() {
     const a = attachRef.current;
-    if (!a || !stagingSnapRef.current) return;
-    stagingSnapRef.current = null;
-    photo.commitStaging();
+    if (!a || !staging.commit()) return;
     // 스크린샷으로 채웠으면 디자인 모드(E-01 · E-05), 포스터만이면 정보 모드.
     setDockMode(a.screenshot ? 'design' : 'info');
     setAttach(null);
@@ -401,14 +369,16 @@ export function MobileEditorShell({
     // 스냅샷은 그 **전에** 뜬다. 교체 · 재크롭(랜딩을 떠난 뒤)은 문서를 안 건드린다(c7).
     const sheet = attachRef.current;
     const fromSheet = !landingDismissed && sheet !== null;
-    if (fromSheet) startAttachStaging();
+    const session = fromSheet ? staging.start() : 0;
     const isFirstUpload = !photo.state.croppedImageUrl;
     const ok = await crop.complete(area, preserveRatio);
     // 실패면 모달이 열린 채 재시도한다. 스냅샷은 그대로 둔다 — 되돌리면 크롭 상태까지 돌아가 모달이 닫힌다(S9 TB 발견).
     if (!ok) return;
     if (fromSheet) {
+      // 자르는 사이 시트를 닫았으면(다시 열었어도 다른 세대) 늦은 결과로 새 문서를 열지 않는다(#849).
+      if (!staging.isActive(session)) return;
       // keepPoster는 방금 확정한 포스터 · 크롭 원본을 유지하고 노출셋만 첫 업로드 기본값으로 세운다.
-      if (claimFreshDoc()) startFreshDoc({ keepPoster: true, layout: sheet.layout });
+      if (staging.claimFresh()) startFreshDoc({ keepPoster: true, layout: sheet.layout });
       setAttach((a) => (a ? { ...a, poster: true } : a));
       return;
     }
@@ -870,8 +840,8 @@ export function MobileEditorShell({
                 // 불리지만 resetDocument는 그 세대를 안 올려 이번 응답은 산다(#806).
                 const sheet = attachRef.current;
                 if (ocrStartedOnLandingRef.current && sheet) {
-                  startAttachStaging();
-                  if (claimFreshDoc()) startFreshDoc({ layout: sheet.layout, entry: 'ocr' });
+                  staging.start();
+                  if (staging.claimFresh()) startFreshDoc({ layout: sheet.layout, entry: 'ocr' });
                 }
               }}
               // 랜딩이 걷히면 카드가 display:none 안이라 자체 토스트가 안 보인다 — 셸 토스트가 대신한다.
@@ -881,7 +851,7 @@ export function MobileEditorShell({
               onNeedManualTitle={() => {
                 if (!landingDismissedRef.current) {
                   // 시트 밖에서 ‹로 랜딩이 다시 떴으면 그 뒤에서 입력기를 열지 않는다 — 열어 둔 activeField가 이어서 만들기 때 튀어나온다.
-                  if (!attachRef.current || !stagingSnapRef.current) return;
+                  if (!attachRef.current || !staging.isActive()) return;
                   makeFromAttach();
                 }
                 setDockMode('info');
