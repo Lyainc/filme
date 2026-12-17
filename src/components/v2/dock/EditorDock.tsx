@@ -124,7 +124,7 @@ export function EditorDock({
         className="grid grid-cols-3 border-t border-hair"
         style={{ height: DOCK_MODEBAR_PX }}
         tabClassName={(selected) =>
-          `relative h-full text-body transition-colors before:absolute before:inset-x-[24%] before:top-0 before:h-0.5 ${
+          `relative h-full text-body transition-colors focus-visible:-outline-offset-4 before:absolute before:inset-x-[24%] before:top-0 before:h-0.5 ${
             selected ? 'font-semibold text-ink before:bg-accent' : 'font-medium text-ink-2 hover:text-ink'
           }`
         }
