@@ -86,8 +86,10 @@ beforeAll(() => {
   // afterAll 복원이 no-op이 된다(#611, resultPanelShareGating.test.tsx에 같은 주석).
   realTicketRenderer = { ...require('@/components/TicketRenderer') };
   mock.module('@/components/TicketRenderer', () => ({
+    ...realTicketRenderer,
+    // 캡처가 무드 로드를 기다리므로 스텁도 로드된 무드 루트를 렌더한다.
     default: React.forwardRef<HTMLDivElement>((_props, ref) =>
-      React.createElement('div', { ref, 'data-testid': 'ticket' }),
+      React.createElement('div', { ref, 'data-testid': 'ticket' }, React.createElement('div', { 'data-testid': 'ticket-mood' })),
     ),
   }));
   realCaptureToImage = { ...require('@/utils/captureToImage') };
