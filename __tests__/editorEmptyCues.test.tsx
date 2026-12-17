@@ -22,7 +22,8 @@ const LAYER_RECT = { left: 100, top: 60, width: 220, height: 320 };
 function stubLayer(layoutWidth: number) {
   const proto = HTMLElement.prototype as unknown as { getBoundingClientRect: () => DOMRect };
   const origRect = proto.getBoundingClientRect;
-  const desc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+  const rectDescriptor = Object.getOwnPropertyDescriptor(proto, 'getBoundingClientRect');
+  const widthDescriptor = Object.getOwnPropertyDescriptor(proto, 'offsetWidth');
   proto.getBoundingClientRect = function (this: HTMLElement) {
     if (this.dataset.testid === 'editor-empty-cues') {
       return { ...LAYER_RECT, x: 100, y: 60, right: 320, bottom: 380, toJSON: () => LAYER_RECT } as DOMRect;
@@ -36,8 +37,11 @@ function stubLayer(layoutWidth: number) {
     },
   });
   return () => {
-    proto.getBoundingClientRect = origRect;
-    if (desc) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', desc);
+    // 상속된 메서드는 자체 속성을 지워 복원한다. 복사해 두면 후속 테스트의 Element 스텁을 가린다.
+    if (rectDescriptor) Object.defineProperty(proto, 'getBoundingClientRect', rectDescriptor);
+    else Reflect.deleteProperty(proto, 'getBoundingClientRect');
+    if (widthDescriptor) Object.defineProperty(proto, 'offsetWidth', widthDescriptor);
+    else Reflect.deleteProperty(proto, 'offsetWidth');
   };
 }
 
