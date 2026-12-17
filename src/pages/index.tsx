@@ -1,7 +1,7 @@
 import Head from 'next/head';
 import { useEffect, useMemo, useState } from 'react';
 import { usePhototicket } from '@/hooks/usePhototicket';
-import { useExportReady } from '@/hooks/useExportReady';
+import { exportBlockedMessage, useExportReady } from '@/hooks/useExportReady';
 import { useResultView } from '@/hooks/useResultView';
 import { useDebounce } from '@/hooks/useDebounce';
 import { showError } from '@/utils/errorToast';
@@ -54,7 +54,8 @@ export default function Home() {
   }, [croppedImageUrl, setRecommendedColors]);
 
   // 포스터는 완료 조건이 아니다(#631 D3) — 없어도 제목·개봉연도만 채우면 준비완료.
-  const railMessage = !canExport ? '제목과 개봉연도가 필요해요' : '티켓이 준비됐어요';
+  // 안내는 빈 항목만 말한다(#826 E-03) — 셸은 완료가 막혔을 때만 이 문구를 띄운다.
+  const railMessage = exportBlockedMessage(photo.state.movieInfo);
 
   // 셸은 한 벌이다(#607) — 데스크톱 3-pane(DesktopStudioShell)과 뷰포트 JS 분기(mounted·isMobile
   // SSR 왕복)는 삭제됐고, 데스크톱은 이 모바일 셸을 400px 폰 프레임에 넣어 그대로 띄운다.

@@ -142,7 +142,7 @@
       { st: '오류 · 제목·개봉연도 없음', html: ed({ ticket: { empty: true, ghost: true }, blocked: true, dock: info({ miss: true }), toast: S.toast('제목과 개봉연도를 입력해 주세요', { err: true, top: 8 }) }) },
       { st: '오류 · 개봉연도만 없음', html: ed({ blocked: true, dock: info({ miss: 'release' }), toast: S.toast('개봉연도를 입력해 주세요', { err: true, top: 8 }) }) }
     ],
-    states: ['완료를 누르면 정보 모드로 바꾸고 빈 필수 행을 앰버로, 4초 토스트 한 줄. 키보드는 자동으로 올리지 않아요.', '필수 판정은 현행 그대로(제목 trim, 개봉일 4자 이상).'],
+    states: ['완료를 누르면 정보 모드로 바꾸고 빈 필수 행을 앰버로 표시해요. 내려 둔 목록에서는 첫 누락 행을 보여 줘요. 4초 토스트에는 빠진 항목만 나와요. 제목만 비면 "제목을 입력해 주세요"예요. 키보드는 자동으로 올리지 않아요.', '필수 판정은 현행 그대로(제목 trim, 개봉일 4자 이상).'],
     flow: [['빈 필수 행', 'K-01 · K-04', '입력']], notes: [] });
 
   F({ id: 'E-04', page: 'editor', name: '편집 · 전체 보기', comps: ['C-STAGE'],

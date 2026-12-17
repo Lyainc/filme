@@ -58,6 +58,7 @@ export function EditorDock({
   ocrBusy,
   onPosterPick,
   onPosterRecrop,
+  revealMissing,
 }: {
   photo: Photo;
   mode: DockMode;
@@ -74,6 +75,8 @@ export function EditorDock({
   onPosterPick: () => void;
   /** 포스터 원본이 있을 때만 — 없으면 자르기 버튼이 비활성이다. */
   onPosterRecrop?: () => void;
+  /** 완료 실패 횟수 — 정보 목록이 첫 누락 행을 다시 보이게 하는 신호(InfoPane). */
+  revealMissing?: number;
 }) {
   const [tool, setTool] = useState<DesignToolId>('mood');
   const infoMissing = missingExportFields(photo.state.movieInfo).length > 0;
@@ -95,7 +98,7 @@ export function EditorDock({
           <PhotoPane photo={photo} onPosterPick={onPosterPick} onPosterRecrop={onPosterRecrop} onEditField={onField} />
         )}
         {mode === 'info' && (
-          <InfoPane photo={photo} onField={onOpenField} onMissingField={onMissingField} onOcrOpen={onOcrOpen} ocrBusy={ocrBusy} />
+          <InfoPane photo={photo} onField={onOpenField} onMissingField={onMissingField} onOcrOpen={onOcrOpen} ocrBusy={ocrBusy} revealMissing={revealMissing} />
         )}
         {mode === 'design' && (
           <DesignPane photo={photo} tool={tool} onToolChange={setTool} onEditField={onField} />

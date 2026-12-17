@@ -152,6 +152,9 @@ E-05 몫인 KOBIS 안내 둘은 #852에서 옮겼다 — `제목으로 영화 �
 `링크 생성에 실패했어요. 다시 시도해 주세요.` · 라벨 `실패, 다시 시도`가 결과 화면 안 경고 한 줄 `저장하지 못했어요` ·
 `링크를 만들지 못했어요`가 됐고, 다시 시도는 `저장` · `링크` 버튼 자체다(#826 D21-2 A). 성공 통보는 `저장했어요` ·
 `링크를 복사했어요`이고, 만료 문장과 비공식 고지는 법적 고지라 그대로다(D21-3 A).
+완료 실패(E-03)는 빈 항목만 말한다 — `제목과 개봉연도가 필요해요` 하나가 `제목과 개봉연도를 입력해 주세요` ·
+`제목을 입력해 주세요` · `개봉연도를 입력해 주세요`로 갈렸고(`exportBlockedMessage`), 다음 행동은 정보 모드의 앰버 행이 맡는다.
+짝이던 `티켓이 준비됐어요`는 화면에 뜬 적이 없어 지웠다.
 
 **옛 결정의 근거(두 문장).** 실측한 토스트·에러 문구에서 2문장 구조가 9건이고, 그 9건이 전부 실패 통보다(`인식에
 실패했어요. 다시 시도해 주세요.` / `이미지를 불러오지 못했어요. 다른 사진을 선택해 주세요.` — 둘 다 지금은 한 줄로 옮겨졌다(#826 S5 · S6)).
@@ -277,6 +280,7 @@ eyebrow 필드 8종)를 놓쳤다 — fresh-context 리뷰가 낮은 확신으�
 | `스크린샷으로 자동입력`(정보 모드 버튼 · 편집 메뉴 행) · `티켓 인식 중…` | `v2/dock/InfoPane.tsx` · `v2/EditorMenu.tsx` · `v2/OcrUploadCard.tsx` | `editorDockInfo` · `editorDockInitialMode` · `landingOverlay` · `landingS9Presentational` · `mobileChromeOrder` · `mobileEditorShellFieldCoverage` · `mobileEditorShellMenu` · `mobileEditorShellOcrEntryConsolidation` · `ocrFailureFlow` · `ocrNeedManualTitleSearch` · `ocrUndoRestore` · `posterCropPipeline` |
 | `지금 요청이 많아요…` · `인식된 정보가 없어요…` | `v2/OcrUploadCard.tsx` | `landingHeroMood` · `landingOcrNotice` · `ocrFailureFlow` |
 | `인식에 실패했어요` · `PNG, JPG, WebP만 인식할 수 있어요` · `HEIC는 지원하지 않아요` · `10MB 이하 이미지만 돼요` (#826 S5, 구 두 문장 안내 — S9부터 첨부 시트의 '티켓 스크린샷' 행에 뜬다) | `v2/OcrUploadCard.tsx` | `landingHeroMood` · `landingOcrNotice` · `ocrFailureFlow`(첫 문구만), 나머지 셋은 `landingOcrNotice` |
+| `제목과 개봉연도를 입력해 주세요` · `제목을 입력해 주세요` · `개봉연도를 입력해 주세요` (#826 E-03 완료 실패) | `hooks/useExportReady.ts`(`exportBlockedMessage`) | `doneFailureInfoMode` |
 | `한 번 더 눌러 전체 삭제` (#374) · `임시저장했어요` | `v2/EditorMenu.tsx`(토스트는 `v2/MobileEditorShell.tsx`) | `doneFailureInfoMode` · `editorDockInitialMode` · `mobileEditorShellMenu` · `mobileEditorShellOcrEntryConsolidation` · `ocrUndoRestore` |
 | `초기화했어요` | `v2/MobileEditorShell.tsx` | `backToLandingPreservesDoc`(‹는 토스트를 안 띄운다는 부재 단언) · `mobileEditorShellMenu` |
 | `전체 보기` (#826 S2, 구 `최대화`) | `v2/MobileEditorShell.tsx` 상단 줄 | `chromeDarkScope` · `editorTopBar` · `inPlaceFieldEditor` · `mobileChromeOrder` · `mobileEditorShellGhost` · `mobileEditorShellLandscapeRotation` · `mobileEditorShellZoom` · `ocrUndoRestore` · `previewWorkbenchSurface` |
