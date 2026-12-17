@@ -66,6 +66,31 @@ describe('값 표시', () => {
     expect(screen.getByRole('button', { name: '극장 CGV 용산' })).not.toBeNull();
   });
 
+  test("빈 선택 항목은 보이는 글자가 대시 하나고 '비어 있음'은 접근명에만, 숨기면 '숨김'으로 갈린다 (PLAN05 I01)", async () => {
+    const user = userEvent.setup();
+    render(<DockHarness mode="info" />);
+    const value = () => row('theater').querySelector('[data-empty="true"]') as HTMLElement;
+    expect(value() !== null).toBe(true);
+    expect(value().querySelector('[aria-hidden="true"]')?.textContent).toBe('—');
+    expect(value().querySelector('.sr-only')?.textContent?.trim()).toBe('비어 있음');
+    // 대시는 aria-hidden이라 접근명은 이름 + '비어 있음'이다.
+    expect(rowButton('theater').textContent?.replace('—', '').replace(/\s+/g, ' ').trim()).toBe('극장 비어 있음');
+    expect(rowButton('theater').querySelector('.text-warn') === null).toBe(true);
+    await user.click(screen.getByRole('button', { name: '극장 티켓에 표시' }));
+    expect(value().textContent).toBe('비어 있음 숨김');
+    expect(value().querySelector('[aria-hidden="true"]') === null).toBe(true);
+  });
+
+  test("개봉일이 비면 '필수' 옆에 연도만으로 충분하다는 힌트가 붙고, 채우면 걷힌다 (PLAN05 I01)", async () => {
+    render(<DockHarness mode="info" />);
+    expect(row('releaseDate').textContent).toContain('연도만 써도 돼요');
+    expect(row('title').textContent?.includes('연도만 써도 돼요')).toBe(false);
+    await act(async () => {
+      dockProbe.photo!.updateMovieInfo({ releaseDate: '2026' });
+    });
+    expect(row('releaseDate').textContent?.includes('연도만 써도 돼요')).toBe(false);
+  });
+
   test("필수(제목·개봉일)가 비면 이름에 앰버 점, 값 자리에 앰버 '필수'가 서고 접근 설명에 '필수 미입력'이 붙는다", () => {
     render(<DockHarness mode="info" />);
     for (const f of ['title', 'releaseDate']) {
