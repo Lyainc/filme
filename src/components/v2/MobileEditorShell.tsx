@@ -688,7 +688,7 @@ export function MobileEditorShell({
                 className={`relative mx-auto block rounded-card ${
                   viewMode === 'default'
                     ? 'crop-marks transition-transform duration-[240ms] ease-out motion-reduce:transition-none'
-                    : 'transition-transform active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft'
+                    : 'transition-transform active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
                 } ${rotateLandscape ? 'overflow-hidden' : ''}`}
                 style={
                   viewMode === 'default'

@@ -514,7 +514,7 @@ function StampEditor({
           <button
             type="button"
             onClick={removeImage}
-            className={cn(pressableVariants(), 'ml-auto rounded-chip border border-hair px-3 py-1.5 text-caption font-medium text-ink-2 transition-colors hover:border-accent hover:text-accent')}
+            className={cn(pressableVariants(), 'ml-auto rounded-chip border border-hair px-3 py-1.5 text-caption font-medium text-ink-2 transition-colors hover:border-accent hover:text-ink')}
           >
             이미지 제거
           </button>
@@ -546,7 +546,7 @@ function StampEditor({
       <button
         type="button"
         onClick={() => fileInputRef.current?.click()}
-        className={cn(pressableVariants(), 'inline-flex min-h-touch items-center justify-center gap-2 rounded-chip border border-dashed border-hair bg-s2 px-4 text-caption font-medium text-ink-2 transition-colors hover:border-accent hover:text-accent')}
+        className={cn(pressableVariants(), 'inline-flex min-h-touch items-center justify-center gap-2 rounded-chip border border-dashed border-hair bg-s2 px-4 text-caption font-medium text-ink-2 transition-colors hover:border-accent hover:text-ink')}
       >
         로고 업로드
       </button>
