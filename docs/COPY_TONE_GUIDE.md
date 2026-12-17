@@ -295,7 +295,8 @@ eyebrow 필드 8종)를 놓쳤다 — fresh-context 리뷰가 낮은 확신으�
 | `포스터 자르기` · `로고 자르기` · `서명 자르기` · `스탬프 자르기` (#826 S6 C-01 · C-02, 구 `포스터 크롭` · `로고 크롭` · `스탬프 이미지 크롭`, 크롭 화면 제목 = 접근 이름) | `ImageCropModal.tsx`(`CROP_TITLE`) | `cropScreenS6` · `dialogBackgroundInert` · `editorDockPhoto` · `logoCropFreeAspect` · `ocrUndoRestore` · `posterCropPipeline` |
 | `다른 사진` (#826 S6, 구 `다른 사진 선택`) · `원본 비율 보존`(스위치, 구 체크박스) | `ImageCropModal.tsx` | `cropScreenS6` · `logoCropFreeAspect` |
 | `이미지를 불러오지 못했어요` · `자르지 못했어요` · `이미지를 표시할 수 없어요` (#826 S6 C-03, 구 두 문장 토스트) | `ImageCropModal.tsx` | `cropScreenS6` |
-| `저장` · `링크` · `공유` (#826 S7 R-01, 구 `사진에 저장` · `링크 만들기`) · `편집으로 돌아가기`(‹ `aria-label`) | `v2/ResultPanel.tsx` · `v2/ResultStage.tsx` | `doneFailureInfoMode` · `mobileEditorInputRegression` · `resultPanelShareGating` · `resultStageBack` · `resultStageWordmarkReset` · `shareMessage` |
+| `이미지 저장` · `링크 복사` · `공유`(접근명 `링크 공유`, #826 R-01~03) · `편집으로 돌아가기`(‹ `aria-label`) | `v2/ResultPanel.tsx` · `v2/ResultStage.tsx` | `doneFailureInfoMode` · `mobileEditorInputRegression` · `resultPanelShareGating` · `resultStageBack` · `resultStageWordmarkReset` · `shareMessage` |
+| `포스터 추가`(편집 화면의 빈 포스터 단서) · `연도만 써도 돼요`(빈 개봉일) · `—` · `숨김`(빈 선택 항목, 접근명에 `비어 있음`) | `v2/EditorEmptyCues.tsx` · `v2/dock/InfoPane.tsx` | `editorEmptyCues` · `editorDockInfo` |
 | `저장하지 못했어요` · `링크를 만들지 못했어요` (#826 S7 R-01 · R-02, 구 `저장에 실패했어요.` + `다시 시도` · `링크 생성에 실패했어요. 다시 시도해 주세요.` · `실패, 다시 시도`) | `v2/ResultPanel.tsx` | `resultPanelShareGating` |
 | `저장했어요` · `링크를 복사했어요` · `공유 링크`(대체 칸 `aria-label`) (#826 S7 R-02 · R-03) | `v2/ResultPanel.tsx`(통보 영역은 `v2/ResultStage.tsx`) | `resultPanelShareGating` · `ticketCleanup`(`공유 링크`) · `mobileEditorShellMenu` · `ocrUndoRestore`(`임시저장했어요`의 부분 문자열로 잡힘) |
 | `만료된 링크예요` · `나도 티켓 만들기` (#826 S7 S-01, 구 `나도 티켓 만들기 →`) | `pages/t/[id].tsx` | `shareLandingLayout` · `shareLandingNotFound` |
