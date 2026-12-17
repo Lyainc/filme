@@ -2,27 +2,16 @@ import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useId, useRef } from 'react';
 import { cn } from '@/utils/cn';
 import { pressableVariants } from '@/components/ui/variants';
+import { trapTabKey } from '@/utils/dialogFocusTrap';
 
-/** 시트 안 Escape 닫기 · Tab 순환(APG Dialog). 포커스가 시트 밖에 있으면 첫 · 마지막 요소로 데려온다. */
+/** 시트 안 Escape 닫기 · Tab 순환(APG Dialog, trapTabKey). */
 function dialogKeyDown(e: KeyboardEvent<HTMLElement>, onClose: () => void) {
   if (e.key === 'Escape') {
     e.stopPropagation();
     onClose();
     return;
   }
-  if (e.key !== 'Tab') return;
-  const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]'));
-  if (items.length === 0) return;
-  const first = items[0];
-  const last = items[items.length - 1];
-  const at = document.activeElement;
-  if (e.shiftKey && (at === first || !e.currentTarget.contains(at))) {
-    e.preventDefault();
-    last.focus();
-  } else if (!e.shiftKey && (at === last || !e.currentTarget.contains(at))) {
-    e.preventDefault();
-    first.focus();
-  }
+  trapTabKey(e);
 }
 
 function CloseIcon() {
