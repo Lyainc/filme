@@ -2,6 +2,7 @@
 window.COPY_CHANGES = [
   ['전시 재생 제어', '(없음)', '자동 전시 정지 · 자동 전시 재개', 'L-01 · L-02', '예', 'landingHeroMood'],
   ['첨부 진입', '티켓 스크린샷으로 자동입력', '티켓 또는 포스터로 시작', 'L-01 · L-02', '예', 'landingS9Presentational · landingOverlay · mobileChromeOrder'],
+  ['공유 조회 장애', '만료된 링크예요', '티켓을 불러오지 못했어요 · 다시 시도', 'S-01', '예', 'shareLandingNotFound'],
   ['공유 페이지 소개 · 만료', '영화 포스터로 시네마틱한 포토티켓을, 너도 만들어봐. · 이 링크는 3일 후 만료돼요.', '영화 포스터로 시네마틱한 포토티켓을 만들어 보세요. · 링크의 기본 유효기간은 만든 날부터 3일이에요.', 'S-01', '예', 'shareLandingLayout.test.tsx'],
   ['완료 실패', '제목과 개봉연도가 필요해요(토스트) + 드로어', '제목과 개봉연도를 입력해 주세요 · 제목을 입력해 주세요 · 개봉연도를 입력해 주세요(빈 항목만, exportBlockedMessage)', 'E-03', '예', 'doneFailureInfoMode.test.tsx(토스트 = 앰버 행)'],
   ['KOBIS 로딩', 'Loading…', '검색 중…', 'K-01', '예', 'titleSheetSearch.test.tsx:292(toBe(\'Loading…\'))'],

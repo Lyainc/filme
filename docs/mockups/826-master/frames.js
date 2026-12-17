@@ -376,10 +376,12 @@
   F({ id: 'S-01', page: 'share', name: '공유 페이지 /t/[id]', comps: ['C-WM', 'C-BTN'],
     variants: [
       { st: '기본', html: S.phone('<div class="c-head" style="display:flex;justify-content:center">' + S.wordmark() + '</div><div class="c-share"><div class="img" data-rl="h">' + S.ticket({}) + '</div><p class="t-meta" style="letter-spacing:.1em;text-transform:uppercase">FILME · Photoplay Premium Ticket</p><p class="t-body">영화 포스터로 시네마틱한 포토티켓을 만들어 보세요.</p><button class="c-btn pri cta block" data-rl="hx">나도 티켓 만들기</button><p class="c-legal">링크의 기본 유효기간은 만든 날부터 3일이에요. ' + NOTICE + '</p></div>' + SAFE) },
-      { st: '빈 상태 · 만료된 링크', html: S.phone('<div class="c-head" style="display:flex;justify-content:center">' + S.wordmark() + '</div><div class="c-share" style="justify-content:center"><p class="t-title" role="heading" aria-level="1">만료된 링크예요</p><button class="c-btn pri cta block">나도 티켓 만들기</button></div>' + SAFE) }
+      { st: '빈 상태 · 만료된 링크', html: S.phone('<div class="c-head" style="display:flex;justify-content:center">' + S.wordmark() + '</div><div class="c-share" style="justify-content:center"><p class="t-title" role="heading" aria-level="1">만료된 링크예요</p><button class="c-btn pri cta block">나도 티켓 만들기</button></div>' + SAFE) },
+      { st: '조회 장애 · 503', html: S.phone('<div class="c-head" style="display:flex;justify-content:center">' + S.wordmark() + '</div><div class="c-share" style="justify-content:center"><p class="t-title" role="heading" aria-level="1">티켓을 불러오지 못했어요</p><button class="c-btn pri cta block">다시 시도</button></div>' + SAFE) }
     ],
     states: ['기본은 티켓 아래 "FILME · Photoplay Premium Ticket"(작은 대문자 줄) · 한 줄 소개 · [나도 티켓 만들기]로 현행 그대로이고, [나도 티켓 만들기]에 화살표가 없어요. 만료 문장과 비공식 고지는 맨 아래 한 줄이에요.',
-      '만료 · 없는 링크(조회 실패 포함)는 404 상태코드와 함께 빈 상태 "만료된 링크예요" + [나도 티켓 만들기]예요(S7 출시). 탭 제목은 "만료된 링크예요 · FILME"이고 캐시하지 않아요.',
+      '만료 · 없는 링크는 404 상태코드와 함께 빈 상태 "만료된 링크예요" + [나도 티켓 만들기]예요(S7 출시). 탭 제목은 "만료된 링크예요 · FILME"이고 캐시하지 않아요.',
+      '조회 장애는 503과 함께 “티켓을 불러오지 못했어요”를 보여 줘요. [다시 시도]로 같은 페이지를 새로 불러오고 장애 응답은 저장하지 않아요.',
       '공유 페이지는 앱 테마(라이트 · 다크)를 따라요.'], flow: [['나도 티켓 만들기', 'L-01', '']], notes: [] });
 
   window.FRAMES = FR;

@@ -1,5 +1,5 @@
 /**
- * #826 S7 — /t/[id] 만료·없음·조회 실패는 notFound가 아니라 404 상태코드 + 빈 상태 props다.
+ * #826 S7 — /t/[id] 만료·없음은 404, 조회 실패는 재시도 가능한 503이다.
  * Cache-Control(s-maxage)은 성공 경로에만 건다.
  */
 import { describe, expect, test, afterAll, beforeEach, mock } from 'bun:test';
@@ -61,10 +61,16 @@ describe('공유 랜딩 getServerSideProps 빈 상태', () => {
     expect(listMock).not.toHaveBeenCalled();
   });
 
-  test('list가 throw해도 404 + expired props', async () => {
-    listMock.mockRejectedValue(new Error('boom'));
+  test('조회 장애는 503, 캐시 금지, 만료 대신 다시 시도', async () => {
+    listMock.mockRejectedValue(new Error('private failure'));
     const { res, result } = await run('abc');
-    expectExpired(res, result);
+    expect(res.statusCode).toBe(503);
+    expect(res.headers['Cache-Control']).toBe('no-store');
+    expect(result.props).toEqual({ unavailable: true });
+    const html = renderToStaticMarkup(<TicketLanding unavailable />);
+    expect(html).toContain('티켓을 불러오지 못했어요');
+    expect(html).toMatch(/<button[^>]*>다시 시도<\/button>/);
+    expect(html).not.toMatch(/만료된 링크|private failure|og:image/);
   });
 
   test('성공 경로는 200 유지 + s-maxage 유지', async () => {

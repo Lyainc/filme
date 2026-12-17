@@ -24,12 +24,7 @@ interface TicketLandingProps {
   ogDescription: string;
 }
 
-/** 링크가 없거나 만료됐거나 조회에 실패했을 때의 빈 상태 props(404 상태코드와 함께). */
-interface TicketExpiredProps {
-  expired: true;
-}
-
-type LandingProps = TicketLandingProps | TicketExpiredProps;
+type LandingProps = TicketLandingProps | { expired: true } | { unavailable: true };
 
 /**
  * 공유 퍼마링크 랜딩(#91 C2) — 레포 최초 SSR 페이지.
@@ -44,7 +39,7 @@ export const getServerSideProps: GetServerSideProps<LandingProps> = async ({
   res,
 }) => {
   // notFound 대신 404 상태코드 + 빈 상태 props — 페이지가 '만료된 링크예요' 안내를 그린다.
-  // Cache-Control은 성공 경로에만 건다(404·일시 조회 실패는 캐시 안 함).
+  // 성공한 티켓만 CDN에 캐시한다. 조회 실패에는 no-store를 명시한다.
   const expired = () => {
     res.statusCode = 404;
     return { props: { expired: true as const } };
@@ -90,8 +85,10 @@ export const getServerSideProps: GetServerSideProps<LandingProps> = async ({
       }
     }
   } catch {
-    // Blob 조회 실패(토큰 미설정·네트워크)는 404 빈 상태로 숨긴다 — throw해서 500을 띄우지 않는다.
-    return expired();
+    // 조회가 실패하면 실제 만료를 판정할 수 없다. 장애 화면이 캐시에 남지 않도록 한다.
+    res.statusCode = 503;
+    res.setHeader('Cache-Control', 'no-store');
+    return { props: { unavailable: true } };
   }
 
   // 공유 시트 문구와 같은 소스(buildShareMessage) — 제목·원제·연도를 한 목소리로 묶는다(#438).
@@ -120,7 +117,7 @@ export const getServerSideProps: GetServerSideProps<LandingProps> = async ({
   return { props: { imageUrl, title, pageUrl, width, height, ogImageUrl, ogDescription } };
 };
 
-// 기본 · 만료 두 상태가 같이 쓰는 홈 링크 헤더와 CTA 모양(#138 브랜딩 · #491 CTA 슬림화).
+// 정상 · 만료 · 장애 화면이 함께 쓰는 홈 링크 헤더와 CTA 모양(#138 브랜딩 · #491 CTA 슬림화).
 const CTA_CLASS = cn(pressableVariants(), 'inline-flex min-h-touch items-center justify-center rounded-field-sm bg-accent px-6 text-body font-semibold text-accent-ink transition-colors hover:bg-accent-hover');
 
 function BrandHeader() {
@@ -134,26 +131,29 @@ function BrandHeader() {
 }
 
 export default function TicketLanding(props: LandingProps) {
-  if ('expired' in props) return <ExpiredLanding />;
+  if ('unavailable' in props) return <EmptyLanding retry />;
+  if ('expired' in props) return <EmptyLanding />;
   return <TicketView {...props} />;
 }
 
-function ExpiredLanding() {
+function EmptyLanding({ retry = false }: { retry?: boolean }) {
+  const message = retry ? '티켓을 불러오지 못했어요' : '만료된 링크예요';
   return (
     <>
       <Head>
-        <title>만료된 링크예요 · FILME</title>
+        <title>{message} · FILME</title>
       </Head>
       <div className="app-canvas flex min-h-[100dvh] flex-col">
         <BrandHeader />
         <main className="flex flex-1 flex-col items-center justify-center gap-6 px-5 py-6 text-center">
-          <h1 className="text-display font-semibold text-ink">만료된 링크예요</h1>
-          <Link
-            href="/"
-            className={CTA_CLASS}
-          >
-            나도 티켓 만들기
-          </Link>
+          <h1 className="text-display font-semibold text-ink">{message}</h1>
+          {retry ? (
+            <button type="button" className={CTA_CLASS} onClick={() => window.location.reload()}>
+              다시 시도
+            </button>
+          ) : (
+            <Link href="/" className={CTA_CLASS}>나도 티켓 만들기</Link>
+          )}
         </main>
       </div>
     </>
