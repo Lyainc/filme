@@ -785,10 +785,11 @@ export function InPlaceFieldEditor({ photo, field, wrapperEl, ticketEl, onField,
       {/* 이미지 업로드 파이프라인(로고 · 서명) — 숨김 input + 자유비 크롭(useLogoCrop). */}
       {isImageField && (
         <>
-          {/* sr-only여도 tabbable이라 aria-hidden 금지(axe aria-hidden-focus). */}
+          {/* 보이는 트리거(이미지로 · 교체)가 따로 있어 tabIndex -1로 보이지 않는 탭 스톱을 없앤다(#826). */}
           <input
             ref={logoInputRef}
             type="file"
+            tabIndex={-1}
             accept={IMAGE_ACCEPT}
             aria-label={`${label} 이미지 파일`}
             onChange={(e) => {

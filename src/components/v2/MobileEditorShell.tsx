@@ -906,12 +906,12 @@ export function MobileEditorShell({
           파일 input. 탭 → input.click() → 파일 선택 → ImageCropModal(기본 0.667, 아래 다이얼로그
           구역에서 렌더) → getCroppedImg → handleImageUpload. originalSrc는 크롭 완료 후에도 유지돼
           재크롭에 재사용된다. */}
-      {/* sr-only여도 tabbable이라 aria-hidden 금지(axe aria-hidden-focus) — 도크 로고 입력과
-          동일 판단. 앱 배경 래퍼 안에 둔다(#685 fresh-eyes 리뷰) — 래퍼 밖이면 다이얼로그가 열려도
-          이 input이 계속 탭 순서에 남는다. */}
+      {/* 보이는 트리거(드롭존 · 교체 · 온-티켓 탭)가 따로 있어 tabIndex -1로 보이지 않는 탭 스톱을 없앤다(#826).
+          aria-hidden은 여전히 금지. 앱 배경 래퍼 안에 둔다(#685 fresh-eyes 리뷰). */}
       <input
         ref={posterInputRef}
         type="file"
+        tabIndex={-1}
         accept={POSTER_ACCEPT.join(',')}
         aria-label="포스터 이미지 파일"
         onChange={handlePosterFile}
