@@ -374,7 +374,7 @@
     states: ['오류는 상단 줄 아래, 통보는 도크 위. 문장은 무슨 일 한 줄. 다음 행동은 화면의 버튼이 맡고, 버튼이 없을 때만 두 번째 문장.'], flow: [['4초 · 닫기', 'E-01', '160ms']], notes: [] });
   F({ id: 'S-01', page: 'share', name: '공유 페이지 /t/[id]', comps: ['C-WM', 'C-BTN'],
     variants: [
-      { st: '기본', html: S.phone('<div class="c-head" style="display:flex;justify-content:center">' + S.wordmark() + '</div><div class="c-share"><div class="img" data-rl="h">' + S.ticket({}) + '</div><p class="t-meta" style="letter-spacing:.1em;text-transform:uppercase">FILME · Photoplay Premium Ticket</p><p class="t-body">영화 포스터로 시네마틱한 포토티켓을, 너도 만들어봐.</p><button class="c-btn pri cta block" data-rl="hx">나도 티켓 만들기</button><p class="c-legal">이 링크는 3일 후 만료돼요. ' + NOTICE + '</p></div>' + SAFE) },
+      { st: '기본', html: S.phone('<div class="c-head" style="display:flex;justify-content:center">' + S.wordmark() + '</div><div class="c-share"><div class="img" data-rl="h">' + S.ticket({}) + '</div><p class="t-meta" style="letter-spacing:.1em;text-transform:uppercase">FILME · Photoplay Premium Ticket</p><p class="t-body">영화 포스터로 시네마틱한 포토티켓을 만들어 보세요.</p><button class="c-btn pri cta block" data-rl="hx">나도 티켓 만들기</button><p class="c-legal">링크의 기본 유효기간은 만든 날부터 3일이에요. ' + NOTICE + '</p></div>' + SAFE) },
       { st: '빈 상태 · 만료된 링크', html: S.phone('<div class="c-head" style="display:flex;justify-content:center">' + S.wordmark() + '</div><div class="c-share" style="justify-content:center"><p class="t-title" role="heading" aria-level="1">만료된 링크예요</p><button class="c-btn pri cta block">나도 티켓 만들기</button></div>' + SAFE) }
     ],
     states: ['기본은 티켓 아래 "FILME · Photoplay Premium Ticket"(작은 대문자 줄) · 한 줄 소개 · [나도 티켓 만들기]로 현행 그대로이고, [나도 티켓 만들기]에 화살표가 없어요. 만료 문장과 비공식 고지는 맨 아래 한 줄이에요.',
