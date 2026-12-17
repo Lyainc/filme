@@ -216,6 +216,19 @@ describe('a3 버튼 · 고지 · 저장 통보', () => {
     await act(async () => release());
     await flush();
   });
+
+  test('링크 발급 중: 보이는 라벨은 링크 그대로, 접근명에 진행 상태, aria-busy (#826 리뷰 03)', async () => {
+    let release!: () => void;
+    fetchImpl = () => new Promise<Response>((r) => { release = () => r(new Response(JSON.stringify({ id: 'abc', url: '' }), { status: 200 })); });
+    render(stage());
+    await click('링크');
+    const link = screen.getByTestId('result-link');
+    expect(link.getAttribute('aria-busy')).toBe('true');
+    expect(link.querySelector('span:not(.sr-only)')?.firstChild?.textContent).toBe('링크');
+    expect(!!screen.getByRole('button', { name: '링크 만드는 중…' })).toBe(true);
+    await act(async () => release());
+    await flush();
+  });
 });
 
 // --- a4 ---------------------------------------------------------------------
