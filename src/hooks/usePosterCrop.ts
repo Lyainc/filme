@@ -56,12 +56,12 @@ export interface PosterCropState {
 }
 
 /**
- * @param protectedUrls S9 constraint-9 — 첨부 시트 스냅샷이 쥔 blob URL 집합(usePhototicket 소유). 여기 든 원본은 effect가
- *                      바뀐 값을 풀 때도 풀지 않는다(복원 때 되살아나야 해서). 해제는 집합 소유자가 맡는다.
+ * @param release 이 훅이 버리는 blob URL을 넘기는 **안정** 콜백(usePhototicket의 단일 해제 함수, #849). 첨부 시트 스냅샷이
+ *                쥔 URL은 거기서 걸러져 안 풀린다(S9 constraint-9 — 복원 때 되살아나야 해서).
  */
 export function usePosterCrop(
   commit: (croppedUrl: string, originalUrl: string) => void,
-  protectedUrls?: { current: Set<string> },
+  release: (url: string) => void,
 ): PosterCrop {
   const [originalSrc, setOriginalSrc] = useState<string | null>(null);
   // 확정 전 새 파일(첫 업로드 · 교체 · '다른 사진'). '적용'이 성공하면 originalSrc로 올라가고, 닫기 ·
@@ -82,20 +82,20 @@ export function usePosterCrop(
   // 크롭 완료/취소는 값을 안 바꾸므로 원본이 살아남아 재크롭에 쓰인다.
   useEffect(() => {
     return () => {
-      if (originalSrc && !protectedUrls?.current.has(originalSrc)) URL.revokeObjectURL(originalSrc);
+      if (originalSrc) release(originalSrc);
     };
-  }, [originalSrc, protectedUrls]);
+  }, [originalSrc, release]);
 
   const discardPending = useCallback(() => {
-    if (pendingRef.current) URL.revokeObjectURL(pendingRef.current);
+    if (pendingRef.current) release(pendingRef.current);
     pendingRef.current = null;
     setPendingSrc(null);
-  }, []);
+  }, [release]);
 
   // 언마운트 때 확정 전 새 파일도 푼다.
   useEffect(() => () => {
-    if (pendingRef.current) URL.revokeObjectURL(pendingRef.current);
-  }, []);
+    if (pendingRef.current) release(pendingRef.current);
+  }, [release]);
 
   const openFile = useCallback((file: File) => {
     // 직전의 확정 전 파일만 버린다 — 확정된 원본(originalSrc)은 '적용' 전까지 손대지 않는다(constraint-18).
@@ -130,7 +130,7 @@ export function usePosterCrop(
         // revoke된 URL이 originalSrc로 되살아나 #548의 증상(재크롭 버튼만 활성 + saveDraft가
         // 죽은 URL을 persist)이 그대로 재현된다.
         if ((pendingRef.current ?? originalSrcRef.current) !== src) {
-          URL.revokeObjectURL(croppedUrl);
+          release(croppedUrl);
           return false;
         }
         if (pendingRef.current === src) {
@@ -152,7 +152,7 @@ export function usePosterCrop(
         setIsCropping(false);
       }
     },
-    [commit],
+    [commit, release],
   );
 
   const cancel = useCallback(() => {
@@ -171,12 +171,12 @@ export function usePosterCrop(
       // 밀려난 복원본은 여기서 바로 푼다 — 아무도 안 쥐고 있어 revoke effect가 못 잡는다.
       // 단 지금 쥔 것과 같은 URL이면 버려지는 게 아니다(크롭 확정이 원본을 그대로 되돌려주는
       // 경로) — 여기서 풀면 방금 확정한 원본이 죽는다.
-      if (url && url !== originalSrcRef.current) URL.revokeObjectURL(url);
+      if (url && url !== originalSrcRef.current) release(url);
       return;
     }
     originalSrcRef.current = url;
     setOriginalSrc(url);
-  }, []);
+  }, [release]);
 
   const reset = useCallback(() => {
     originalSrcRef.current = null;

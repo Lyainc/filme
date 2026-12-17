@@ -224,6 +224,15 @@ function blobUrlsOf(state: PhototicketState): string[] {
   );
 }
 
+/** 스냅샷을 되돌리면 다시 쓰이는 blob 전부 — 문서 · 크롭 원본 · 실행 취소 스택이 쥔 것 · 히스토리 때문에 풀기를 미룬 것. */
+function urlsHeldBy(snap: Pick<StagingSnapshot, 'state' | 'posterOriginalSrc' | 'historySnapshots' | 'pendingRevokeUrls'>) {
+  const held = new Set<string>(blobUrlsOf(snap.state));
+  if (snap.posterOriginalSrc) held.add(snap.posterOriginalSrc);
+  getReferencedBlobUrls(snap.historySnapshots).forEach((u) => held.add(u));
+  snap.pendingRevokeUrls.forEach((u) => held.add(u));
+  return held;
+}
+
 export function usePhototicket() {
   const [state, setState] = useState<PhototicketState>(INITIAL_STATE);
   // 자동저장 on/off(기본 ON) + 마지막 저장 시각(인디케이터 반짝임 트리거, #436).
@@ -267,9 +276,15 @@ export function usePhototicket() {
   awaitingPosterRestoreRef.current = awaitingPosterRestore;
   const dirtyTickRef = useRef(dirtyTick);
   dirtyTickRef.current = dirtyTick;
-  // 스냅샷이 쥔 URL이면 풀지 않는다 — 해제는 commit(안 쓰는 것만) · cancel(복원)이 맡는다.
-  const release = useCallback((url: string) => {
-    if (!protectedUrlsRef.current.has(url)) URL.revokeObjectURL(url);
+  /**
+   * 이 훅(과 usePosterCrop)의 **유일한** blob 해제 경로(#849) — `URL.revokeObjectURL`은 여기서만 부른다. 첨부 시트 스냅샷이
+   * 쥔 URL(protectedUrlsRef)은 풀지 않고 false를 준다. 스냅샷 URL의 실제 해제는 commit(새 문서가 안 쓰는 것) · cancel
+   * (스냅샷 밖의 것) · 언마운트가 보호를 걷은 뒤 이 함수로 한다. 안정 콜백이라 usePosterCrop에 그대로 넘긴다.
+   */
+  const release = useCallback((url: string): boolean => {
+    if (protectedUrlsRef.current.has(url)) return false;
+    URL.revokeObjectURL(url);
+    return true;
   }, []);
   // saveDraft가 마지막으로 IndexedDB에 실제로 쓴 이미지 조합의 지문 — 텍스트만 바뀐 autosave
   // tick마다 이미지 5종을 무조건 재컨버팅·재기록하던 것을 막는다(claude-review PR #515 P1).
@@ -294,14 +309,14 @@ export function usePhototicket() {
    *  복원되면 되돌린 스택이 다시 참조한다. */
   const sweepPendingRevokes = useCallback(() => {
     if (pendingRevokeUrlsRef.current.size === 0) return;
+    // 지금 문서가 다시 쓰는 URL도 남긴다 — 디바운스가 그 문서를 스택에 올리기 전엔 스택만 봐서는 모른다(#849: 시트에서
+    // 보류 로고를 되살린 직후 commit). 문서가 다시 놓으면 updateComponents의 제거 경로가 다시 판정한다.
     const referenced = getReferencedBlobUrls(historySnapshotsRef.current);
+    blobUrlsOf(stateRef.current).forEach((u) => referenced.add(u));
     pendingRevokeUrlsRef.current.forEach((url) => {
-      if (!referenced.has(url) && !protectedUrlsRef.current.has(url)) {
-        URL.revokeObjectURL(url);
-        pendingRevokeUrlsRef.current.delete(url);
-      }
+      if (!referenced.has(url) && release(url)) pendingRevokeUrlsRef.current.delete(url);
     });
-  }, []);
+  }, [release]);
   const setHistorySnapshots = useCallback((snapshots: string[]) => {
     if (snapshots === historySnapshotsRef.current) return; // 스택 배열 참조 불변 = pushSnapshot no-op/undo·redo(캡·절단 없음)
     historySnapshotsRef.current = snapshots;
@@ -377,7 +392,7 @@ export function usePhototicket() {
   // 크롭 전 원본 objectURL과 크롭 모달 상태의 단일 소유자(#548) — 소비자(ImageUploader ·
   // MobileEditorShell)가 아니라 이 훅과 같은 수명을 갖는다. 셸이 언마운트돼도(브레이크포인트
   // 전환) 원본이 안 죽으므로, 아래 saveDraft가 읽는 URL도 항상 살아있다.
-  const posterCrop = usePosterCrop(handleImageUpload, protectedUrlsRef);
+  const posterCrop = usePosterCrop(handleImageUpload, release);
   seedOriginalRef.current = posterCrop.seedOriginal;
   const posterCropRef = useRef(posterCrop);
   posterCropRef.current = posterCrop;
@@ -491,28 +506,28 @@ export function usePhototicket() {
         setState((prev) => {
           const componentsPatch: Partial<TicketComponents> = {};
           if (chainUrl) {
-            if (prev.components.chain) URL.revokeObjectURL(chainUrl);
+            if (prev.components.chain) release(chainUrl);
             else {
               latestChainUrlRef.current = chainUrl;
               componentsPatch.chain = chainUrl;
             }
           }
           if (formatUrl) {
-            if (prev.components.format) URL.revokeObjectURL(formatUrl);
+            if (prev.components.format) release(formatUrl);
             else {
               latestFormatUrlRef.current = formatUrl;
               componentsPatch.format = formatUrl;
             }
           }
           if (signatureUrl) {
-            if (prev.components.signatureImage) URL.revokeObjectURL(signatureUrl);
+            if (prev.components.signatureImage) release(signatureUrl);
             else {
               latestSignatureUrlRef.current = signatureUrl;
               componentsPatch.signatureImage = signatureUrl;
             }
           }
           if (bgUrl) {
-            if (prev.components.backgroundPatternImage) URL.revokeObjectURL(bgUrl);
+            if (prev.components.backgroundPatternImage) release(bgUrl);
             else {
               latestBgPatternUrlRef.current = bgUrl;
               componentsPatch.backgroundPatternImage = bgUrl;
@@ -520,7 +535,7 @@ export function usePhototicket() {
           }
           let croppedImageUrlPatch: string | null = null;
           if (posterUrl) {
-            if (prev.croppedImageUrl) URL.revokeObjectURL(posterUrl);
+            if (prev.croppedImageUrl) release(posterUrl);
             else {
               latestUrlRef.current = posterUrl;
               croppedImageUrlPatch = posterUrl;
@@ -662,11 +677,10 @@ export function usePhototicket() {
         components.backgroundPatternImage === '' && !!prev.components.backgroundPatternImage?.startsWith('blob:');
       if (clearedChain || clearedFormat || clearedSignature || clearedBgPattern) {
         const referenced = getReferencedBlobUrls(historySnapshotsRef.current);
+        // 스냅샷이 쥔 URL은 release가 안 푼다(S9 constraint-9) — commit이 새 문서가 안 쓰는 것만 푼다.
         const releaseOrDefer = (url: string) => {
-          // 스냅샷이 쥔 URL은 풀지도 보류에 넣지도 않는다(S9 constraint-9) — commit이 안 쓰는 것만 푼다.
-          if (protectedUrlsRef.current.has(url)) return;
           if (referenced.has(url)) pendingRevokeUrlsRef.current.add(url);
-          else URL.revokeObjectURL(url);
+          else release(url);
         };
         if (clearedChain) releaseOrDefer(prev.components.chain);
         if (clearedFormat) releaseOrDefer(prev.components.format);
@@ -994,12 +1008,6 @@ export function usePhototicket() {
     if (stagingRef.current) return;
     const snapState = stateRef.current;
     const posterOriginalSrc = posterCropRef.current.exportState().originalSrc;
-    const protectedUrls = new Set<string>(blobUrlsOf(snapState));
-    if (posterOriginalSrc) protectedUrls.add(posterOriginalSrc);
-    // 히스토리 스택이 붙든 URL과 그 때문에 풀기를 미룬 URL도 스냅샷의 일부다 — 복원된 스택이 되살린다.
-    getReferencedBlobUrls(historySnapshotsRef.current).forEach((u) => protectedUrls.add(u));
-    pendingRevokeUrlsRef.current.forEach((u) => protectedUrls.add(u));
-    protectedUrlsRef.current = protectedUrls;
     stagingRef.current = {
       state: snapState,
       draftRestored: draftRestoredRef.current,
@@ -1021,6 +1029,8 @@ export function usePhototicket() {
       historySnapshots: historySnapshotsRef.current,
       pendingRevokeUrls: new Set(pendingRevokeUrlsRef.current),
     };
+    // 히스토리 스택이 붙든 URL과 그 때문에 풀기를 미룬 URL도 스냅샷의 일부다 — 복원된 스택이 되살린다.
+    protectedUrlsRef.current = urlsHeldBy(stagingRef.current);
     if (autoSaveTimerRef.current) {
       clearTimeout(autoSaveTimerRef.current);
       autoSaveTimerRef.current = null;
@@ -1037,18 +1047,24 @@ export function usePhototicket() {
   const cancelStaging = useCallback(() => {
     const snap = stagingRef.current;
     if (!snap) return;
-    const keep = protectedUrlsRef.current;
+    // 되살아날 URL(옛 문서 · 원본 · 실행 취소 스택 · 보류)은 보호를 걷기 **전에** 스냅샷에서 다시 정한다. 해제 후보는
+    // 업데이터 밖에서 마지막으로 렌더된 문서 · 지금 스택 · 지금 보류다(업데이터는 다시 불릴 수 있어 부수효과를 두지 않는다).
+    // 시트 중의 크롭 원본은 importState 뒤 usePosterCrop effect가 보호가 걷힌 release로 푼다.
+    const keep = urlsHeldBy(snap);
+    const discard = new Set<string>(blobUrlsOf(stateRef.current));
+    getReferencedBlobUrls(historySnapshotsRef.current).forEach((u) => discard.add(u));
+    pendingRevokeUrlsRef.current.forEach((u) => discard.add(u));
     stagingRef.current = null;
     protectedUrlsRef.current = new Set();
+    // 늦게 오는 IndexedDB 복원 · KOBIS 보강(docEpoch)과 OCR 응답(clearEpoch, #806)을 버린다 — clearDraft가 아니라
+    // 저장소를 안 건드리는 내부 증가다.
     docEpochRef.current += 1;
-    clearEpochRef.current += 1; // clearDraft가 아니라 저장소를 안 건드리는 내부 증가(#806의 captureDraft 판정용)
-    pendingRevokeUrlsRef.current.forEach((url) => {
-      if (!keep.has(url)) URL.revokeObjectURL(url);
+    clearEpochRef.current += 1;
+    discard.forEach((url) => {
+      if (!keep.has(url)) release(url);
     });
     pendingRevokeUrlsRef.current = new Set(snap.pendingRevokeUrls);
     historySnapshotsRef.current = snap.historySnapshots;
-    // 해제할 blob은 업데이터 밖에서 마지막으로 렌더된 문서로 정한다 — 업데이터는 다시 불릴 수 있어 부수효과를 두지 않는다.
-    for (const url of blobUrlsOf(stateRef.current)) if (!keep.has(url)) URL.revokeObjectURL(url);
     setState(snap.state);
     posterCrop.importState({ originalSrc: snap.posterOriginalSrc });
     setDraftRestored(snap.draftRestored);
@@ -1068,7 +1084,7 @@ export function usePhototicket() {
     // 시트 전에 예약돼 있던 자동저장만 되살린다 — 없었으면 복원본을 새로 저장하지 않는다.
     skipAutoSaveAtOrBelowRef.current = snap.hadPendingAutoSave ? null : snap.dirtyTick;
     setIsStaging(false);
-  }, [posterCrop.importState]);
+  }, [posterCrop.importState, release]);
 
   /**
    * '만들기' — 새 문서를 확정한다(S9 constraint-9). 미뤄 둔 이전 문서 blob 중 새 문서가 안 쓰는 것을 풀고 보류를
@@ -1078,17 +1094,17 @@ export function usePhototicket() {
     const snap = stagingRef.current;
     if (!snap) return;
     const deferred = protectedUrlsRef.current;
+    // 새 문서가 쓰는 URL(문서 · 크롭 원본 — 스냅샷 포스터를 그대로 이어 쓴 경우 등)은 남긴다. cancelStaging과 같은 이유로
+    // 업데이터 밖에서 마지막으로 렌더된 문서를 본다. 새 문서의 실행 취소 · 다시 실행 스택이 쥔 URL은 바로 풀지 않고 보류에
+    // 넣어, 보호를 걷은 뒤 sweep이 스택이 안 쥔 것만 푼다(스택이 놓으면 setHistorySnapshots가 다시 거른다).
+    const live = new Set(blobUrlsOf(stateRef.current));
+    const stillUsedOriginal = posterCropRef.current.exportState().originalSrc;
+    if (stillUsedOriginal) live.add(stillUsedOriginal);
     stagingRef.current = null;
     protectedUrlsRef.current = new Set();
-    // 새 문서가 아직 쥔 URL(예: 스냅샷 포스터를 그대로 이어 쓴 경우)은 남기고 나머지만 푼다.
-    const stillUsedOriginal = posterCropRef.current.exportState().originalSrc;
-    // cancelStaging과 같은 이유로 업데이터 밖에서 마지막으로 렌더된 문서를 본다.
-    const live = new Set(blobUrlsOf(stateRef.current));
-    if (stillUsedOriginal) live.add(stillUsedOriginal);
     deferred.forEach((url) => {
-      if (!live.has(url)) URL.revokeObjectURL(url);
+      if (!live.has(url)) pendingRevokeUrlsRef.current.add(url);
     });
-    // 보류가 풀렸으니 히스토리가 더는 안 쥔 보류 URL을 지금 회수한다(스택이 안 바뀌면 setHistorySnapshots가 다시 안 본다).
     sweepPendingRevokes();
     skipAutoSaveAtOrBelowRef.current = snap.dirtyTick;
     setIsStaging(false);
@@ -1116,15 +1132,21 @@ export function usePhototicket() {
 
   useEffect(() => {
     return () => {
-      if (latestUrlRef.current) URL.revokeObjectURL(latestUrlRef.current);
-      if (latestChainUrlRef.current) URL.revokeObjectURL(latestChainUrlRef.current);
-      if (latestFormatUrlRef.current) URL.revokeObjectURL(latestFormatUrlRef.current);
-      if (latestSignatureUrlRef.current) URL.revokeObjectURL(latestSignatureUrlRef.current);
-      if (latestBgPatternUrlRef.current) URL.revokeObjectURL(latestBgPatternUrlRef.current);
-      // 시트가 열린 채 언마운트되면 스냅샷이 미뤄 둔 URL이 아무도 안 쥔 채 남는다(S9 constraint-9).
-      protectedUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      // 시트가 열린 채 언마운트되면 스냅샷이 미뤄 둔 URL이 아무도 안 쥔 채 남는다(S9 constraint-9) — 보호를 걷고 같이 푼다.
+      const held = protectedUrlsRef.current;
+      protectedUrlsRef.current = new Set();
+      held.forEach((url) => release(url));
+      for (const url of [
+        latestUrlRef.current,
+        latestChainUrlRef.current,
+        latestFormatUrlRef.current,
+        latestSignatureUrlRef.current,
+        latestBgPatternUrlRef.current,
+      ]) {
+        if (url) release(url);
+      }
     };
-  }, []);
+  }, [release]);
 
   return {
     state,

@@ -147,6 +147,35 @@ describe('S9 staging — begin → resetDocument → cancel', () => {
   });
 });
 
+describe('S9 staging — cancel이 버린 실행 취소 스택(#849)', () => {
+  test('시트 중 새 스택만 쥔 로고는 cancel+importStack 뒤 풀리고, 옛 문서 · 옛 스택의 blob은 남는다', () => {
+    const h = setup();
+    mountSettle();
+    const { poster, original, chain } = seedDoc(h);
+    advance(400);
+    const stack = h.result.current.history.exportStack();
+    act(() => h.result.current.photo.beginStaging());
+    act(() => h.result.current.photo.resetDocument({ layout: 'stub' }));
+    const chain2 = blob();
+    act(() => h.result.current.photo.updateComponents({ chain: chain2 }));
+    advance(400); // 새 스택이 chain2를 쥔다
+    const chain3 = blob();
+    act(() => h.result.current.photo.updateComponents({ chain: chain3 })); // 교체는 직전 URL을 안 푼다(스택이 쥔다)
+    advance(400);
+    revoked = [];
+    act(() => {
+      h.result.current.photo.cancelStaging();
+      h.result.current.history.importStack(stack);
+    });
+    advance(400);
+    expect(revoked).toEqual(expect.arrayContaining([chain2, chain3]));
+    expect(revoked).not.toContain(poster);
+    expect(revoked).not.toContain(original);
+    expect(revoked).not.toContain(chain);
+    expect(h.result.current.photo.state.components.chain).toBe(chain);
+  });
+});
+
 describe('S9 staging — 저장 보류', () => {
   test('시트 중 편집 + 타이머 진행에도 localStorage는 한 번도 안 써진다(cancel 뒤에도)', () => {
     const h = setup();
@@ -266,9 +295,12 @@ describe('S9 staging — commit', () => {
 
     act(() => h.result.current.photo.beginStaging());
     act(() => h.result.current.photo.resetDocument({ layout: 'stub' }));
+    // 셸의 startFreshDoc처럼 새 문서를 새 베이스라인으로 삼는다 — 안 하면 실행 취소 스택이 옛 로고를 쥐어 commit이 못 푼다(#849).
+    act(() => h.result.current.history.clear());
     const poster2 = blob();
     const original2 = blob();
     act(() => h.result.current.photo.handleImageUpload(poster2, original2)); // 편집(dirtyTick↑)
+    advance(400);
     revoked = [];
 
     act(() => h.result.current.photo.commitStaging());
@@ -298,6 +330,29 @@ describe('S9 staging — commit', () => {
     expect(h.result.current.photo.state.croppedImageUrl).toBe(picked);
     expect(revoked).not.toContain(picked);
     expect(revoked).toContain(oldPoster);
+    expect(revoked).toContain(chain);
+  });
+
+  test('새 문서의 실행 취소 스택이 쥔 옛 blob은 commit이 풀지 않고, 스택이 놓으면 푼다(#849)', () => {
+    const h = setup();
+    mountSettle();
+    const { chain } = seedDoc(h);
+    advance(1100); // 디바운스가 로고 든 문서를 스택에 올린다
+    act(() => h.result.current.photo.beginStaging());
+    act(() => h.result.current.photo.resetDocument({ layout: 'stub' }));
+    advance(400); // clear 없이 리셋 문서가 스택에 한 스텝으로 쌓여 undo가 로고 문서로 간다
+    expect(h.result.current.history.canUndo).toBe(true);
+    revoked = [];
+    act(() => h.result.current.photo.commitStaging());
+    expect(revoked).not.toContain(chain);
+    // undo로 되살린 로고가 살아 있다.
+    act(() => h.result.current.history.undo());
+    expect(h.result.current.photo.state.components.chain).toBe(chain);
+    act(() => h.result.current.history.redo());
+    // 스택을 새 베이스라인으로 걷으면 그때 푼다.
+    act(() => h.result.current.history.clear());
+    act(() => h.result.current.photo.updateMovieInfo({ title: '새' }));
+    advance(400);
     expect(revoked).toContain(chain);
   });
 
@@ -396,6 +451,28 @@ describe('S9 staging — 히스토리가 쥔 보류 blob', () => {
     expect(revoked).not.toContain(logo);
     act(() => h.result.current.photo.commitStaging());
     expect(revoked).toContain(logo);
+  });
+
+  test('보류 URL을 새 문서가 다시 쓰면 디바운스 전에 commit해도 안 푼다(#849)', () => {
+    const h = setup();
+    mountSettle();
+    const logo = blob();
+    act(() => h.result.current.photo.updateComponents({ chain: logo }));
+    advance(400);
+    act(() => h.result.current.photo.updateComponents({ chain: '' }));
+    advance(400);
+    act(() => {
+      h.result.current.photo.beginStaging();
+      h.result.current.photo.resetDocument({ layout: 'stub' });
+      h.result.current.history.clear();
+    });
+    advance(400); // 새 베이스라인 → 스택이 logo를 더는 안 쥔다
+    act(() => h.result.current.photo.updateComponents({ chain: logo })); // 새 문서가 보류 URL을 다시 쓴다
+    act(() => h.result.current.photo.commitStaging()); // 디바운스 전 — 스택은 아직 logo를 모른다
+    expect(h.result.current.photo.state.components.chain).toBe(logo);
+    expect(revoked).not.toContain(logo);
+    advance(400);
+    expect(revoked).not.toContain(logo);
   });
 });
 
