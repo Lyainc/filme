@@ -15,8 +15,22 @@ type Photo = ReturnType<typeof usePhototicket>;
 const ALL_FIELDS = Object.keys(ALL_FIELDS_ON) as TicketField[];
 
 /**
- * 정보 행(C-IROW) — 이름 · 값('비어 있음') · 표시 토글. 필수(제목 · 개봉일)가 비면 이름에 앰버 점과 값 자리에
- * 앰버 '필수'가 서고(E-02 · E-03), 숨긴 항목은 값에 취소선이 간다. 제목은 숨김 토글이 비활성이다(#260).
+ * 빈 선택 항목의 값 — 보이는 글자는 조용한 대시 하나고 '비어 있음'은 접근명에만 남는다(PLAN05 I01). 숨긴 빈 항목은
+ * 대시에 취소선을 그어도 안 보여 '숨김'을 글자로 쓴다 — 빈 값과 숨긴 값이 보는 눈에도 갈린다.
+ */
+function EmptyValue({ shown }: { shown: boolean }) {
+  return (
+    <>
+      <span className="sr-only">비어 있음 </span>
+      {shown ? <span aria-hidden="true">—</span> : '숨김'}
+    </>
+  );
+}
+
+/**
+ * 정보 행(C-IROW) — 이름 · 값 · 표시 토글. 필수(제목 · 개봉일)가 비면 이름에 앰버 점과 값 자리에 앰버 '필수'가
+ * 서고(E-02 · E-03), 개봉일엔 연도만으로 충분하다는 힌트가 붙는다. 빈 선택 항목은 대시(EmptyValue), 숨긴 항목은
+ * 값에 취소선이 간다. 제목은 숨김 토글이 비활성이다(#260).
  */
 function InfoRow({
   field,
@@ -52,13 +66,18 @@ function InfoRow({
         {/* 접근명이 '제목필수'로 붙지 않게 이름과 값 사이에 공백 텍스트를 둔다. */}
         {' '}
         <span
+          data-empty={!preview && !missing ? 'true' : undefined}
           className={cn(
             'min-w-0 flex-1 truncate text-body',
             missing ? 'text-warn' : preview ? 'text-ink' : 'text-ink-3',
-            !shown && 'text-ink-3 line-through decoration-hair-strong',
+            !shown && preview && 'text-ink-3 line-through decoration-hair-strong',
           )}
         >
-          {preview || (missing ? '필수' : '비어 있음')}
+          {preview || (missing ? '필수' : <EmptyValue shown={shown} />)}
+          {missing && field === 'releaseDate' && (
+            // 공백 텍스트 — 접근명이 '필수연도만…'으로 붙지 않게.
+            <>{' '}<span className="ml-1 text-caption text-ink-3">연도만 써도 돼요</span></>
+          )}
         </span>
       </button>
       {missing && (
