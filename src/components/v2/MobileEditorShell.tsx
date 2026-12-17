@@ -86,7 +86,7 @@ interface MobileEditorShellProps {
   onThemeChange: (preference: ThemePreference) => void;
   /** 완료(결과 열기) — useResultView.openView */
   onDone: () => void;
-  /** 완료 비활성 시 안내 문구(=railMessage). 탭하면 토스트로 노출. */
+  /** 완료 비활성 시 안내 문구(=railMessage). 탭하면 토스트로 노출. canExport가 false일 때만 의미가 있다(준비됐으면 빈 문자열). */
   disabledReason: string;
   /** 인라인 프리뷰는 디바운스된 값으로 렌더(폼 입력이 프리뷰를 매타건 리렌더하지 않게). 티켓 위 직접 편집 중엔 부모가 debounce를 건너뛴다(#775). */
   previewMovieInfo: MovieInfo;
@@ -159,6 +159,8 @@ export function MobileEditorShell({
   // 직접 입력 · 초기화)는 startFreshDoc/performClear가 정보로 되돌린다. 완료 실패(handleDone)와 온-티켓 항목 목록
   // 버튼도 정보로 보낸다.
   const [dockMode, setDockMode] = useState<DockMode>('info');
+  // 완료 실패마다 1씩 — 정보 목록을 내려 둔 채였어도 첫 누락 행을 보이게 한다(#826 리뷰 01 실측: 목록 끝에서 완료 시 행이 -464px).
+  const [revealMissing, setRevealMissing] = useState(0);
   // 랜딩에 한 벌뿐인 OcrUploadCard의 업로드 열기(#826 S2 constraint-17) — 카드가 매 렌더 채운다. 정보 모드
   // 버튼이 같은 파일 선택을 열고, 인식 중 표시는 카드가 onBusyChange로 알려 준다.
   const ocrOpenRef = useRef<(() => void) | null>(null);
@@ -221,6 +223,7 @@ export function MobileEditorShell({
       // 한다(E-03). 키보드는 자동으로 올리지 않는다 — 행을 탭해야 입력이 열리고, 숨겨 둔 필드면 그 탭(openMissingField)이
       // 편집 뒤 다시 숨긴다.
       setDockMode('info');
+      setRevealMissing((n) => n + 1);
       return;
     }
     onDone();
@@ -907,6 +910,7 @@ export function MobileEditorShell({
         onPosterPick={handlePosterTap}
         // 원본이 없으면 안 넘겨 사진 모드의 자르기가 비활성이 된다(옛 메뉴 '재크롭'의 disabled와 같은 규칙).
         onPosterRecrop={crop.originalSrc ? crop.openRecrop : undefined}
+        revealMissing={revealMissing}
       />
 
       {/* 필드 입력 패널(#354 → #826 S3) — 티켓 필드 탭과 정보 목록 행이 같은 패널을 연다. 키보드 위 패널 + 티켓의 선택

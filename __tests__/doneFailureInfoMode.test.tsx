@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, jest, test } from 'bun:test';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import Home from '@/pages/index';
-import { missingExportFields } from '@/hooks/useExportReady';
+import { exportBlockedMessage, missingExportFields } from '@/hooks/useExportReady';
 
 /**
  * #776 → #826 S2 constraint-16 — 미완료에서 완료를 누르면 사유 토스트와 함께 도크가 정보 모드로 바뀌고,
@@ -32,6 +32,43 @@ test('missingExportFields — 표시 여부와 무관하게 빈 제목·4자 미
   expect(missingExportFields({ title: '영화', titleOg: '', releaseDate: '202' })).toEqual(['releaseDate']);
   expect(missingExportFields({ title: '', titleOg: '', releaseDate: '2026' })).toEqual(['title']);
   expect(missingExportFields({ title: '영화', titleOg: '', releaseDate: '2026' })).toEqual([]);
+});
+
+test('#826 E-03 — exportBlockedMessage는 막히지 않았으면 빈 문자열이다(빈 항목별 문구는 아래 토스트 테스트가 잠근다)', () => {
+  expect(exportBlockedMessage({ title: '영화', titleOg: '', releaseDate: '2026' })).toBe('');
+});
+
+// 토스트 문구와 앰버 행이 같은 판정에서 나와야 한다 — 하나만 비었는데 둘 다 요구하던 안내(#826 리뷰 U3).
+test.each([
+  [{ title: '', releaseDate: '' }, '제목과 개봉연도를 입력해 주세요', ['title', 'releaseDate']],
+  [{ title: '영화', releaseDate: '' }, '개봉연도를 입력해 주세요', ['releaseDate']],
+  [{ title: '', releaseDate: '2026' }, '제목을 입력해 주세요', ['title']],
+])('#826 E-03 — 완료 실패 토스트가 앰버로 강조된 행과 같은 항목을 말한다 (%o)', async (movieInfo, msg, missingRows) => {
+  draft({ movieInfo, fieldVisibility: { releaseDate: false } });
+  render(<Home />);
+  fireEvent.click(await screen.findByTestId('landing-restore'));
+  fireEvent.click(topDone());
+  expect(screen.getByTestId('global-toast').textContent).toBe(msg);
+  expect(['title', 'releaseDate'].filter(isMissing)).toEqual(missingRows);
+});
+
+test('#826 리뷰 01 — 정보 목록에서 완료가 막히면 첫 누락 행을 목록 안으로 스크롤한다', async () => {
+  draft({ movieInfo: { title: '영화', releaseDate: '' } });
+  render(<Home />);
+  fireEvent.click(await screen.findByTestId('landing-restore'));
+  const scrolled: string[] = [];
+  const orig = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this.getAttribute('data-field-row') ?? ''); };
+  try {
+    fireEvent.click(topDone());
+    fireEvent.click(topDone()); // 이미 정보 모드여도 매번 다시 보인다
+    // 새 실패 없이 다른 모드에 갔다 돌아오면(목록 재마운트) 스크롤하지 않는다.
+    fireEvent.click(screen.getByRole('tab', { name: '사진' }));
+    fireEvent.click(screen.getByRole('tab', { name: /^정보/ }));
+  } finally {
+    Element.prototype.scrollIntoView = orig;
+  }
+  expect(scrolled).toEqual(['releaseDate', 'releaseDate']);
 });
 
 test('#826 S2 — 디자인 모드에서 미완료 완료 탭은 정보 모드로 바꾸고 빈 필수 행을 앰버로 강조하며 키보드를 올리지 않는다', async () => {

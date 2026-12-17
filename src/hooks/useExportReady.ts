@@ -17,6 +17,19 @@ export function missingExportFields({ title, releaseDate }: CanExportParams): Ex
   return missing;
 }
 
+// 완료 실패 안내는 실제로 빈 항목만 말한다(#826 E-03) — 하나만 비었는데 둘 다 요구하면 이미 채운 행을 다시 찾게 된다.
+// 판정(missingExportFields)과 문구가 한 결과에서 나와야 안내와 정보 모드의 앰버 행이 어긋나지 않는다.
+/** 완료를 막는 이유 한 줄. 막히지 않았으면 빈 문자열. */
+export function exportBlockedMessage(info: CanExportParams): string {
+  const missing = missingExportFields(info);
+  const title = missing.includes('title');
+  const year = missing.includes('releaseDate');
+  if (title && year) return '제목과 개봉연도를 입력해 주세요';
+  if (title) return '제목을 입력해 주세요';
+  if (year) return '개봉연도를 입력해 주세요';
+  return '';
+}
+
 export function canExport(info: CanExportParams): boolean {
   return missingExportFields(info).length === 0;
 }

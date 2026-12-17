@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { cn } from '@/utils/cn';
 import { pressableVariants } from '@/components/ui/variants';
 import { EyeIcon } from '@/components/ui/VisibilityCheckbox';
@@ -89,10 +90,13 @@ export function InfoPane({
   onMissingField,
   onOcrOpen,
   ocrBusy,
+  revealMissing = 0,
 }: {
   photo: Photo;
   onField: (target: TicketField) => void;
   onMissingField: (target: TicketField) => void;
+  /** 값이 바뀔 때마다 첫 누락 행을 목록 안으로 스크롤한다 — 완료 실패(E-03) 때 목록을 내려 둔 채였어도 앰버 행이 보이게. */
+  revealMissing?: number;
   /** 랜딩에 한 벌뿐인 OcrUploadCard의 업로드를 연다(Seed constraint-17). */
   onOcrOpen: () => void;
   ocrBusy: boolean;
@@ -100,8 +104,17 @@ export function InfoPane({
   const { movieInfo, components, fieldVisibility } = photo.state;
   const missing = missingExportFields(movieInfo);
   const allVisOn = ALL_FIELDS.every((f) => fieldVisibility[f]);
+  const listRef = useRef<HTMLDivElement>(null);
+  // 마운트 때 값은 건너뛴다 — 실패 뒤 다른 모드에 갔다 돌아와 다시 마운트될 때 새 실패 없이 스크롤이 튀지 않게.
+  // 다른 모드에서 실패해 막 마운트된 목록은 스크롤 0이라 누락 행(제목 · 개봉일, 목록 위쪽)이 이미 보인다.
+  const seenReveal = useRef(revealMissing);
+  useEffect(() => {
+    if (revealMissing === seenReveal.current) return;
+    seenReveal.current = revealMissing;
+    listRef.current?.querySelector('[data-missing="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [revealMissing]);
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <button
         type="button"
         onClick={onOcrOpen}
