@@ -19,7 +19,7 @@
 import { describe, expect, test, afterEach, beforeEach, jest, setSystemTime } from 'bun:test';
 import { render, renderHook, screen, cleanup, fireEvent, within, act, waitFor } from '@testing-library/react';
 import { UNOFFICIAL_TICKET_NOTICE } from '@/utils/ticketCleanup';
-import { GALLERY_LAYOUTS, formatSavedDate } from '@/components/v2/Landing';
+import { GALLERY_LAYOUTS, Landing, formatSavedDate } from '@/components/v2/Landing';
 import { LayoutStrip } from '@/components/LayoutPicker';
 import { LAYOUTS } from '@/utils/layouts';
 import { mobileShellProps } from './shellHarness';
@@ -303,19 +303,63 @@ describe('오버레이 걷힘 전환 (#826 S5 constraint-7)', () => {
     expect(landing().style.opacity).toBe('0');
   });
 
-  test('사라지는 동안 마케팅 층은 탭을 받지 않고, 240ms 뒤 언마운트된다', () => {
+  test('사라지는 240ms 동안 탭은 랜딩이 삼키고(#826) 안쪽 층은 inert, 다 걷히면 탭을 통과시키고 언마운트된다', () => {
     jest.useFakeTimers();
     try {
       render(<Harness />);
       fireEvent.click(screen.getByTestId('landing-skip-poster'));
       expect(!!screen.getByTestId('mood-gallery')).toBe(true);
-      expect(landing().style.pointerEvents).toBe('none');
-      // 카드 슬롯만은 되살린다 — 숨은 OCR 파일 input은 편집 화면의 버튼이 여는 한 벌이다.
+      // 루트가 탭을 받는다 — 진입 99ms 뒤 탭이 아래 편집 화면(디자인 탭)으로 새던 자리(#826).
+      expect(landing().style.pointerEvents).toBe('auto');
+      // 안쪽 층은 inert — 같은 탭이 '직접 입력' · 주 버튼을 한 번 더 누르지 않는다.
+      expect(screen.getByTestId('landing-bottom').inert).toBe(true);
+      expect(screen.getByTestId('mood-gallery').closest('[inert]') !== null).toBe(true);
+      // 카드 슬롯은 inert가 아니고 되살린다 — 숨은 OCR 파일 input은 편집 화면의 버튼이 여는 한 벌이다.
       const slot = screen.getByTestId('landing-card-slot');
       expect(slot.style.pointerEvents).toBe('auto');
+      expect(slot.closest('[inert]') === null).toBe(true);
       expect(slot.contains(document.querySelector('input[type="file"][accept="image/*"]'))).toBe(true);
-      act(() => jest.advanceTimersByTime(240));
+      act(() => jest.advanceTimersByTime(239));
+      expect(landing().style.pointerEvents).toBe('auto');
+      act(() => jest.advanceTimersByTime(1));
+      expect(landing().style.pointerEvents).toBe('none');
       expect(screen.queryByTestId('mood-gallery') === null).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('걷히는 도중 랜딩으로 돌아오면 탭 차단 · inert가 풀리고, 옛 타이머가 다시 걷지 않는다', () => {
+    jest.useFakeTimers();
+    try {
+      // 모드 prop만 오가면 되니 셸 없이 Landing을 직접 그린다.
+      const props = {
+        onRestore: () => {},
+        restoreTitle: '',
+        onDirect: () => {},
+        onOpenSheet: () => {},
+        sheet: null,
+        onPickScreenshot: () => {},
+        onPickPoster: () => {},
+        onMake: () => {},
+        onCloseSheet: () => {},
+        livePreview: null,
+        children: null,
+      };
+      const r = render(<Landing mode="overlay" {...props} />);
+      r.rerender(<Landing mode="hidden" {...props} />);
+      act(() => jest.advanceTimersByTime(100));
+      r.rerender(<Landing mode="overlay" {...props} />);
+      expect(landing().style.pointerEvents).toBe('');
+      expect(screen.getByTestId('landing-bottom').inert).toBe(false);
+      act(() => jest.advanceTimersByTime(240));
+      // 옛 걷힘 타이머가 돌아온 오버레이를 건드리지 않는다.
+      expect(landing().classList.contains('fixed')).toBe(true);
+      expect(!!screen.getByTestId('mood-gallery')).toBe(true);
+      expect(screen.getByTestId('landing-bottom').inert).toBe(false);
+      // 다시 떠나면 탭 차단이 다시 선다.
+      r.rerender(<Landing mode="hidden" {...props} />);
+      expect(landing().style.pointerEvents).toBe('auto');
     } finally {
       jest.useRealTimers();
     }

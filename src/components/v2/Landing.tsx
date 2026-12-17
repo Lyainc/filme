@@ -1,5 +1,5 @@
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode, RefObject } from 'react';
-import { createContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LayoutId } from '@/types';
 import { useMatchMedia } from '@/hooks/useMatchMedia';
 import { readDraftSavedAt } from '@/hooks/usePhototicket';
@@ -399,7 +399,7 @@ function useReturnFocus(open: boolean, ref: RefObject<HTMLElement | null>, overl
  *
  *  - `overlay`: 편집 셸 위를 덮는 `fixed` 레이어. **draft 유무와 무관하게 뜬다**(#727 c1).
  *  - `hidden`:  사용자가 랜딩을 떠났거나 max(#328). display:none이지 unmount가 아니다 — children(OcrUploadCard)
- *               단일 인스턴스 계약(#614/#624). 걷힐 때는 240ms 사라지고(동작 줄이기면 즉시), 그동안 탭을 받지 않는다.
+ *               단일 인스턴스 계약(#614/#624). 걷힐 때는 240ms 사라지고(동작 줄이기면 즉시), 그동안 탭은 랜딩이 삼킨다(아래로도, 랜딩 버튼으로도 안 간다).
  *
  * 배치(S9 constraint-3): 워드마크 줄(오른쪽 끝 '이용 고지') · 무드 전시(남은 세로) · 이어서 만들기 · 주 버튼 · '직접 입력'.
  * 아래는 판 없이 같은 --pr-stage 면이다. **고른 무드 상태를 랜딩이 쥐고**(기본 첫 카드) 두 버튼에 그 무드를 넘긴다 —
@@ -465,10 +465,11 @@ export function Landing({
   useEffect(() => {
     if (overlay) setSavedAt(readDraftSavedAt());
   }, [overlay]);
-  // 걷히는 240ms 동안만 머리 · 전시를 남긴다 — 바로 언마운트하면 사라지는 동안 아래만 위로 튀어 보인다.
+  // 걷히는 240ms 동안만 머리 · 전시를 남기고 탭을 삼킨다 — 바로 언마운트하면 사라지는 동안 아래만 위로 튀어 보인다.
+  // layout effect라 모드가 바뀐 커밋이 칠해지기 전에 판정이 선다 — 탭이 아래로 새는 프레임이 없다(#826).
   const [leaving, setLeaving] = useState(false);
   const wasOverlay = useRef(overlay);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const left = wasOverlay.current && !overlay;
     wasOverlay.current = overlay;
     if (!left || prefersReducedMotion) {
@@ -516,10 +517,11 @@ export function Landing({
       style={{
         paddingTop: overlay ? 'env(safe-area-inset-top, 0px)' : undefined,
         // 걷힐 때 전환(S5 constraint-7) — display를 allow-discrete로 같이 전환해 화면만 240ms 동안 사라진다. 그동안 탭은
-        // 루트에서 막고 카드 슬롯만 아래에서 되살린다.
+        // 루트가 받아 삼킨다(#826) — 아래 편집 화면으로 새지 않고, 안쪽 층은 inert라 랜딩 버튼도 다시 눌리지 않는다.
+        // 다 걷히면(동작 줄이기면 즉시) 루트는 탭을 받지 않고 카드 슬롯만 아래에서 되살린다.
         ...(overlay
           ? { opacity: 1 }
-          : { position: 'fixed', inset: 0, zIndex: 50, opacity: 0, pointerEvents: 'none' }),
+          : { position: 'fixed', inset: 0, zIndex: 50, opacity: 0, pointerEvents: leaving ? 'auto' : 'none' }),
         transition: prefersReducedMotion ? 'none' : `opacity ${OVERLAY_EXIT}, display ${OVERLAY_EXIT}`,
         transitionBehavior: prefersReducedMotion ? undefined : 'allow-discrete',
       }}
@@ -528,7 +530,7 @@ export function Landing({
         // 워드마크 줄 하나(S9 constraint-3) — 헤드라인 · 서브카피 없음. 셸 헤더가 오버레이에 가려지므로 브랜드를 여기서 세운다.
         // 시트(첨부 · 이용 고지)가 열린 동안 뒤 요소는 inert — aria-modal만으로는 화면 읽기 · Tab이 뒤로 새고, 격자에서 고른
         // 무드가 시트의 스냅샷 무드와 어긋날 수 있다(code-review PR #848).
-        <div inert={modalOpen} className="flex h-touch shrink-0 items-center justify-between px-4">
+        <div inert={modalOpen || leaving} className="flex h-touch shrink-0 items-center justify-between px-4">
           <Wordmark />
           <button
             ref={noticeBtnRef}
@@ -543,7 +545,7 @@ export function Landing({
       )}
 
       {showMarketing && (
-        <div inert={modalOpen} className="flex min-h-0 flex-1 flex-col">
+        <div inert={modalOpen || leaving} className="flex min-h-0 flex-1 flex-col">
           <MoodCarousel
             active={active}
             onSelect={setActive}
@@ -557,7 +559,7 @@ export function Landing({
       {/* 아래 버튼 묶음(S9 constraint-3) — 판 없이 같은 --pr-stage 면. 시트가 열린 동안은 숨고 시트가 그 자리에 선다. */}
       <div
         data-testid="landing-bottom"
-        inert={noticeOpen}
+        inert={noticeOpen || leaving}
         className={cn('relative z-[5] flex shrink-0 flex-col gap-2 px-4 pt-3', sheetOpen && 'hidden')}
         style={{ paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}
       >

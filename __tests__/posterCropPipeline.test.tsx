@@ -453,6 +453,9 @@ describe('키보드 전용 포스터 업로드 경로 (#608)', () => {
     const user = userEvent.setup();
     render(<MobileHarness />);
     await enterWithPosterViaSheet(user, 'p.png');
+    // 걷히는 240ms 동안 랜딩 안쪽은 inert다(#826). 브라우저 Tab은 inert를 건너뛰지만 user-event는 inert를 몰라 거기서
+    // 멈추므로, 다 걷힌 뒤(실사용에선 display:none)부터 Tab을 센다.
+    await waitFor(() => expect(screen.getByTestId('landing-bottom').inert).toBe(false));
 
     // 모드 바는 APG tabs라 탭 하나만 Tab 정지점이다 — 사진 모드는 클릭으로 열고 그 안 버튼을 키보드로 연다.
     await user.click(screen.getByRole('tab', { name: '사진' }));

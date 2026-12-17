@@ -102,6 +102,8 @@ describe('랜딩 무드 전시 동작 줄이기 (#615 → #826 S5 → S9)', () =
       fireEvent.click(screen.getByTestId('landing-skip-poster'));
       expect(landing().style.transition).toBe('none');
       expect(landing().classList.contains('hidden')).toBe(true);
+      // 즉시 걷히니 탭을 삼키는 구간도 없다(#826).
+      expect(landing().style.pointerEvents).toBe('none');
     } finally {
       restore();
     }
