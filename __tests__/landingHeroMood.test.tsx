@@ -388,12 +388,7 @@ describe('무드 전시 구조 (#826 S9 L-01)', () => {
   });
 });
 
-/**
- * 자동 전시와 정지(#826 S5 constraint-4, 바뀐 요구 1 — 소유자 결정 2026-11-17). 정지 · 재개 버튼은 없다(S9: 첨부 · 이용 고지 시트가 열린 동안 정지는 landingS9Presentational). 4초마다
- * 한 칸 넘기고, 누르고 있는 동안 · 키보드 포커스가 전시 안에 있는 동안 멈춘다. 마우스를 올리는 것만으로는 안
- * 멈춘다(D18-2).
- */
-describe('자동 전시 — 버튼 없이 누름 · 포커스 동안 정지 (#826 S5)', () => {
+describe('자동 전시 — 선택 유지와 명시적 재생 (#826)', () => {
   const gallery = () => within(landing()).getByTestId('mood-gallery');
   const centered = () => centeredIn(gallery());
   const card = (name: string) => within(gallery()).getByRole('button', { name });
@@ -402,9 +397,9 @@ describe('자동 전시 — 버튼 없이 누름 · 포커스 동안 정지 (#82
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  test('3999ms엔 그대로, 4000ms에 한 칸 넘어가고 정지 · 재개 버튼이 없다', () => {
+  test('3999ms엔 그대로, 4000ms에 한 칸 넘어가고 정지 버튼이 첫 순서다', () => {
     render(<Harness />);
-    expect(screen.queryByRole('button', { name: '자동 전시 정지' }) === null).toBe(true);
+    expect(within(gallery()).getAllByRole('button')[0] === card('자동 전시 정지')).toBe(true);
     expect(screen.queryByRole('button', { name: '자동 전시 재개' }) === null).toBe(true);
     advance(3999);
     expect(centered()).toBe('미니멀');
@@ -433,7 +428,7 @@ describe('자동 전시 — 버튼 없이 누름 · 포커스 동안 정지 (#82
     expect(centered()).toBe('크라이테리언');
   });
 
-  test('키보드로 들어온 포커스가 전시 안에 있는 동안 8000ms 멈추고, 밖으로 나가면 4000ms 뒤 넘어간다', () => {
+  test('키보드로 들어온 포커스가 전시 안에 있는 동안 8000ms 멈추고, 밖으로 나가도 직접 재개하기 전에는 멈춘다', () => {
     render(<Harness />);
     fireEvent.keyDown(document.body, { key: 'Tab' });
     act(() => card('미니멀').focus());
@@ -441,6 +436,9 @@ describe('자동 전시 — 버튼 없이 누름 · 포커스 동안 정지 (#82
     expect(centered()).toBe('미니멀');
     fireEvent.keyDown(document.body, { key: 'Tab' });
     act(() => screen.getByTestId('landing-skip-poster').focus());
+    advance(8000);
+    expect(centered()).toBe('미니멀');
+    fireEvent.click(card('자동 전시 재개'));
     advance(3999);
     expect(centered()).toBe('미니멀');
     advance(1);
@@ -482,6 +480,8 @@ describe('자동 전시 — 버튼 없이 누름 · 포커스 동안 정지 (#82
     fireEvent.pointerMove(gallery(), { clientX: 144, pointerId: 2 }); // 다시 28px
     expect(centered()).toBe('35mm');
     fireEvent.pointerUp(gallery(), { clientX: 144, pointerId: 2 });
+    advance(8000);
+    expect(centered()).toBe('35mm');
   });
 });
 
@@ -492,7 +492,7 @@ describe('키보드 도달 (#826 S5)', () => {
 
   test('카드 버튼 5개가 접근성 트리에 있고 tabIndex가 음수가 아니다', () => {
     render(<Harness />);
-    const buttons = within(gallery()).getAllByRole('button');
+    const buttons = within(gallery()).getAllByRole('button').filter((b) => b.hasAttribute('data-index'));
     expect(buttons).toHaveLength(5);
     for (const b of buttons) expect(b.tabIndex >= 0).toBe(true);
   });

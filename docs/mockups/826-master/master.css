@@ -323,13 +323,15 @@ button { cursor: pointer; }
 /* 랜딩 S9(D25-12): 워드마크 줄 + 큰 가운데 카드 + 재단 표시 + 진행 막대 + 버튼 둘. 위 .beam · .peek · .c-lp 규칙은 C-CAR · C-LNK 시연이 아직 써요 */
 .c-head.k { display: flex; align-items: center; justify-content: space-between; flex: none; }
 .c-ntc { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--pr-ink-3); font-size: 12px; line-height: 16px; }
-.c-gal.k { --ch: min(calc(100cqh - 44px), calc((100cqw - 112px) * 1534 / 960)); container-type: size; }
+.c-gal.k { --ch: min(calc(100cqh - 56px), calc((100cqw - 112px) * 1534 / 960)); container-type: size; }
 .c-gal.k .cd { position: absolute; left: 50%; top: 12px; height: var(--ch); aspect-ratio: 960/1534; transform: translateX(-50%); border: 0; padding: 0; background: transparent; z-index: 3; }
 .c-gal.k .cd.s { opacity: .5; z-index: 1; }
 .c-gal.k .cd.s .tk { box-shadow: none; }
 .c-gal.k .cd.s.l { transform: translateX(calc(-50% - 91% - 18px)) scale(.82); }
 .c-gal.k .cd.s.r { transform: translateX(calc(-50% + 91% + 18px)) scale(.82); }
-.c-gal.k .prog { position: absolute; left: 0; right: 0; top: calc(12px + var(--ch) + 14px); z-index: 10; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.c-gal.k .prog { position: absolute; left: 0; right: 0; top: calc(12px + var(--ch) + 22px); transform: translateY(-50%); pointer-events: none; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.c-gal.k .playback { position: absolute; left: calc(50% + 16px); top: calc(12px + var(--ch)); width: 44px; height: 44px; border: 0; background: transparent; color: var(--pr-ink-2); }
+.c-gal.k .playback ~ .prog { right: 32px; }
 .c-gal.k .prog span { height: 3px; width: 6px; background: var(--pr-hair-strong); }
 .c-gal.k .prog span.on { width: 18px; background: var(--pr-ink); }
 .cm { position: absolute; inset: 0; pointer-events: none; }

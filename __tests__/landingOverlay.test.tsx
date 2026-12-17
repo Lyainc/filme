@@ -64,7 +64,7 @@ describe('랜딩 오버레이(#614)', () => {
     expect(screen.queryByText('포스터 없이 직접 입력') === null).toBe(true);
     // 고지는 워드마크 줄의 '이용 고지' 버튼 뒤 시트에 있다(landingS9Presentational · appFooterNotice가 열림을 잰다).
     expect(!!within(landing()).getByRole('button', { name: '이용 고지' })).toBe(true);
-    expect(ocrButton().textContent).toContain('티켓 스크린샷으로 자동입력');
+    expect(ocrButton().textContent).toContain('티켓 또는 포스터로 시작');
     expect(screen.getByTestId('landing-skip-poster').textContent).toBe('직접 입력');
     // 무드 전시 — 목록은 LAYOUTS 전체가 아니라 GALLERY_LAYOUTS다(35mm Wide 제외, 2026-08-08 사용자 피드백).
     // 카드는 진입이 아니라 고르기 버튼이라 접근명이 정확히 '{label}'이고 aria-pressed를 든다(S9 constraint-5).
