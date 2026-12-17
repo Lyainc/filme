@@ -1,19 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import TicketRenderer, { PREVIEW_MAX_HEIGHT } from '@/components/TicketRenderer';
+import { PREVIEW_MAX_HEIGHT } from '@/components/TicketRenderer';
 import { getLayout } from '@/utils/layouts';
 import { cn } from '@/utils/cn';
 import { pressableVariants } from '@/components/ui/variants';
 import { PreviewFilmCell } from './PreviewFilmCell';
-import { RESULT_NOTICE_BLOCK_PX, ResultPanel } from './ResultPanel';
-import type { MovieInfo, TicketComponents, TicketField } from '@/types';
+import { RESULT_NOTICE_BLOCK_PX, ResultPanel, ResultTicket, type ResultTicketInput } from './ResultPanel';
 
-interface ResultStageProps {
+interface ResultStageProps extends ResultTicketInput {
   theme: 'light' | 'dark';
   onBack: () => void;
-  croppedImageUrl: string | null;
-  movieInfo: MovieInfo;
-  components: TicketComponents;
-  fieldVisibility: Record<TicketField, boolean>;
 }
 
 /** 통보 글자가 머무는 시간(#826 S7 constraint-7, 약 2초). 통보 영역 자체는 남는다(constraint-17). */
@@ -116,13 +111,12 @@ export function ResultStage({
           {/* 포스터가 없어도(#631 D3) hero는 그대로 선다. 바닥 그림자는 없다 — 이 상자가 곧 티켓 상자다. */}
           <div className="result-hero relative" style={{ width: heroWidth }}>
             <PreviewFilmCell promoted>
-              <TicketRenderer
+              {/* 저장 대상(ResultPanel)과 같은 ResultTicket이어야 hero가 저장본을 그대로 보여준다(#768). */}
+              <ResultTicket
                 croppedImageUrl={croppedImageUrl}
                 movieInfo={movieInfo}
                 components={components}
                 fieldVisibility={fieldVisibility}
-                // 저장 대상(ResultPanel)과 같은 렌더여야 hero가 저장본을 그대로 보여준다(#768).
-                ghost={false}
               />
             </PreviewFilmCell>
           </div>

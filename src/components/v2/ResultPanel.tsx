@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
 import TicketRenderer from '@/components/TicketRenderer';
 import { getLayout } from '@/utils/layouts';
 import {
@@ -37,11 +37,20 @@ const SECONDARY_BUTTON = 'flex min-h-touch items-center justify-center gap-1.5 r
 const RESULT_NOTICE_SAVED = '저장했어요';
 const RESULT_NOTICE_COPIED = '링크를 복사했어요';
 
-interface ResultPanelProps {
+/** 결과 화면 티켓의 입력 — 보이는 hero(ResultStage)와 캡처 원본(ResultPanel)이 같은 값을 받는다(#768, #826 리뷰 C2). */
+export interface ResultTicketInput {
   croppedImageUrl: string | null;
   movieInfo: MovieInfo;
   components: TicketComponents;
   fieldVisibility: Record<TicketField, boolean>;
+}
+
+/** 결과 화면 티켓 — 빈 항목 표시(ghost)는 늘 꺼진다. hero와 저장본이 이 한 곳에서 나와야 저장물 = 보이는 티켓이다(#768). */
+export const ResultTicket = forwardRef<HTMLDivElement, ResultTicketInput>(function ResultTicket(props, ref) {
+  return <TicketRenderer ref={ref} {...props} ghost={false} />;
+});
+
+interface ResultPanelProps extends ResultTicketInput {
   /**
    * 성공 통보('저장했어요' · '링크를 복사했어요')를 결과 화면 위쪽 통보 영역으로 올린다(#826 S7
    * constraint-17). 통보 영역은 ResultStage가 쥔다 — 결과 화면에선 편집 셸이 hidden이라 셸의 토스트 ·
@@ -328,13 +337,12 @@ export function ResultPanel({
           보이는 hero(ResultStage)와 같은 props · ghost={false}여야 저장물 = 보이는 티켓이다(#768, 요구 6). */}
       <div style={{ position: 'fixed', left: -99999, top: 0, width: layout.width }} aria-hidden>
         <PreviewFilmCell saving={saveState === 'loading'} promoted>
-          <TicketRenderer
+          <ResultTicket
             ref={ticketRef}
             croppedImageUrl={croppedImageUrl}
             movieInfo={movieInfo}
             components={components}
             fieldVisibility={fieldVisibility}
-            ghost={false}
           />
         </PreviewFilmCell>
       </div>
