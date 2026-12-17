@@ -14,7 +14,7 @@
  * mock 방식은 resultPanelShareGating과 같다(스프레드 스냅샷 복원, #611).
  */
 import { describe, expect, test, afterEach, afterAll, beforeAll, beforeEach, mock, jest } from 'bun:test';
-import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react';
 import type { MovieInfo, TicketComponents, TicketField } from '@/types';
 import { FULL_MOVIE, makeMoodBase } from './fixtures';
 
@@ -250,8 +250,7 @@ describe('#858 저장본 미리 캡처', () => {
     await act(async () => {
       document.querySelectorAll('[data-testid="ticket"]').forEach((el) => el.appendChild(document.createElement('i')));
     });
-    await flush();
-    expect(captureCalls).toBe(1);
+    await waitFor(() => expect(captureCalls).toBe(1));
   });
 
   test('결과 화면을 떠나면 줄에 남은 미리 캡처는 돌지 않는다', async () => {
@@ -449,7 +448,7 @@ describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () 
     expect(captureCalls).toBe(0);
     expect(downloadCalls).toBe(0);
     await attachMood();
-    expect(captureCalls).toBe(1);
+    await waitFor(() => expect(captureCalls).toBe(1));
     await settle(0);
     expect(downloadCalls).toBe(1);
     expect(screen.getByTestId('result-toast').textContent).toBe('저장했어요');
@@ -464,7 +463,7 @@ describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () 
     expect(captureCalls).toBe(0);
     expect(fetchCalls).toBe(0);
     await attachMood();
-    expect(captureCalls).toBe(1);
+    await waitFor(() => expect(captureCalls).toBe(1));
     expect(pending[0].opts.pixelRatio).toBe(1);
     await settle(0);
     expect(fetchCalls).toBe(1);
@@ -477,7 +476,7 @@ describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () 
     await clickLink();
     expect(captureCalls).toBe(0);
     await attachMood();
-    expect(captureCalls).toBe(1);
+    await waitFor(() => expect(captureCalls).toBe(1));
     expect(pending[0].opts.pixelRatio).toBe(undefined);
     await settle(0);
     expect(captureCalls).toBe(2);
