@@ -216,14 +216,53 @@ button { cursor: pointer; }
 /* 문맥 패널(시트) */
 .c-panel { position: relative; z-index: 5; flex: none; background: var(--pr-s1); border-top: 1px solid var(--pr-hair-strong); border-radius: var(--pr-r-sheet) var(--pr-r-sheet) 0 0; padding: var(--pr-s-3) var(--pr-s-4) 0; display: flex; flex-direction: column; min-width: 0; }
 .c-panel.x { height: 500px; }
-.c-panel.inp { padding-bottom: var(--pr-s-3); }
+/* 입력 패널(D12): 키보드에 붙는 한 면 + 윗선 한 줄, 둥근 모서리 · 카드 · 그림자 없음. 줄 44, 보이는 상자 36. 앱: InPlaceFieldEditor.tsx · KeyboardPanel.tsx */
+.c-panel.inp { border-radius: 0; padding: var(--pr-s-2) var(--pr-s-3); }
+.c-krow { display: flex; align-items: center; gap: var(--pr-s-2); min-height: 44px; min-width: 0; }
+.c-krow > .c-ib:first-child { margin-left: -4px; }
+.c-krow .c-field { flex: 1; }
+.c-krow .c-field input { height: 36px; }
+/* 닫기: 누르는 높이 44 안에 보이는 상자 36(테두리 버튼) */
+.c-close { flex: none; min-height: 44px; padding: 0; border: 0; background: transparent; display: inline-flex; align-items: center; }
+.c-close > span { height: 36px; display: inline-flex; align-items: center; padding: 0 var(--pr-s-3); border: 1px solid var(--pr-hair-strong); border-radius: var(--pr-r-ctl); font-size: 15px; font-weight: 500; color: var(--pr-ink); }
+.c-krow .lb { flex: none; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--pr-ink-2); }
+.c-orow { display: flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.c-orow::-webkit-scrollbar { display: none; }
+.c-orow .push { margin-left: auto; }
+.c-fprev { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; padding: 0 4px; color: var(--pr-ink); font-size: 16px; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-segbox { display: inline-flex; flex: none; margin: 4px 0; border: 1px solid var(--pr-hair-strong); border-radius: var(--pr-r-ctl); overflow: hidden; }
+.c-segbox button { height: 34px; padding: 0 10px; border: 0; background: transparent; color: var(--pr-ink-2); font-size: 15px; white-space: nowrap; }
+.c-segbox button + button { border-left: 1px solid var(--pr-hair-strong); }
+.c-segbox button[aria-checked="true"] { background: var(--pr-s2); color: var(--pr-ink); font-weight: 600; }
+.c-pick { flex: 0 1 auto; min-width: 0; min-height: 44px; padding: 0; border: 0; background: transparent; display: inline-flex; align-items: center; }
+.c-pick .bx { height: 36px; min-width: 0; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--pr-hair-strong); border-radius: var(--pr-r-ctl); background: var(--pr-s2); color: var(--pr-ink); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c-pick .i { width: 12px; height: 12px; color: var(--pr-ink-3); flex: none; }
+.c-krow + .c-krow { margin-top: 4px; }
+.c-krow .t-meta { flex: none; }
+/* KOBIS 결과(KobisResultList): 제목 + 메타 두 줄, 썸네일 없음, 3행까지 */
+.c-klist { list-style: none; margin: 4px 0 0; padding: 0; border-top: 1px solid var(--pr-hair); max-height: 248px; overflow-y: auto; }
+.c-klist .kr { display: block; width: 100%; text-align: left; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--pr-hair); background: transparent; color: var(--pr-ink); }
+.c-klist li:last-child .kr { border-bottom: 0; }
+.c-klist .kr b { display: block; font-size: 15px; line-height: 22px; font-weight: 500; }
+.c-klist .kr small { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--pr-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-plist { list-style: none; margin: var(--pr-s-2) 0 0; padding: 0; border-top: 1px solid var(--pr-hair); max-height: 264px; overflow-y: auto; }
+.c-plist li { display: flex; align-items: center; gap: var(--pr-s-2); min-height: 44px; padding: 0 4px; border-bottom: 1px solid var(--pr-hair); color: var(--pr-ink); min-width: 0; }
+.c-plist .pv { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.c-plist small { flex: none; font-size: 12px; line-height: 16px; color: var(--pr-ink-3); }
+.c-plist .ck { width: 20px; flex: none; display: inline-grid; place-items: center; }
+.c-plist .ck .i { width: 18px; height: 18px; }
+.c-step { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; }
+.c-step .bx { box-sizing: border-box; width: 44px; height: 36px; display: grid; place-items: center; border: 1px solid var(--pr-hair-strong); border-radius: var(--pr-r-ctl); font-size: 16px; color: var(--pr-ink); }
+.c-step .nv { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: var(--pr-ink); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.c-stars { display: flex; margin-top: 4px; }
+.c-stars button { flex: 1; min-height: 44px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; }
+.c-stars .i { width: 32px; height: 32px; }
+.c-imgslot { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; }
+.c-imgslot .th { width: 56px; height: 32px; background: var(--pr-s2); border: 1px solid var(--pr-hair-strong); flex: none; }
+.c-imgslot .gap { flex: 1; }
+.c-imgslot .c-opt.bd { border-color: var(--pr-hair-strong); color: var(--pr-ink); }
 .c-path { font-size: 12px; line-height: 16px; color: var(--pr-ink-3); }
 .c-opts::-webkit-scrollbar, .c-thumbs::-webkit-scrollbar { display: none; }
-/* 입력 패널 머리(ihead): 라벨 · 이전/다음 · 닫기 */
-.c-ph { flex: none; min-height: 44px; margin-top: var(--pr-s-2); display: flex; align-items: center; gap: var(--pr-s-2); min-width: 0; }
-.c-ph .t { font-size: 17px; line-height: 24px; letter-spacing: -.01em; font-weight: 600; white-space: nowrap; }
-.c-ph .gap { flex: 1; min-width: 0; }
-.c-ph > :last-child.c-ib, .c-ph > :last-child.c-btn { margin-right: calc(var(--pr-s-2) * -1); }
 .c-thumbs { flex: none; display: flex; gap: var(--pr-s-1); overflow-x: auto; margin: 0 calc(var(--pr-s-4) * -1); padding: var(--pr-s-3) var(--pr-s-3) var(--pr-s-2); scrollbar-width: none; }
 .c-thumb { flex: none; width: 72px; min-height: 108px; border: 0; background: transparent; padding: 8px 0 0; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--pr-ink-2); }
 .c-thumb .tb { position: relative; height: 68px; aspect-ratio: 960/1534; }
@@ -376,15 +415,26 @@ button { cursor: pointer; }
 .c-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--pr-s1); border-top: 1px solid var(--pr-hair-strong); border-radius: var(--pr-r-sheet) var(--pr-r-sheet) 0 0; padding: 8px 16px 34px; display: flex; flex-direction: column; }
 .c-sheet .hd { display: flex; align-items: center; min-height: 52px; }
 .c-sheet .hd .t { font-size: 17px; line-height: 24px; font-weight: 600; flex: 1; }
+/* 편집 메뉴(D09): 카드 두 장, 행 44, 머리줄 없음. 스크림은 상단 줄 아래부터. 앱: EditorMenu.tsx */
+.c-scrim.below-tb { top: calc(var(--sb) + var(--pr-topbar)); }
+.c-sheet.m { gap: var(--pr-s-2); border-radius: 12px 12px 0 0; padding-bottom: 50px; }
+.c-mcard { border: 1px solid var(--pr-hair-strong); border-radius: 6px; background: var(--pr-s2); overflow: hidden; }
+.c-mcard .c-mi { min-height: 44px; padding: 0 var(--pr-s-3); }
+.c-mcard .c-mi .lb.row { flex-direction: row; align-items: baseline; gap: 6px; }
+.c-mcard .c-mi .lb.row small { color: var(--pr-ink-3); }
+.c-mcard .c-mi:first-child { border-top: 0; }
+.c-mcard .c-mi .seg { margin-right: calc(var(--pr-s-3) * -1); border: 0; border-radius: 0; }
+.c-mcard .c-mi .seg > * { border-left: 1px solid var(--pr-hair); }
+.c-mcard .c-mi .seg > .on { background: var(--pr-s1); }
 .c-mi { display: flex; align-items: center; gap: var(--pr-s-3); min-height: 52px; border-top: 1px solid var(--pr-hair); font-size: 15px; line-height: 22px; color: var(--pr-ink); background: transparent; border-left: 0; border-right: 0; border-bottom: 0; padding: 0; text-align: left; width: 100%; }
 .c-mi .lb { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .c-mi .lb small { font-size: 12px; line-height: 16px; color: var(--pr-ink-2); }
 .c-mi.armed { color: var(--pr-warn); font-weight: 600; }
 .c-mi:disabled { color: var(--pr-ink-3); }
 .c-mi .seg { display: inline-flex; border: 1px solid var(--pr-hair-strong); border-radius: var(--pr-r-ctl); overflow: hidden; flex: none; }
-.c-mi .seg span { min-height: 44px; min-width: 52px; display: grid; place-items: center; padding: 0 8px; font-size: 14px; color: var(--pr-ink-2); }
-.c-mi .seg span + span { border-left: 1px solid var(--pr-hair-strong); }
-.c-mi .seg span.on { background: var(--pr-s2); color: var(--pr-ink); font-weight: 600; }
+.c-mi .seg > * { border: 0; background: transparent; font: inherit; min-height: 44px; min-width: 52px; display: grid; place-items: center; padding: 0 8px; font-size: 14px; color: var(--pr-ink-2); }
+.c-mi .seg > * + * { border-left: 1px solid var(--pr-hair-strong); }
+.c-mi .seg > .on { background: var(--pr-s2); color: var(--pr-ink); font-weight: 600; }
 .c-sw { width: 44px; height: 26px; border-radius: 13px; background: var(--pr-hair-strong); position: relative; flex: none; }
 .c-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--pr-s2); box-shadow: 0 0 0 1px var(--pr-hair-strong); }
 .c-sw.on { background: var(--pr-ink); }
@@ -534,10 +584,6 @@ button { cursor: pointer; }
 .c-arow .tx b { font-size: 15px; line-height: 22px; font-weight: 500; }
 .c-arow .tx small { font-size: 12px; line-height: 16px; color: var(--pr-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-arow .c-btn { padding: 0 10px; }
-.c-acc { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 8px -16px 0; padding: 0 16px; }
-.c-acc::-webkit-scrollbar { display: none; }
-.c-acc { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); } /* 넘침 단서(uxpatterns tabs) */
-.c-acc .c-opt.act { color: var(--pr-ink); text-decoration: underline; text-underline-offset: 4px; }
 .c-sel.nolab .lab { display: none; }
 /* 크롭은 테마와 무관하게 어두운 토큰으로 */
 .c-dlg { --pr-ink: var(--pr-d-ink); --pr-ink-2: var(--pr-d-ink2); --pr-ink-3: #8E9196; --pr-s1: var(--pr-d-s1); --pr-s2: var(--pr-d-s2); --pr-hair: rgba(255,255,255,.08); --pr-hair-strong: var(--pr-d-hair-strong); --pr-accent: var(--pr-d-accent); --pr-warn: var(--pr-d-warn); }

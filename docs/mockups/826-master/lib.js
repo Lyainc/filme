@@ -10,6 +10,7 @@
     eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     eyeoff: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 3.9M6.6 6.6C3.8 8.3 2 12 2 12s4 7 10 7a9.6 9.6 0 004.4-1.1"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    chev: '<path d="M6 9l6 6 6-6"/>',
     expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
@@ -113,7 +114,7 @@
     o = o || {};
     return '<div class="c-row"><span class="lb">' + lb + '</span><div class="c-opts" role="radiogroup" aria-label="' + lb + '">' + items.map(function (x) { return '<button class="c-opt" role="radio" aria-checked="' + (x === sel) + '"' + (o.dis ? ' disabled' : '') + '>' + x + '</button>'; }).join('') + '</div></div>';
   };
-  P.panel = function (cls, inner, o) { return '<div class="c-panel ' + (cls || '') + '" role="region" aria-label="' + ((o && o.aria) || '문맥 패널') + '"' + ((o && o.rl) ? P.rl('h') : '') + '>' + inner + '</div>'; };
+  P.panel = function (cls, inner, o) { return '<div class="c-panel ' + (cls || '') + '" role="' + ((o && o.role) || 'region') + '" aria-label="' + ((o && o.aria) || '문맥 패널') + '"' + ((o && o.rl) ? P.rl('h') : '') + '>' + inner + '</div>'; };
   P.kbd = function (kind) {
     var r = function (n, cls) { var s = ''; for (var i = 0; i < n; i++) s += '<span' + (cls && cls[i] ? ' class="' + cls[i] + '"' : '') + '></span>'; return '<div class="row">' + s + '</div>'; };
     var body = kind === 'num' ? r(3) + r(3) + r(3) + r(3) : r(10) + r(9) + r(9, { 0: 'm', 8: 'm' }) + r(4, { 0: 'm', 1: 'm', 2: 'w', 3: 'm' });
