@@ -10,7 +10,7 @@ const W = global.window;
 /* ---------- tokens.json ---------- */
 const C = (name, light, dark, usage) => ({ name, value: { light, dark }, usage });
 const tokens = {
-  name: 'FILME 영사실', version: 1, meta: { source: 'docs/mockups/826-master/master.css (branch docs/826-page-master)' },
+  name: 'FILME 영사실', version: 1, meta: { source: 'docs/mockups/826-master/master.css (main)' },
   color: {
     themes: [{ id: 'light', name: '라이트 · 종이와 잉크' }, { id: 'dark', name: '다크 · 무대' }],
     tokens: [
@@ -81,13 +81,14 @@ fs.mkdirSync(OUT + 'components', { recursive: true });
 fs.writeFileSync(OUT + 'components/bundle.css', head + body);
 
 /* ---------- 컴포넌트 ---------- */
-const NAME = { 'C-TB': 'TopBar', 'C-BTN': 'Button', 'C-LNK': 'LinkPair', 'C-WM': 'Wordmark', 'C-CAR': 'MoodShowcase', 'C-RES': 'ResumeRow', 'C-STAGE': 'Stage', 'C-SEL': 'SelectionMark', 'C-DOCK': 'EditDock', 'C-TOOLS': 'DesignTools', 'C-IROW': 'InfoRow', 'C-AROW': 'AssetRow', 'C-INP': 'InputPanel', 'C-ACC': 'OptionChips', 'C-MOOD': 'MoodThumbs', 'C-OPT': 'OptionGroup', 'C-SL': 'Slider', 'C-FLD': 'TextField', 'C-LIST': 'ResultList', 'C-KBD': 'KeyboardArea', 'C-SWT': 'Switch', 'C-SEG': 'Segmented', 'C-MENU': 'MenuSheet', 'C-DLG': 'CropDialog', 'C-TST': 'Toast', 'C-ALR': 'InlineAlert', 'C-BNR': 'AutofillBanner', 'C-TAG': 'Tag', 'C-STAR': 'StarRating', 'C-SW': 'ColorSwatches' };
-const GROUP = { 'C-BTN': 'Actions', 'C-LNK': 'Actions', 'C-SWT': 'Actions', 'C-SEG': 'Actions', 'C-TB': 'Navigation', 'C-TOOLS': 'Navigation', 'C-DOCK': 'Surfaces', 'C-INP': 'Surfaces', 'C-IROW': 'Inputs', 'C-AROW': 'Inputs', 'C-ACC': 'Inputs', 'C-MENU': 'Surfaces', 'C-DLG': 'Surfaces', 'C-STAGE': 'Surfaces', 'C-SEL': 'Surfaces', 'C-FLD': 'Inputs', 'C-SL': 'Inputs', 'C-OPT': 'Inputs', 'C-SW': 'Inputs', 'C-STAR': 'Inputs', 'C-LIST': 'Inputs', 'C-KBD': 'Inputs', 'C-TST': 'Feedback', 'C-ALR': 'Feedback', 'C-BNR': 'Feedback', 'C-TAG': 'Feedback', 'C-WM': 'Brand', 'C-CAR': 'Brand', 'C-RES': 'Brand', 'C-MOOD': 'Brand' };
+const NAME = { 'C-TB': 'TopBar', 'C-BTN': 'Button', 'C-LNK': 'LinkPair', 'C-WM': 'Wordmark', 'C-CAR': 'MoodShowcase', 'C-RES': 'ResumeRow', 'C-STAGE': 'Stage', 'C-SEL': 'SelectionMark', 'C-CUE': 'EmptyCue', 'C-DOCK': 'EditDock', 'C-TOOLS': 'DesignTools', 'C-IROW': 'InfoRow', 'C-AROW': 'AssetRow', 'C-INP': 'InputPanel', 'C-ACC': 'OptionChips', 'C-MOOD': 'MoodThumbs', 'C-OPT': 'OptionGroup', 'C-SL': 'Slider', 'C-FLD': 'TextField', 'C-LIST': 'ResultList', 'C-KBD': 'KeyboardArea', 'C-SWT': 'Switch', 'C-SEG': 'Segmented', 'C-MENU': 'MenuSheet', 'C-DLG': 'CropDialog', 'C-TST': 'Toast', 'C-ALR': 'InlineAlert', 'C-BNR': 'AutofillBanner', 'C-TAG': 'Tag', 'C-STAR': 'StarRating', 'C-SW': 'ColorSwatches' };
+const GROUP = { 'C-BTN': 'Actions', 'C-LNK': 'Actions', 'C-SWT': 'Actions', 'C-SEG': 'Actions', 'C-TB': 'Navigation', 'C-TOOLS': 'Navigation', 'C-DOCK': 'Surfaces', 'C-INP': 'Surfaces', 'C-IROW': 'Inputs', 'C-AROW': 'Inputs', 'C-ACC': 'Inputs', 'C-MENU': 'Surfaces', 'C-DLG': 'Surfaces', 'C-STAGE': 'Surfaces', 'C-SEL': 'Surfaces', 'C-CUE': 'Surfaces', 'C-FLD': 'Inputs', 'C-SL': 'Inputs', 'C-OPT': 'Inputs', 'C-SW': 'Inputs', 'C-STAR': 'Inputs', 'C-LIST': 'Inputs', 'C-KBD': 'Inputs', 'C-TST': 'Feedback', 'C-ALR': 'Feedback', 'C-BNR': 'Feedback', 'C-TAG': 'Feedback', 'C-WM': 'Brand', 'C-CAR': 'Brand', 'C-RES': 'Brand', 'C-MOOD': 'Brand' };
 // 메뉴·크롭은 견본 대신 실제 프레임 한 장을 축소해 보여 줘요.
 const FRAME_DEMO = { 'C-MENU': ['M-01', 0], 'C-DLG': ['C-01', 0], 'C-KBD': ['K-01', 0] };
 const fr = id => W.FRAMES.find(f => f.id === id);
-const H = { 'C-CAR': 280, 'C-STAGE': 260, 'C-DOCK': 340, 'C-IROW': 180, 'C-TST': 160, 'C-FLD': 200, 'C-MENU': 620, 'C-DLG': 620, 'C-KBD': 620, 'C-SL': 140, 'C-MOOD': 140 };
+const H = { 'C-CAR': 280, 'C-CUE': 340, 'C-STAGE': 260, 'C-DOCK': 340, 'C-IROW': 180, 'C-TST': 160, 'C-FLD': 200, 'C-MENU': 620, 'C-DLG': 620, 'C-KBD': 620, 'C-SL': 140, 'C-MOOD': 140 };
 W.COMPONENTS.forEach(c => {
+  if (!NAME[c.id] || !GROUP[c.id]) throw new Error(c.id + ': NAME · GROUP에 이름과 묶음을 등록해요');
   const n = NAME[c.id], dir = OUT + 'components/' + n + '/';
   fs.mkdirSync(dir, { recursive: true });
   let demo = c.demo;
@@ -116,14 +117,14 @@ ${c.variants}
 ## 상태
 ${c.states}
 
-## 대응 구현(main 203ee7c)
+## 대응 구현
 ${c.files}
 
 ## 쓰이는 프레임
 ${c.frames} — 페이지 마스터(\`docs/mockups/826-master/\`)와 Design 캔버스 "FILME 리뉴얼"의 같은 ID 프레임.
 
 ## 소비자가 넣는 것
-마크업은 \`components/bundle.css\`의 \`c-\` 클래스를 써요. React 컴포넌트 번들은 아직 없어요(구현은 #826 4단계 Seed 이후, cva + cn으로 직접).
+마크업은 \`components/bundle.css\`의 \`c-\` 클래스를 써요. React 컴포넌트 번들은 없어요. 실제 구현은 위 '대응 구현' 파일이에요.
 `;
   fs.writeFileSync(dir + 'README.md', md);
 });
@@ -159,7 +160,7 @@ fs.writeFileSync(OUT + 'components/Cover/preview.html', `<!-- @dsCard height=300
 /* ---------- README ---------- */
 fs.writeFileSync(OUT + 'README.md', `# FILME 영사실
 
-FILME(CGV 포토플레이 스타일 포토티켓 편집기)의 앱 화면 디자인 시스템이에요. #826 리뉴얼 3단계에서 F′(영사실) 방향을 확정해 만들었고, 원본은 레포 브랜치 \`docs/826-page-master\`의 \`docs/mockups/826-master/\`(페이지 마스터)예요. 티켓 무드 렌더(6무드)는 이 시스템의 범위가 아니에요.
+FILME(CGV 포토플레이 스타일 포토티켓 편집기)의 앱 화면 디자인 시스템이에요. #826 리뉴얼 3단계에서 F′(영사실) 방향을 확정해 만들었고, 원본은 레포 main의 \`docs/mockups/826-master/\`(페이지 마스터)예요. 티켓 무드 렌더(6무드)는 이 시스템의 범위가 아니에요.
 
 ## 한 줄 원칙
 무대(stage)는 어둡거나 종이처럼 조용하고, 티켓 한 장만 빛나요. 깊이는 표면 세 단계(\`pr-stage\` → \`pr-s1\` → \`pr-s2\`)와 헤어라인으로 내고, 그림자는 티켓에만 써요(\`pr-ticket-shadow\`).
@@ -178,7 +179,7 @@ FILME(CGV 포토플레이 스타일 포토티켓 편집기)의 앱 화면 디자
 - 모달 뒤는 \`pr-scrim\`. 크롭 다이얼로그는 사진 판독용으로 테마와 무관하게 다크 고정(\`bundle.css\`의 \`--pr-d-*\` 상수).
 
 ## 글
-- 사용자 노출 문구는 레포 \`docs/COPY_TONE_GUIDE.md\`를 따라요: 라벨은 명사구(조건절·종결어미·마침표 없음), 실패는 [무슨 일] + [다음 행동] 두 문장, 한 문장 33자·전체 44자.
+- 사용자 노출 문구는 레포 \`docs/COPY_TONE_GUIDE.md\`를 따라요: 라벨은 명사구(조건절·종결어미·마침표 없음), 실패는 [무슨 일] 한 문장 + 그 자리 버튼(버튼을 둘 수 없는 토스트·툴팁만 [다음 행동]까지 두 문장), 한 문장 33자·전체 44자.
 - 완료 통보는 과거형("임시저장했어요"), 진행은 "…중…"(U+2026).
 - 예: 주 버튼 "티켓 또는 포스터로 시작", 보조 버튼 "직접 입력"(테스트가 잠근 문구).
 
@@ -196,7 +197,7 @@ FILME(CGV 포토플레이 스타일 포토티켓 편집기)의 앱 화면 디자
 \`assets/Logos/clapper-ticket-mark.svg\`는 \`src/components/v2/Wordmark.tsx\`의 클래퍼 티켓 마크를 그대로 옮긴 거예요(배지색은 라이트 강조 #A3182F, 앱에선 테마 accent). 로고타입 "fılme"는 글자(Nunito 900 19px, ı 위 브릭 점, me 브릭)라 파일이 없어요: \`t-logotype\` 스타일과 Wordmark.tsx를 쓰세요.
 
 ## 컴포넌트
-${W.COMPONENTS.length}개. 각 카드의 README에 구성·크기·토큰·변형·상태·대응 구현 파일(main 203ee7c)과 쓰이는 프레임 ID가 있어요. 스타일은 \`components/bundle.css\`의 \`c-\` 클래스이고, React 번들은 아직 없어요.
+${W.COMPONENTS.length}개. 각 카드의 README에 구성·크기·토큰·변형·상태·대응 구현 파일과 쓰이는 프레임 ID가 있어요. 스타일은 \`components/bundle.css\`의 \`c-\` 클래스이고, React 번들은 없어요(구현은 앱의 \`src/components/v2/\`).
 
 ## 화면
 화면 정의(프레임 ${W.FRAMES.length}개 · 상태 ${W.FRAMES.reduce((a, f) => a + f.variants.length, 0)}개)는 Design 캔버스 "FILME 리뉴얼"의 "페이지 마스터" 페이지와 레포 페이지 마스터에 있어요. 작업 중 비교판은 같은 캔버스의 "결정 · 비교판" 페이지에 쌓아요.
