@@ -280,9 +280,13 @@ export function usePhototicket() {
    * 이 훅(과 usePosterCrop)의 **유일한** blob 해제 경로(#849) — `URL.revokeObjectURL`은 여기서만 부른다. 첨부 시트 스냅샷이
    * 쥔 URL(protectedUrlsRef)은 풀지 않고 false를 준다. 스냅샷 URL의 실제 해제는 commit(새 문서가 안 쓰는 것) · cancel
    * (스냅샷 밖의 것) · 언마운트가 보호를 걷은 뒤 이 함수로 한다. 안정 콜백이라 usePosterCrop에 그대로 넘긴다.
+   * 이미 푼 URL은 다시 revoke하지 않는다(언마운트 정리가 앞서 푼 URL과 겹친다).
    */
+  const releasedUrlsRef = useRef<Set<string>>(new Set());
   const release = useCallback((url: string): boolean => {
     if (protectedUrlsRef.current.has(url)) return false;
+    if (releasedUrlsRef.current.has(url)) return true;
+    releasedUrlsRef.current.add(url);
     URL.revokeObjectURL(url);
     return true;
   }, []);
@@ -1132,10 +1136,14 @@ export function usePhototicket() {
 
   useEffect(() => {
     return () => {
-      // 시트가 열린 채 언마운트되면 스냅샷이 미뤄 둔 URL이 아무도 안 쥔 채 남는다(S9 constraint-9) — 보호를 걷고 같이 푼다.
+      // 문서와 함께 끝나는 쥔 곳을 전부 합쳐 푼다(#849) — 시트가 열린 채면 스냅샷이 미뤄 둔 URL(S9 constraint-9), 제거 때
+      // 히스토리 때문에 보류한 URL, 교체로 실행 취소 스택에만 남은 로고, 지금 문서의 최신 URL. 보호를 먼저 걷는다.
+      // 겹치는 URL은 release가 한 번만 푼다.
       const held = protectedUrlsRef.current;
       protectedUrlsRef.current = new Set();
       held.forEach((url) => release(url));
+      pendingRevokeUrlsRef.current.forEach((url) => release(url));
+      getReferencedBlobUrls(historySnapshotsRef.current).forEach((url) => release(url));
       for (const url of [
         latestUrlRef.current,
         latestChainUrlRef.current,

@@ -401,6 +401,35 @@ describe('S9 staging — 멱등 · 무영향', () => {
   });
 });
 
+describe('S9 staging — 언마운트 정리 (#849)', () => {
+  const countOf = (u: string) => revoked.filter((r) => r === u).length;
+
+  test('시트가 열린 채 언마운트되면 스냅샷과 현재 문서가 같이 쥔 URL을 한 번만 푼다', () => {
+    const h = setup();
+    mountSettle();
+    const { poster, original, chain } = seedDoc(h);
+    act(() => h.result.current.photo.beginStaging());
+    revoked = [];
+
+    h.unmount();
+    expect(countOf(poster)).toBe(1);
+    expect(countOf(original)).toBe(1);
+    expect(countOf(chain)).toBe(1);
+  });
+
+  test('이미 푼 URL은 히스토리가 아직 쥐고 있어도 언마운트에서 다시 풀지 않는다', () => {
+    const h = setup();
+    mountSettle();
+    const { chain } = seedDoc(h);
+    advance(360); // 로고가 실행 취소 스택에 실린다
+    act(() => h.result.current.photo.clearDraft()); // 스택은 다음 디바운스까지 옛 로고를 쥔다
+    expect(countOf(chain)).toBe(1);
+
+    h.unmount();
+    expect(countOf(chain)).toBe(1);
+  });
+});
+
 describe('S9 staging — 히스토리가 쥔 보류 blob', () => {
   test('히스토리 때문에 풀기를 미룬 URL은 staging 중 clear()로 스택이 바뀌어도, cancel+importStack 뒤에도 안 풀린다', () => {
     const h = setup();
