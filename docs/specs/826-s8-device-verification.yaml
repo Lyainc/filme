@@ -112,7 +112,7 @@ success_criteria:
   - id: acceptance-2
     description: "[T02] #768 대표 4칸(S01 · S04 · S13 · S16)을 실제 iPhone Safari에서 저장 · 출처 #826 본문 '실제 iPhone Safari에서 저장한 JPEG가 ghost를 끈 프리뷰와 같아야' · 배정 실기기 · 근거 본문이 실제 iPhone을 명시하고, 네 칸이 섹션 조합 양 끝(둘 다 on/off × 포스터 유무)을 덮는다."
     verifiable: true
-    measurable_via: "iPhone_BH에서 네 칸을 만들고 결과 화면 [저장] → 사진 앱에서 원본 JPEG를 꺼내 같은 상태의 편집 프리뷰 스크린샷과 나란히 비교, 누락 · 잘림 · 겹침 · 배치 불일치 0이면 PASS. JPEG와 스크린샷을 캠페인 디렉터리에 둔다."
+    measurable_via: "iPhone_BH에서 네 칸을 만들고 결과 화면 [이미지 저장] → 사진 앱에서 원본 JPEG를 꺼내 같은 상태의 편집 프리뷰 스크린샷과 나란히 비교, 누락 · 잘림 · 겹침 · 배치 불일치 0이면 PASS. JPEG와 스크린샷을 캠페인 디렉터리에 둔다."
   - id: acceptance-3
     description: "[T03] #777 작은 티켓 필드 직접 탭 · 인접 필드 오탭 방지 · 복구 경로 · 출처 #826 본문 '작은 티켓 필드의 직접 터치 조작성(#777)' · 배정 Simulator · 근거 hit area를 중심 · 안쪽 2px 탭으로 재는 run777 · run777rest가 있다(손가락 접촉 면적은 재현되지 않는 한계를 RUN.md에 적는다)."
     verifiable: true
@@ -158,19 +158,19 @@ success_criteria:
     verifiable: true
     measurable_via: "iPhone_BH에서 포스터 · 로고 · 서명 · 스탬프 크롭을 각각 열어 제목, 영역 이동 · 크기 조절, '다른 사진', 취소 시 원본 보존, 확정 뒤 프리뷰 반영을 확인하고 항목별 PASS/FAIL을 적는다."
   - id: acceptance-14
-    description: "[T14] 결과 화면 낮은 화면 배치 · 색감 눈 확인(위 줄 ‹ · 티켓 · [저장] [링크] [공유] · 고지, 라이트 · 다크) · 출처 issuecomment-7104967367 · 7105472815 '결과 화면 낮은 화면 눈 확인' · 배정 실기기 · 근거 색감은 실제 디스플레이에서만 판단되고, 배치 축은 헤드리스가 이미 쟀다."
+    description: "[T14] 결과 화면 낮은 화면 배치 · 색감 눈 확인(위 줄 ‹ · 티켓 · [이미지 저장] [링크 복사] [공유] · 고지, 라이트 · 다크) · 출처 issuecomment-7104967367 · 7105472815 '결과 화면 낮은 화면 눈 확인' · 배정 실기기 · 근거 색감은 실제 디스플레이에서만 판단되고, 배치 축은 헤드리스가 이미 쟀다."
     verifiable: true
     measurable_via: "iPhone_BH 세로 · 가로, 라이트 · 다크에서 세로 무드 · 가로 무드 결과 화면을 캡처해 버튼 · 고지가 가려지지 않고 safe-area에 묻히지 않으며 색이 마스터 R-01~R-03과 어긋나지 않는지 사람이 판정한다."
   - id: acceptance-15
     description: "[T15] 결과 화면 [공유]의 iOS 공유 시트 · 출처 issuecomment-7104967367 · 7105472815 '공유 시트 · 클립보드 실기기 확인' · 배정 실기기 · 근거 공유 시트는 원격 뷰라 Simulator 요소 rect가 맞지 않고, 실제 앱 목록 · 취소 뒤 버튼 재활성이 요점이다."
     verifiable: true
-    measurable_via: "iPhone_BH에서 [공유] → 공유 시트가 뜨고 이미지 · 링크가 실리는지, 한 번 취소한 뒤 [공유] · [저장]이 잠기지 않는지, '이미지 저장'으로 사진 앱에 실제 파일이 생기는지 확인한다."
+    measurable_via: "iPhone_BH에서 [공유] → 공유 시트가 뜨고 이미지 · 링크가 실리는지, 한 번 취소한 뒤 [공유] · [이미지 저장]이 잠기지 않는지, '이미지 저장'으로 사진 앱에 실제 파일이 생기는지 확인한다."
   - id: acceptance-16
-    description: "[T16] 결과 화면 [링크]의 클립보드 복사와 거부 시 16px 대체 링크 칸 · 출처 issuecomment-7104967367 · 7105472815 · 배정 실기기 · 근거 클립보드 권한 · 붙여넣기 허용 동작은 실제 iOS 설정과 사용자 제스처에 묶인다."
+    description: "[T16] 결과 화면 [링크 복사]의 클립보드 복사와 거부 시 16px 대체 링크 칸 · 출처 issuecomment-7104967367 · 7105472815 · 배정 실기기 · 근거 클립보드 권한 · 붙여넣기 허용 동작은 실제 iOS 설정과 사용자 제스처에 묶인다."
     verifiable: true
-    measurable_via: "iPhone_BH에서 [링크] → '링크를 복사했어요' 통보 뒤 메모 앱에 붙여넣어 같은 URL인지 확인하고, 복사가 거부되는 경우가 재현되면 대체 링크 칸이 16px로 떠 확대 없이 선택 · 복사되는지 확인한다. 거부가 재현되지 않으면 그 하위 항목은 UNRUN과 사유를 적는다."
+    measurable_via: "iPhone_BH에서 [링크 복사] → '링크를 복사했어요' 통보 뒤 메모 앱에 붙여넣어 같은 URL인지 확인하고, 복사가 거부되는 경우가 재현되면 대체 링크 칸이 16px로 떠 확대 없이 선택 · 복사되는지 확인한다. 거부가 재현되지 않으면 그 하위 항목은 UNRUN과 사유를 적는다."
   - id: acceptance-17
-    description: "[T17] 치명 흐름: 결과 저장 · 공유(편집 → 결과 → [저장] → 사진 앱 원본, [링크] · [공유] 발급) · 출처 issuecomment-7123269933 '소유자가 고른 치명 흐름은 결과 저장 · 공유' · 배정 실기기 · 근거 소유자가 고른 치명 흐름이고 실제 사진 앱 · 공유 시트가 끝점이다."
+    description: "[T17] 치명 흐름: 결과 저장 · 공유(편집 → 결과 → [이미지 저장] → 사진 앱 원본, [링크 복사] · [공유] 발급) · 출처 issuecomment-7123269933 '소유자가 고른 치명 흐름은 결과 저장 · 공유' · 배정 실기기 · 근거 소유자가 고른 치명 흐름이고 실제 사진 앱 · 공유 시트가 끝점이다."
     verifiable: true
     measurable_via: "iPhone_BH에서 공통 입력(짧은 입력)과 포스터 A로 세로 무드 하나 · 가로 무드 하나를 끝까지 저장 · 링크 발급 · 공유하고, 사진 앱 원본이 최신 제목 · 이미지 · 효과를 담으면 PASS."
   - id: acceptance-18
@@ -214,7 +214,7 @@ context:
     - "docs/user-testing/README.md(준비와 판정 · 공통 입력 · S01–S16) · docs/user-testing/RUN.md(결과표 틀)"
     - "src/components/v2/Landing.tsx(전시 · 걷힘 OVERLAY_EXIT_MS 240) · MobileEditorShell.tsx(POSTER_ACCEPT) · OcrUploadCard.tsx(HEIC 거절) · ResultPanel.tsx(공유 · 클립보드) · ImageCropModal.tsx · pickers/BrightnessSlider.tsx — 읽기만, 변경 없음"
     - "src/pages/t/[id].tsx(공유 페이지) · src/pages/api/cron/cleanup-tickets.ts(TTL)"
-  backlog_scan: "충돌 없음. 겹치는 열린 이슈: #826(이 Seed의 출처 에픽), #585(Android 잔여 — constraint-2로 범위 밖, iOS 항목은 acceptance-6 · 7이 새 화면 기준으로 다시 본다), #841(run585 재작성 — acceptance-24가 실행하고 #841에 링크, #841의 나머지 두 할 일은 범위 밖). #849(랜딩 코드 구조 정리) · #852(E-05 문구)는 동작 · 문구를 바꿀 수 있어, 그 머지 뒤 실행이면 검증 빌드 SHA에 포함 여부를 RUN.md에 적는다(충돌 아님)."
+  backlog_scan: "충돌 없음. 겹치는 열린 이슈: #826(이 Seed의 출처 에픽), #585(Android 잔여 — constraint-2로 범위 밖, iOS 항목은 acceptance-6 · 7이 새 화면 기준으로 다시 본다), #841(run585 재작성 — acceptance-24가 실행하고 #841에 링크, #841의 나머지 두 할 일은 범위 밖). #849(랜딩 코드 구조 정리) · #853(대비) · 결과 화면 버튼 이름 · 랜딩 시작 버튼 변경은 PR #869(main 46e2c6b7)에, #852(E-05 문구)는 그 앞에 들어갔다. 남은 실기기 행은 46e2c6b7 이후 빌드로 돌리고 SHA를 RUN.md에 적는다(충돌 아님)."
 
 issues:
   source: "#826"
