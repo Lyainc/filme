@@ -17,6 +17,7 @@ import { describe, expect, test, afterEach, afterAll, beforeAll, beforeEach, moc
 import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react';
 import type { MovieInfo, TicketComponents, TicketField } from '@/types';
 import { FULL_MOVIE, makeMoodBase } from './fixtures';
+import { MOOD_WAIT_MS } from '@/hooks/useResultCapture';
 
 const React = require('react') as typeof import('react');
 
@@ -436,6 +437,40 @@ describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () 
       fireEvent.click(screen.getByRole('button', { name: '링크 복사' }));
     });
     await flush();
+  }
+
+  // 청크 로드 실패 — 상한 타이머만 손으로 터뜨린다.
+  for (const [env, share] of [['공유 시트', true], ['다운로드', false]] as const) {
+    for (const button of ['이미지 저장', '링크 복사']) {
+      test(`${env} 환경 [${button}]: 무드가 끝내 안 붙으면 상한 뒤 캡처 없이 경고하고, 늦게 붙으면 다시 눌러 된다`, async () => {
+        canShare = share;
+        moodReady = false;
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        const realSetTimeout = globalThis.setTimeout;
+        const expire: Array<() => void> = [];
+        const timers = jest.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number, ...args: unknown[]) => {
+          if (ms !== MOOD_WAIT_MS) return realSetTimeout(fn, ms, ...args);
+          expire.push(fn);
+          return 0;
+        }) as unknown as typeof setTimeout);
+        render(stage());
+        timers.mockRestore();
+        await flush();
+        clickSync(button);
+        await flush();
+        expect(screen.queryByRole('alert') === null).toBe(true);
+
+        await act(async () => expire.forEach((fn) => fn()));
+        await waitFor(() => expect(!!screen.queryByRole('alert')).toBe(true));
+        expect([captureCalls, fetchCalls, downloadCalls, shareFileCalls.length]).toEqual([0, 0, 0, 0]);
+
+        await attachMood();
+        clickSync(button);
+        await waitFor(() => expect(captureCalls).toBe(1));
+        await settle(0);
+        expect(screen.queryByRole('alert') === null).toBe(true);
+      });
+    }
   }
 
   test('다운로드 환경 [저장]: 무드가 붙기 전엔 캡처 · 내려받기가 없고, 붙으면 캡처해 내려받는다', async () => {
