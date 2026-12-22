@@ -447,4 +447,32 @@ describe('시트가 열린 동안 가운데에 실시간 티켓이 선다 (accep
     await uploadScreenshotViaSheet(user);
     await waitFor(() => expect(screen.getByTestId('landing-live-preview').textContent).toContain('기생충'));
   });
+
+  test('실시간 티켓이 서 있는 동안 뒤 편집 캔버스는 빠져 티켓이 한 벌뿐이고, 닫기 · 만들기에서 돌아온다 (#849)', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const tickets = () => Array.from(document.querySelectorAll('[data-ticket-scale-wrapper]'));
+    const inLanding = () => tickets().map((t) => landing().contains(t));
+    await seedOldDocAndSettle(user);
+    await waitFor(() => expect(inLanding()).toEqual([false]));
+
+    // 시트만 열면 정적 견본이라 뒤 캔버스는 그대로다.
+    await openAttachSheet(user);
+    expect(inLanding()).toEqual([false]);
+
+    await addPosterViaSheet(user, 'new.png');
+    expect(inLanding()).toEqual([true]);
+
+    // 닫기 — 옛 문서의 캔버스가 돌아온다.
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+    expect(inLanding()).toEqual([false]);
+    expect(!!tickets()[0].querySelector('img[src="blob:old-poster"]')).toBe(true);
+
+    // 만들기 — 새 문서의 캔버스가 선다.
+    await addPosterViaSheet(user, 'new2.png');
+    expect(inLanding()).toEqual([true]);
+    await makeFromSheet(user);
+    expect(inLanding()).toEqual([false]);
+    expect(!!tickets()[0].querySelector('img[src="blob:cropped-2"]')).toBe(true);
+  });
 });
