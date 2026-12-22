@@ -352,6 +352,9 @@ export function MobileEditorShell({
   const unlessRestoring = (fn: () => void) => () => {
     if (!photo.awaitingPosterRestore) fn();
   };
+  // 시트 가운데 카드에 실시간 티켓이 서는 조건(S9 constraint-10) — 그동안 랜딩 뒤 편집 캔버스는 렌더에서 뺀다. 안 그러면 같은 문서의
+  // TicketRenderer가 두 벌 돈다(#849).
+  const sheetPreviewLive = !!attach && (attach.poster || attach.screenshot || ocrBusy) && photo.isStaging;
   function closeAttach() {
     staging.cancel();
     setAttach(null);
@@ -599,7 +602,7 @@ export function MobileEditorShell({
             업로드 전(랜딩 본문)도 같은 이유로 h-full을 쓰되, overflow-hidden은 걸지 않는다
             (짧은 뷰포트에서 콘텐츠가 클리핑되지 않고 바깥 스크롤 컨테이너로 넘어가야 하므로). */}
         <div className="flex h-full flex-col">
-          {canvasReady && (
+          {canvasReady && !sheetPreviewLive && (
             <div
               // max 스테이지 자체도 "포스터 rect 밖 탭" 탈출구여야 한다(#729 ac3) — 안쪽 wrapper
               // (setPreviewWrapEl)는 풀블리드 무드(minimal·stub·editorial)에서 포스터와 거의 같은
@@ -776,7 +779,7 @@ export function MobileEditorShell({
             onCloseSheet={closeAttach}
             // 시트 동안 가운데 카드 자리에 지금 문서를 그린다(S9 constraint-10) — 스냅샷 전엔 정적 견본.
             livePreview={
-              attach && (attach.poster || attach.screenshot || ocrBusy) && photo.isStaging ? (
+              sheetPreviewLive ? (
                 <TicketRenderer
                   croppedImageUrl={croppedImageUrl}
                   movieInfo={photo.state.movieInfo}
