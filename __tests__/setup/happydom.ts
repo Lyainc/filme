@@ -1,5 +1,6 @@
 import { afterEach } from 'bun:test';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
+import { PropertySymbol } from 'happy-dom';
 import { resetErrorToastForTest } from '@/utils/errorToast';
 import { resetDialogInertForTest } from '@/hooks/useBodyScrollLock';
 
@@ -37,3 +38,14 @@ afterEach(() => {
 if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => {};
 }
+
+// happy-dom은 MutationObserver 리스너의 콜백을 WeakRef로만 쥐어, 관찰 중에 GC가 돌면 알림이 조용히 끊긴다(#826).
+// 관찰을 시작할 때 콜백을 리스너 자신에 강하게 매단다 — 리스너가 버려지면 같이 풀린다.
+// 내부 심볼이라 happy-dom 업그레이드로 깨질 수 있다 — __tests__/happydomMutationObserverGc.test.ts가 지킨다.
+type MutationListener = { callback: WeakRef<object>; strongCallback?: object };
+const nodeProto = Node.prototype as unknown as Record<symbol, (listener: MutationListener) => void>;
+const observeMutations = nodeProto[PropertySymbol.observeMutations];
+nodeProto[PropertySymbol.observeMutations] = function (listener) {
+  listener.strongCallback ??= listener.callback.deref();
+  observeMutations.call(this, listener);
+};
