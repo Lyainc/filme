@@ -48,41 +48,10 @@ function capture(opts: { pixelRatio?: number }) {
   });
 }
 
-/**
- * 무드가 늦게 붙는 테스트의 MutationObserver — happy-dom은 리스너 콜백을 WeakRef로만 쥐어, 기다리는 사이 GC가 돌면
- * 알림이 사라진다. 관찰자를 강하게 쥐고 attachMood가 직접 알린다. lateMood()를 부른 테스트에만 걸리고 afterEach가 되돌린다.
- */
-const realMutationObserver = globalThis.MutationObserver;
-const observers = new Map<ControlledObserver, Node>();
-class ControlledObserver {
-  constructor(private callback: MutationCallback) {}
-  observe(target: Node, options?: MutationObserverInit) {
-    if (options?.childList) observers.set(this, target);
-  }
-  disconnect() {
-    observers.delete(this);
-  }
-  takeRecords(): MutationRecord[] {
-    return [];
-  }
-  notify() {
-    this.callback([], this);
-  }
-}
-
-/** 무드 청크가 아직 안 온 결과 화면 — render 전에 부른다. */
-function lateMood() {
-  moodReady = false;
-  globalThis.MutationObserver = ControlledObserver;
-}
-
 /** 늦은 무드를 붙인다. 떠난 화면은 unmount 전에 쥔 티켓을 넘긴다. */
 async function attachMood(tickets = Array.from(document.querySelectorAll('[data-testid="ticket"]'))) {
   await act(async () => {
-    for (const el of tickets) {
-      el.appendChild(document.createElement('i'));
-      observers.forEach((target, o) => target === el && o.notify());
-    }
+    tickets.forEach((el) => el.appendChild(document.createElement('i')));
   });
   await flush();
 }
@@ -164,8 +133,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  globalThis.MutationObserver = realMutationObserver;
-  observers.clear();
   globalThis.fetch = realFetch;
   delete (navigator as unknown as Record<string, unknown>).clipboard;
   jest.restoreAllMocks();
@@ -284,7 +251,7 @@ describe('#858 저장본 미리 캡처', () => {
   });
 
   test('무드 청크가 아직 안 와 티켓이 비어 있으면 무드가 붙은 뒤에 캡처한다', async () => {
-    lateMood();
+    moodReady = false;
     render(stage());
     await flush();
     expect(captureCalls).toBe(0);
@@ -358,7 +325,7 @@ describe('세대 — 입력 변경 · 떠남이면 부수효과 전에 멈춘다
   });
 
   test('무드를 기다리던 미리 캡처에 매달린 [저장]은 내용이 바뀌면 캡처 · 공유 없이 끝나 새 [저장]을 막지 않는다', async () => {
-    lateMood();
+    moodReady = false;
     const { rerender } = render(stage());
     await flush();
     clickSync('이미지 저장');
@@ -473,7 +440,7 @@ describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () 
 
   test('다운로드 환경 [저장]: 무드가 붙기 전엔 캡처 · 내려받기가 없고, 붙으면 캡처해 내려받는다', async () => {
     canShare = false;
-    lateMood();
+    moodReady = false;
     render(stage());
     await flush();
     clickSync('이미지 저장');
@@ -489,7 +456,7 @@ describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () 
 
   test('[링크]: 무드가 붙기 전엔 캡처 · 업로드가 없고, 붙으면 캡처한 뒤 업로드한다', async () => {
     canShare = false;
-    lateMood();
+    moodReady = false;
     render(stage());
     await flush();
     await clickLink();
@@ -503,7 +470,7 @@ describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () 
   });
 
   test('공유 시트 환경: 무드가 붙으면 미리 캡처 → [링크] 캡처 순서로 하나씩 돈다', async () => {
-    lateMood();
+    moodReady = false;
     render(stage());
     await flush();
     await clickLink();
@@ -521,7 +488,7 @@ describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () 
 
   test('무드를 기다리던 [링크] · [저장]은 내용이 바뀌면 캡처 · 업로드 · 경고 없이 풀린다', async () => {
     canShare = false;
-    lateMood();
+    moodReady = false;
     const { rerender } = render(stage());
     await flush();
     await clickLink();
@@ -542,7 +509,7 @@ describe('무드 준비 — 모든 캡처가 무드 청크를 기다린다', () 
 
   test('무드를 기다리던 [링크]는 결과 화면을 떠나면 캡처 · 업로드하지 않는다', async () => {
     canShare = false;
-    lateMood();
+    moodReady = false;
     const { unmount } = render(stage());
     await flush();
     await clickLink();
