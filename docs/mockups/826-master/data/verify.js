@@ -2,6 +2,7 @@
 window.VERIFY_HTML = [
   '<p class="m-lede">2026-11-24(D21 결과 · 공유 반영 후), Aside CLI 1.26.1115.1556의 REPL(Chromium)로 이 마스터를 열고 <code>check.js</code>의 <code>MASTER_CHECK()</code>로 쟀어요. 뷰포트 393·375 × 라이트·다크 네 구성, 화면 9페이지의 모든 폰 프레임이 대상이에요. 아래 눈 확인은 2026-11-17 기록이에요. 이번 콘솔 오류는 로그 형식을 확인하지 못해 미확인으로 남겨요.</p>',
   '<p class="m-note">2026-12-16 재검사: 입력 패널(K-01~K-07) · 메뉴 시트(M-01)를 앱 현황(D09 · D12~D17)에 맞춘 뒤 같은 <code>MASTER_CHECK()</code>를 헤드리스 Chrome(puppeteer-core)으로 네 구성 모두 돌려 93프레임 0건이었어요. Aside 재검사와 눈 확인 78장 갱신은 하지 않았어요.</p>',
+  '<p class="m-note">2026-12-23 재검사: PR #869(랜딩 시작 버튼 · 빈 티켓 단서 · 정보 행 · 결과 버튼)와 합친 뒤 같은 방법으로 네 구성 모두 94프레임 0건이었어요.</p>',
   '<div class="m-tblw"><table class="m-tbl"><thead><tr><th>구성</th><th>프레임 크기</th><th>프레임 수</th><th>잘림 · 겹침 · 프레임 밖 · 스크롤 가림 · 토스트 가림</th><th>콘솔 오류</th></tr></thead><tbody>',
   '<tr><td>393 · 라이트</td><td class="n">393×852</td><td class="n">88</td><td class="n">0</td><td class="n">미확인</td></tr>',
   '<tr><td>393 · 다크</td><td class="n">393×852</td><td class="n">88</td><td class="n">0</td><td class="n">미확인</td></tr>',
