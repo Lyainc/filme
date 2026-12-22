@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, memo, useEffect, useRef, useState } from 'react';
+import { forwardRef, memo, useLayoutEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { getLayout } from '@/utils/layouts';
 import type { LayoutId, MovieInfo, TicketComponents, TicketField } from '@/types';
@@ -56,7 +56,8 @@ const TicketRenderer = memo(forwardRef<HTMLDivElement, TicketRendererProps>(func
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
-  useEffect(() => {
+  // 첫 페인트 전에 재야 자연 크기(scale 1) 티켓이 잘린 채 비치지 않는다.
+  useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -99,6 +100,9 @@ const TicketRenderer = memo(forwardRef<HTMLDivElement, TicketRendererProps>(func
           height: layout.height,
           transformOrigin: 'top left',
           transform: `scale(${scale})`,
+          // scale은 모션이 아니라 배치다. transition-property 기본값이 all이라 전역 reduced-motion 규칙의
+          // 0.01ms(globals.css)가 여기 걸리면 보정 전 scale이 첫 프레임에 그려진다.
+          transitionProperty: 'none',
         }}
       >
         <Mood
