@@ -202,3 +202,40 @@ describe('참조가 나중에 끊기면 지연 회수된다 (#673, redo 가지 �
     expect(revoked).toContain(uploadedUrl); // 더는 어느 스냅샷도 참조하지 않으므로 뒤늦게 회수된다
   });
 });
+
+describe('언마운트 정리 (#849)', () => {
+  const countOf = (u: string) => revoked.filter((r) => r === u).length;
+
+  test('제거 뒤 히스토리 때문에 보류된 URL도 언마운트에서 한 번 풀린다', async () => {
+    const user = userSetup();
+    const { unmount } = render(<Harness />);
+    await mountSettle();
+
+    await user.click(screen.getByText('upload-chain'));
+    const uploadedUrl = captured.components.chain;
+    await settle();
+    await user.click(screen.getByText('remove-chain'));
+    expect(revoked).not.toContain(uploadedUrl); // 보류
+
+    unmount();
+    expect(countOf(uploadedUrl)).toBe(1);
+  });
+
+  test('교체로 히스토리에만 남은 URL과 현재 URL이 언마운트에서 각각 한 번 풀린다', async () => {
+    const user = userSetup();
+    const { unmount } = render(<Harness />);
+    await mountSettle();
+
+    await user.click(screen.getByText('upload-chain'));
+    const first = captured.components.chain;
+    await settle();
+    await user.click(screen.getByText('upload-chain')); // 교체 — 직전 URL은 히스토리만 쥔다
+    const second = captured.components.chain;
+    await settle();
+    expect(revoked).not.toContain(first);
+
+    unmount();
+    expect(countOf(first)).toBe(1);
+    expect(countOf(second)).toBe(1);
+  });
+});
