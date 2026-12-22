@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, mock, spyOn } from 'bun:test';
+import { describe, it, expect, afterEach, mock, spyOn } from 'bun:test';
 import { triggerKobisLookup, clearKobisLookupCache } from '@/utils/kobisLookup';
 
 const BASE_MOVIE = {
@@ -52,7 +52,8 @@ function mockFetch(searchList: object[], detailData?: object) {
   });
 }
 
-beforeEach(() => {
+// beforeEach로 되돌리면 마지막 fetch 스파이가 다음 파일로 샌다(docs/TESTING.md 6절).
+afterEach(() => {
   mock.restore();
   clearKobisLookupCache(); // 모듈 스코프 dedup 캐시를 테스트 간 격리
 });
