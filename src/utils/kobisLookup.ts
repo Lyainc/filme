@@ -47,7 +47,7 @@ interface KobisListMovie {
 /**
  * title → in-flight/완료된 lookup Promise. 동일 티켓 재업로드나 동시 호출 시
  * search+detail 재실행을 막는다(모듈 스코프 dedup). 검색 실패/무매치({ title }만
- * 반환)는 캐시에 남기지 않아 재시도를 허용한다.
+ * 반환)와 상세 조회 실패는 캐시에 남기지 않아 재시도를 허용한다.
  */
 const lookupCache = new Map<string, Promise<Partial<MovieInfo>>>();
 
@@ -63,7 +63,8 @@ export function clearKobisLookupCache(): void {
  * - 0 or 2+ results  → { title } only; detail is NOT fetched (overkill-match guard)
  *
  * Shares actors/runtime extraction with useKobisSearch's selectMovie via
- * extractKobisActorsRuntime. Never throws; returns { title } on any fetch failure.
+ * extractKobisActorsRuntime. Never throws: a search failure returns { title }, a detail
+ * failure keeps the search result (movieCd, titleOg, releaseDate).
  *
  * 모듈 스코프 dedup: 같은 title은 in-flight/완료 Promise를 재사용.
  */
@@ -98,26 +99,23 @@ async function fetchKobisLookup(title: string): Promise<Partial<MovieInfo>> {
     const titleOg = movie.movieNmEn || '';
     const releaseDate = openDtToIso(movie.openDt);
 
-    const detailRes = await fetch(`/api/kobis/detail?movieCd=${movie.movieCd}`);
-    if (!detailRes.ok) {
-      const partial: Partial<MovieInfo> = { title, movieCd: movie.movieCd };
-      if (titleOg) partial.titleOg = titleOg;
-      if (releaseDate) partial.releaseDate = releaseDate;
-      return partial;
+    const matched: Partial<MovieInfo> = { title, movieCd: movie.movieCd };
+    if (titleOg) matched.titleOg = titleOg;
+    if (releaseDate) matched.releaseDate = releaseDate;
+
+    try {
+      const detailRes = await fetch(`/api/kobis/detail?movieCd=${movie.movieCd}`);
+      if (!detailRes.ok) throw new Error(`KOBIS detail ${detailRes.status}`);
+      const detailData = await detailRes.json();
+      const info: KobisMovieInfo = detailData.movieInfoResult?.movieInfo ?? {};
+      const { actors, runtime } = extractKobisActorsRuntime(info);
+      if (actors) matched.actors = actors;
+      if (runtime) matched.runtime = runtime;
+    } catch {
+      // 상세만 실패했다 — 영화는 찾았으니 검색 결과는 지키고(#857), 캐시에서 빼 다음 시도가 상세를 다시 받게 한다.
+      lookupCache.delete(title);
     }
-
-    const detailData = await detailRes.json();
-    const info: KobisMovieInfo = detailData.movieInfoResult?.movieInfo ?? {};
-
-    const { actors, runtime } = extractKobisActorsRuntime(info);
-
-    const result: Partial<MovieInfo> = { title, movieCd: movie.movieCd };
-    if (titleOg) result.titleOg = titleOg;
-    if (releaseDate) result.releaseDate = releaseDate;
-    if (actors) result.actors = actors;
-    if (runtime) result.runtime = runtime;
-
-    return result;
+    return matched;
   } catch {
     return { title };
   }
