@@ -11,7 +11,8 @@
  */
 import { afterEach, describe, expect, test, mock, jest } from 'bun:test';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { usePhototicket } from '../src/hooks/usePhototicket';
+import { INITIAL_STATE, usePhototicket } from '../src/hooks/usePhototicket';
+import { useExportReady } from '../src/hooks/useExportReady';
 import { defaultIntensityForTexture, LEGACY_TEXTURE_MIGRATION } from '../src/utils/textureRecipes';
 
 const KEY = 'filme:phototicket:v1';
@@ -213,6 +214,38 @@ describe('#310 usePhototicket saveDraft/clearDraft', () => {
       expect(result.current.state.components.layout).toBe('minimal');
       expect(result.current.state.fieldVisibility.actors).toBe(true);
     });
+  });
+
+  test('#864 — 타입이 틀린 저장 필드만 버리고 나머지는 복원한다', async () => {
+    window.localStorage.setItem(KEY, JSON.stringify({
+      movieInfo: { title: 123, theater: 'CGV 강남' },
+      components: { layout: '없는무드', themeColor: '#8E4E69' },
+      fieldVisibility: { seat: 'yes', runtime: false },
+    }));
+    const { result } = renderHook(() => usePhototicket());
+    await waitFor(() => {
+      expect(result.current.state.movieInfo.theater).toBe('CGV 강남');
+    });
+    const { movieInfo, components, fieldVisibility } = result.current.state;
+    expect(movieInfo.title).toBe('');
+    expect(components.themeColor).toBe('#8E4E69');
+    expect(components.layout).toBe('minimal');
+    expect(fieldVisibility.runtime).toBe(false);
+    expect(fieldVisibility.seat).toBe(true);
+    const ready = renderHook(() => useExportReady({ state: result.current.state }));
+    expect(ready.result.current).toBe(false);
+  });
+
+  test('#864 — components가 객체가 아니어도 기본값으로 복원한다', async () => {
+    for (const components of ['x', 1, null, ['minimal']]) {
+      window.localStorage.setItem(KEY, JSON.stringify({ movieInfo: { title: '기생충' }, components }));
+      const { result, unmount } = renderHook(() => usePhototicket());
+      await waitFor(() => {
+        expect(result.current.state.movieInfo.title).toBe('기생충');
+      });
+      expect(result.current.state.components).toEqual(INITIAL_STATE.components);
+      unmount();
+    }
   });
 
   test('#475 c4 — 레거시 단일 texture 8종이 저장분 복원 시 migration_map대로 {material, coating}에 매핑된다', async () => {
