@@ -157,13 +157,13 @@ afterAll(() => {
 
 // 실제 kobisLookup을 태우고 fetch만 스텁한다(위 clearKobisLookupCache 주석). spy는 afterEach가 복원한다.
 const GRAND_BUDAPEST = { movieCd: '20147727', movieNm: '그랜드 부다페스트 호텔', movieNmEn: 'The Grand Budapest Hotel', openDt: '20140320' };
-function stubKobis(movieList: unknown[], detail: Record<string, unknown> = {}) {
+function stubKobis(movieList: unknown[], detail: Record<string, unknown> = {}, detailOk = true) {
   spyOn(global, 'fetch').mockImplementation((async (url: string) => {
     if (url.includes('/api/kobis/search')) {
       return { ok: true, json: async () => ({ movieListResult: { movieList } }) };
     }
     if (url.includes('/api/kobis/detail')) {
-      return { ok: true, json: async () => ({ movieInfoResult: { movieInfo: detail } }) };
+      return { ok: detailOk, json: async () => ({ movieInfoResult: { movieInfo: detail } }) };
     }
     throw new Error(`unexpected url: ${url}`);
   }) as unknown as typeof fetch);
@@ -833,6 +833,25 @@ describe('KOBIS 무매칭이면 배너가 영화 정보를 불러왔다고 하�
     expect(captured.movieInfo.titleOg ?? '').toBe('');
     expect(captured.movieInfo.movieCd ?? '').toBe('');
     expect(captured.movieInfo.runtime ?? '').toBe('');
+  });
+
+  // #857 — 매칭 판정은 movieCd다. 원제 · 출연이 비어도 단일 매칭이면 영화는 찾은 것이다.
+  const NO_EN_TITLE = { ...GRAND_BUDAPEST, movieNmEn: '' };
+
+  test.each([
+    ['상세에 출연이 없어도', true, '99 MIN'],
+    ['상세 조회가 실패해도', false, ''],
+  ])('단일 매칭인데 영문 제목이 비고 %s 무매칭 안내가 없다 (#857)', async (_, detailOk, runtime) => {
+    const user = userEvent.setup();
+    stubKobis([NO_EN_TITLE], { showTm: '99' }, detailOk);
+    await ocrTitleOnly(user, '그랜드 부다페스트 호텔');
+
+    await waitFor(() => {
+      expect(captured.movieInfo.movieCd).toBe(NO_EN_TITLE.movieCd);
+    });
+    expect(captured.movieInfo.runtime ?? '').toBe(runtime);
+    expect(toastText()).not.toBe('영화 정보를 찾지 못했어요');
+    expect(screen.getByTestId('ocr-undo-banner').textContent).toContain('영화 정보를 자동으로 불러왔어요.');
   });
 });
 
