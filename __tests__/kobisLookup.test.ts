@@ -163,4 +163,25 @@ describe('triggerKobisLookup — dedup cache', () => {
     expect(fetchMock2.mock.calls.length).toBeGreaterThan(0);
     expect(retry.titleOg).toBe('Interstellar');
   });
+
+  // #857 — 상세 조회 실패는 매칭 실패가 아니다. 검색에서 얻은 값은 지키고, 상세는 다음 시도에서 다시 받는다.
+  it.each([
+    ['비정상 응답', () => Promise.resolve({ ok: false, json: async () => ({}) })],
+    ['네트워크 오류', () => Promise.reject(new Error('network error'))],
+    ['깨진 JSON', () => Promise.resolve({ ok: true, json: () => Promise.reject(new SyntaxError('bad json')) })],
+  ])('상세 %s: movieCd·원제·개봉일을 지키고 캐시하지 않는다', async (_, detailResponse) => {
+    const base = mockFetch([BASE_MOVIE]);
+    spyOn(global, 'fetch').mockImplementation(
+      ((url: string) => (url.includes('/api/kobis/detail') ? detailResponse() : base(url))) as unknown as typeof fetch,
+    );
+    expect(await triggerKobisLookup('인터스텔라')).toEqual({
+      title: '인터스텔라',
+      movieCd: 'M001',
+      titleOg: 'Interstellar',
+      releaseDate: '2014-11-06',
+    });
+
+    spyOn(global, 'fetch').mockImplementation(mockFetch([BASE_MOVIE], DETAIL_KOR) as unknown as typeof fetch);
+    expect((await triggerKobisLookup('인터스텔라')).runtime).toBe('169 MIN');
+  });
 });
