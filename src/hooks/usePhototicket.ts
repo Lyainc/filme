@@ -3,6 +3,7 @@ import { PhototicketState, MovieInfo, TicketComponents, TicketField } from '@/ty
 import { defaultBrightnessForTexture } from '@/components/moods/_shared';
 import { defaultIntensityForTexture, migrateLegacyComponents } from '@/utils/textureRecipes';
 import { ALL_FIELDS_ON } from '@/constants/fieldVisibility';
+import { sanitizeComponents, sanitizeFieldVisibility, sanitizeMovieInfo } from '@/utils/persistedDraft';
 import { saveImages, loadImages, clearImages } from '@/utils/imageDb';
 import { usePosterCrop } from '@/hooks/usePosterCrop';
 import { showError } from '@/utils/errorToast';
@@ -423,14 +424,13 @@ export function usePhototicket() {
     if (restoredDraftHadPosterRef.current) setAwaitingPosterRestore(true);
     // 옛 단일 texture 저장분을 {material, coating, ...Intensity}로 매핑(#475 c4) — 이미 새
     // shape면 그대로 통과. 이후 touched 판정·merge 모두 이 결과를 쓴다.
-    const migratedComponents = saved.components
-      ? (migrateLegacyComponents(saved.components as unknown as Record<string, unknown>) as Partial<TicketComponents>)
-      : undefined;
+    // 그 뒤 타입 · 허용값을 검증해 잘못된 키는 버린다(#864).
+    const migratedComponents = sanitizeComponents(migrateLegacyComponents({ ...saved.components }));
     // 저장된 밝기가 기본값과 다르면 사용자가 만진 값이므로 touched로 표시한다 — 안 그러면
     // brightnessTouchedRef(false)가 복원 직후 첫 전환에서 기본 밝기로 저장된 값을 덮어쓴다
     // (#178 리뷰 P1). ref라 영속화엔 안 들어가 복원 시 따로 복구.
     if (
-      migratedComponents?.posterOpacity !== undefined &&
+      migratedComponents.posterOpacity !== undefined &&
       migratedComponents.posterOpacity !== INITIAL_STATE.components.posterOpacity
     ) {
       brightnessTouchedRef.current = true;
@@ -440,14 +440,14 @@ export function usePhototicket() {
     // 기본값과 갈리므로 touched로 오판할 수 있으나, undefined는 아래 얕은 병합에서 INITIAL_STATE
     // 기본값(1)으로 메워지고 'gloss' 기본 강도도 1이라 실질 오판이 없다.
     if (
-      migratedComponents?.materialIntensity !== undefined &&
+      migratedComponents.materialIntensity !== undefined &&
       migratedComponents.materialIntensity !==
         defaultIntensityForTexture(migratedComponents.material ?? INITIAL_STATE.components.material)
     ) {
       materialIntensityTouchedRef.current = true;
     }
     if (
-      migratedComponents?.coatingIntensity !== undefined &&
+      migratedComponents.coatingIntensity !== undefined &&
       migratedComponents.coatingIntensity !==
         defaultIntensityForTexture(migratedComponents.coating ?? INITIAL_STATE.components.coating)
     ) {
@@ -455,9 +455,9 @@ export function usePhototicket() {
     }
     setState((prev) => ({
       ...prev,
-      movieInfo: { ...prev.movieInfo, ...(saved.movieInfo ?? {}) },
-      components: { ...prev.components, ...(migratedComponents ?? {}) },
-      fieldVisibility: { ...prev.fieldVisibility, ...(saved.fieldVisibility ?? {}) },
+      movieInfo: { ...prev.movieInfo, ...sanitizeMovieInfo(saved.movieInfo) },
+      components: { ...prev.components, ...migratedComponents },
+      fieldVisibility: { ...prev.fieldVisibility, ...sanitizeFieldVisibility(saved.fieldVisibility) },
     }));
   }, []);
 
