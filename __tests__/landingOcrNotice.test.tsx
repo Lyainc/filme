@@ -86,7 +86,7 @@ const scenarios: {
   { name: '용량', message: '10MB 이하 이미지만 돼요', file: () => new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }) },
   { name: '인식된 정보 없음', message: '인식된 정보가 없어요. 직접 입력해 주세요.', file: png, ocr: async () => ({}) },
   // KOBIS가 찾으면 뒤이은 무매칭 안내가 없어 이 문구가 그대로 남는다.
-  { name: '영화 정보 검색 중', message: '영화 정보 검색 중…', progress: true, file: png, ocr: async () => ({ title: '괴물' }), kobis: async () => ({ titleOg: 'The Host', actors: '송강호' }) },
+  { name: '영화 정보 검색 중', message: '영화 정보 검색 중…', progress: true, file: png, ocr: async () => ({ title: '괴물' }), kobis: async () => ({ titleOg: 'The Host', actors: '송강호', movieCd: '20060001' }) },
 ];
 
 describe('랜딩 안내는 첨부 시트의 스크린샷 행에 뜬다 (#826 S9 constraint-11)', () => {
