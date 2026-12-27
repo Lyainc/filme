@@ -14,7 +14,7 @@ import { useRatingPicker } from '@/components/v2/pickers/RatingPicker';
 import { useKeyboardBox } from '@/hooks/useInputKeyboard';
 import { editLift } from '@/utils/inputKeyboard';
 import { KeyboardPanel, focusInPlace, keepFocus } from './KeyboardPanel';
-import { DateInput } from '@/components/ui/DateInput';
+import { DateInput, PickerInput } from '@/components/ui/DateInput';
 import VisibilityCheckbox from '@/components/ui/VisibilityCheckbox';
 import { KobisResultList } from './FieldEditorBody';
 import {
@@ -538,22 +538,25 @@ export function InPlaceFieldEditor({ photo, field, wrapperEl, ticketEl, onField,
         granularity={info.releaseDateGranularity || 'date'}
         onChange={(releaseDate) => photo.updateMovieInfo({ releaseDate })}
         ariaLabel="개봉일"
+        emptyLabel="개봉일"
         className={PANEL_INPUT_CLS}
         autoFocus
         onKeyDown={onEnter}
         enterKeyHint={enterKeyHint}
       />
     );
-  } else if (field === 'watchDate') {
+  } else if (field === 'watchDate' || field === 'watchTime') {
     slot = (
-      <input
+      <PickerInput
+        key={field}
         ref={focusInPlace}
-        type="date"
-        value={info.watchDate || ''}
-        onChange={(e) => photo.updateMovieInfo({ watchDate: e.target.value })}
+        type={field === 'watchDate' ? 'date' : 'time'}
+        value={value}
+        emptyLabel={label}
+        onChange={(e) => setValue(e.target.value)}
         onKeyDown={onEnter}
         enterKeyHint={enterKeyHint}
-        aria-label="관람일"
+        aria-label={label}
         className={PANEL_INPUT_CLS}
       />
     );
@@ -562,7 +565,7 @@ export function InPlaceFieldEditor({ photo, field, wrapperEl, ticketEl, onField,
       <input
         key={field}
         ref={focusInPlace}
-        type={field === 'watchTime' ? 'time' : 'text'}
+        type="text"
         // runtime(러닝타임)만 정수 전용(#684) — bookingNo는 OCR 스키마가 구분자 보존을 요구해 제외.
         // 값이 순수 숫자(또는 빈 값)일 때만 numeric — KOBIS 자동 채움은 "169 MIN"처럼 문자가 섞여
         // 있어(kobisLookup.ts extractKobisActorsRuntime) 그 값을 고치는 중엔 문자 키패드가 필요하다(#685).
@@ -671,6 +674,7 @@ export function InPlaceFieldEditor({ photo, field, wrapperEl, ticketEl, onField,
               granularity={releaseGran}
               onChange={(reissueDate) => photo.updateMovieInfo({ reissueDate })}
               ariaLabel="재개봉일"
+              emptyLabel="재개봉일"
               className={PANEL_INPUT_CLS}
             />
           </div>

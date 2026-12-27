@@ -542,6 +542,71 @@ describe('필드가 바뀔 때 일시 상태 · 순회 경계', () => {
     expect(cur()).toBe('rating');
   });
 
+  // iOS는 날짜 · 시간 입력에 포커스만 가도 선택기를 띄워 티켓을 덮는다(K-01) — 터치에선 칸을 눌러야 열리게 포커스하지 않는다.
+  describe('날짜 · 시간 입력의 마운트 포커스', () => {
+    const nativeMatchMedia = window.matchMedia;
+    const setCoarse = (coarse: boolean) => {
+      window.matchMedia = ((q: string) => ({ matches: coarse && q === '(pointer: coarse)' })) as unknown as typeof window.matchMedia;
+    };
+    afterEach(() => {
+      window.matchMedia = nativeMatchMedia;
+    });
+    const focused = (label: string) => document.activeElement === screen.getByLabelText(label);
+
+    test.each([['releaseDate', '개봉일'], ['watchDate', '관람일'], ['watchTime', '관람 시간']] as const)(
+      '터치에서 %s는 포커스하지 않고 패널은 열린 채다, 마우스에선 포커스한다',
+      async (start, label) => {
+        setCoarse(true);
+        render(<StepHarness start={start} />);
+        await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+        expect(focused(label)).toBe(false);
+        expect(cur()).toBe(start);
+        cleanup();
+        setCoarse(false);
+        render(<StepHarness start={start} />);
+        expect(focused(label)).toBe(true);
+      },
+    );
+
+    test('빈 날짜 칸은 필드 이름을 보이고, 값이 들어와도 같은 입력이 남는다(열린 선택기가 안 닫힌다)', () => {
+      setCoarse(true);
+      render(<StepHarness start="watchDate" />);
+      const name = () => document.querySelector('[data-empty-picker]')?.textContent ?? null;
+      const input = screen.getByLabelText('관람일');
+      expect(name()).toBe('관람일');
+      fireEvent.change(input, { target: { value: '2026-12-27' } });
+      expect(name()).toBe(null);
+      expect(screen.getByLabelText('관람일') === input).toBe(true);
+    });
+
+    test("개봉일을 '연'으로만 적고 정밀도를 바꾸면, 보이는 칸이 비므로 이름을 보인다 · 재개봉일 칸도 같다", () => {
+      setCoarse(true);
+      render(<StepHarness start="releaseDate" />);
+      const names = () => Array.from(document.querySelectorAll('[data-empty-picker]'), (el) => el.textContent);
+      fireEvent.click(screen.getByRole('radio', { name: '연' }));
+      expect(names()).toEqual([]);
+      fireEvent.change(screen.getByLabelText('개봉일'), { target: { value: '2019' } });
+      fireEvent.click(screen.getByRole('radio', { name: '연·월' }));
+      expect(names()).toEqual(['개봉일']);
+      fireEvent.click(screen.getByRole('radio', { name: '연·월·일' }));
+      expect(names()).toEqual(['개봉일']);
+      fireEvent.click(screen.getByRole('button', { name: '재개봉' }));
+      expect(names()).toEqual(['개봉일', '재개봉일']);
+    });
+
+    test('터치에서 글자 입력의 Return으로 날짜에 와도 패널이 닫히지 않고, 되돌아가면 글자 입력은 포커스한다', async () => {
+      setCoarse(true);
+      render(<StepHarness start="titleOg" />);
+      expect(focused('원제')).toBe(true);
+      fireEvent.keyDown(screen.getByLabelText('원제'), { key: 'Enter' });
+      await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+      expect(cur()).toBe('releaseDate');
+      expect(focused('개봉일')).toBe(false);
+      navBtn('이전 항목');
+      expect(focused('원제')).toBe(true);
+    });
+  });
+
   test('평점 소수 입력의 Return도 이어진다 — 평점이 마지막 필드라 완료다', () => {
     render(<StepHarness start="rating" />);
     fireEvent.click(screen.getByRole('button', { name: '평점 소수 입력 토글' }));
