@@ -749,6 +749,9 @@ export function usePhototicket() {
       components: snap.components,
       fieldVisibility: snap.fieldVisibility,
     }));
+    // 실행 취소도 문서 편집이라 자동저장을 예약한다 — 안 하면 저장이 끝난 뒤의 실행 취소가 새로고침에 되살아나고,
+    // 자동저장이 켜진 동안은 메뉴에 임시저장도 없어 저장할 길이 없다.
+    setDirtyTick((t) => t + 1);
   }, [bumpMovieSelectionIfChanged]);
 
   // #310이 폐지했던 자동저장을 #436이 enabled 게이트 뒤에 되살린다 — 명시적 트리거(버튼 클릭)는 그대로 유지.
@@ -836,7 +839,7 @@ export function usePhototicket() {
 
   // 디바운스 타이머 콜백이 항상 최신 saveDraft를 호출하도록 하는 latest-ref 패턴 — 매 렌더 갱신.
   // dirtyTick은 "언제 예약할지"만 게이팅하고, 실행 시점엔 이 ref로 그 사이 바뀐 최신 state를
-  // 저장한다. restoreSnapshot(undo/redo)처럼 dirtyTick을 안 올리는 갱신도 이 ref엔 반영되므로,
+  // 저장한다. 문서 리셋처럼 dirtyTick을 안 올리는 갱신도 이 ref엔 반영되므로,
   // 예약된 타이머가 undo 이전 옛 state를 저장하는 사고를 막는다(claude-review PR #488 2차 P1).
   const saveDraftRef = useRef(saveDraft);
   saveDraftRef.current = saveDraft;
@@ -859,7 +862,7 @@ export function usePhototicket() {
   // 자동저장 디바운스 effect(#436) — dirtyTick(실사용자 편집만 증가)이 "언제 예약할지"의 게이트다.
   // clearDraft/마운트 복원도 movieInfo 등을 바꾸지만 dirtyTick은 그대로라 재발동하지 않는다
   // (claude-review PR #488 1차 P1). dirtyTick===0(아직 편집 없음)이면 마운트 직후에도 발동 안 함.
-  // 실행 시점엔 saveDraftRef로 항상 최신 state를 저장하므로, undo/redo처럼 dirtyTick을 안 올리는
+  // 실행 시점엔 saveDraftRef로 항상 최신 state를 저장하므로, 문서 리셋처럼 dirtyTick을 안 올리는
   // 변경이 예약 중에 끼어들어도 그 옛 state가 아니라 최신 state가 저장된다(2차 P1). 편집 직후
   // clearDraft가 오면 예약된 타이머 자체를 clearDraft가 직접 취소해 지운 키가 재생성되지 않는다.
   //

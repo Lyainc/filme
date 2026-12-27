@@ -407,18 +407,32 @@ describe('#310 usePhototicket saveDraft/clearDraft', () => {
     act(() => {
       result.current.updateMovieInfo({ title: '기생충' });
     });
-    // 디바운스(1000ms)가 끝나기 전에 undo가 끼어든다 — restoreSnapshot은 dirtyTick을 안 올려
-    // effect가 재예약되지 않으므로, 편집 시점에 예약된 타이머가 그대로 살아있다.
+    // 디바운스(1000ms)가 끝나기 전에 undo가 끼어든다 — undo도 편집이라 그때부터 다시 1000ms를 센다.
     act(() => jest.advanceTimersByTime(500));
     act(() => {
       result.current.restoreSnapshot(initialSnapshot);
     });
     expect(result.current.state.movieInfo.title).toBe('');
 
-    // 원래 타이머가 마저 발동 — saveDraftRef 덕분에 undo 이전('기생충')이 아니라 최신('')이 저장돼야 한다.
-    act(() => jest.advanceTimersByTime(500));
+    // undo 이전('기생충')이 아니라 최신('')이 저장돼야 한다.
+    act(() => jest.advanceTimersByTime(1000));
     const saved = JSON.parse(window.localStorage.getItem(KEY) || '{}');
     expect(saved.movieInfo?.title).toBe('');
+  });
+
+  test('자동저장이 끝난 뒤 실행 취소해도 다시 저장된다 — 새로고침에 취소한 편집이 되살아나지 않는다', () => {
+    jest.useFakeTimers();
+    const { result } = renderHook(() => usePhototicket());
+    const { movieInfo, components, fieldVisibility } = result.current.state;
+    const savedTitle = () => JSON.parse(window.localStorage.getItem(KEY) || '{}').movieInfo?.title;
+
+    act(() => result.current.updateMovieInfo({ title: '기생충' }));
+    act(() => jest.advanceTimersByTime(1000));
+    expect(savedTitle()).toBe('기생충');
+
+    act(() => result.current.restoreSnapshot({ movieInfo, components, fieldVisibility }));
+    act(() => jest.advanceTimersByTime(1000));
+    expect(savedTitle()).toBe('');
   });
 
   test('clearDraft()는 chain·format 로고 blob: URL도 revoke한다(poster와 동일 취급)', () => {
