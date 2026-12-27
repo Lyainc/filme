@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { MovieInfo, TicketComponents } from '@/types';
 import { runOcr } from '@/utils/ocr';
-import { triggerKobisLookup } from '@/utils/kobisLookup';
+import { clearPreviousMovie, triggerKobisLookup } from '@/utils/kobisLookup';
 import { ALLOWED_MIME, MAX_BYTES, chainLabelFor } from '@/utils/ocrConstants';
 import { STAMP_LABEL_MAX } from '@/constants/fields';
 import { useMatchMedia } from '@/hooks/useMatchMedia';
@@ -233,8 +233,10 @@ export function OcrUploadCard({
       // onOcrApply(랜딩의 문서 리셋) 뒤라야 새 문서 기준이 된다.
       const epoch = ++ocrEpochRef.current;
       const applyKobis = captureMovieSelection();
-      triggerKobisLookup(title).then((kobisInfo) => {
+      triggerKobisLookup(title).then((found) => {
         if (epoch !== ocrEpochRef.current) return;
+        // 제목은 이 보강이 처음 쓰므로 지금 문서의 영화가 곧 이전 영화다(#871).
+        const kobisInfo = clearPreviousMovie(found, latestRef.current.currentInfo, currentInfo);
         // 버려진 보강은 스냅샷의 KOBIS 키도 거둔다(#801) — 안 그러면 되돌리기가 OCR이 쓰지도 않은
         // 사용자 선택을 OCR 전 값으로 되돌린다. epoch 비교 뒤라 새 실행·undo의 스냅샷은 안 건드린다.
         if (!applyKobis(kobisInfo)) {

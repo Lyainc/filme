@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, mock, spyOn } from 'bun:test';
-import { triggerKobisLookup, clearKobisLookupCache } from '@/utils/kobisLookup';
+import { clearPreviousMovie, triggerKobisLookup, clearKobisLookupCache } from '@/utils/kobisLookup';
 
 const BASE_MOVIE = {
   movieCd: 'M001',
@@ -183,5 +183,26 @@ describe('triggerKobisLookup — dedup cache', () => {
 
     spyOn(global, 'fetch').mockImplementation(mockFetch([BASE_MOVIE], DETAIL_KOR) as unknown as typeof fetch);
     expect((await triggerKobisLookup('인터스텔라')).runtime).toBe('169 MIN');
+  });
+});
+
+describe('clearPreviousMovie (#871)', () => {
+  const found = { title: '듄: 파트 2', movieCd: 'B', titleOg: 'Dune: Part Two' };
+  const cleared = { titleOg: 'Dune: Part Two', releaseDate: '', actors: '', runtime: '' };
+
+  it.each([
+    ['movieCd가 다르다', { title: '듄: 파트 2', movieCd: 'A' }, true],
+    ['movieCd가 같다', { title: '듄 2', movieCd: 'B' }, false],
+    ['movieCd 없이 제목이 다르다', { title: '괴물' }, true],
+    ['movieCd 없이 제목이 띄어쓰기만 다르다', { title: '듄:파트2 ' }, false],
+    ['movieCd 없이 제목이 문장부호만 다르다', { title: '듄 - 파트2' }, false],
+    ['이전 제목이 비었다', { title: ' ' }, false],
+  ])('%s', (_, prev, clears) => {
+    expect(clearPreviousMovie(found, prev, prev)).toEqual(clears ? { ...found, ...cleared } : found);
+  });
+
+  it('영화를 못 찾았으면(movieCd 없음) 아무것도 비우지 않는다', () => {
+    const prev = { title: '듄', movieCd: 'A' };
+    expect(clearPreviousMovie({ title: '괴물' }, prev, prev)).toEqual({ title: '괴물' });
   });
 });

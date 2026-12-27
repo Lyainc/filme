@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { OCR_KOBIS_FIELDS, type OcrDirectField } from '@/components/v2/OcrUploadCard';
+import { OCR_KOBIS_FIELDS, OCR_KOBIS_SHOWN_FIELDS, type OcrDirectField } from '@/components/v2/OcrUploadCard';
 import type { MovieInfo, TicketComponents } from '@/types';
 import { capSeatTokens, type usePhototicket } from '@/hooks/usePhototicket';
 
@@ -48,8 +48,11 @@ export interface UseOcrUndo {
    * 되돌릴 게 하나도 안 남으면(movieInfo·스탬프 둘 다) null이라 배너가 닫힌다(#814).
    */
   snapshot: Partial<MovieInfo> | null;
-  /** 되돌리기가 아직 되돌릴 스탬프(체인·포맷) 수 — 직접 필드 없이 스탬프만 남은 배너 카운트용(#814). */
-  stampCount: number;
+  /**
+   * 되돌리기가 아직 되돌릴 항목 수(직접 필드 제외) — 스탬프(체인·포맷)와 보강이 **채운** 영화 정보(#814·#855). 이전 영화의
+   * 값을 비우기만 한 칸(#871)은 되돌리기 대상이지만 "자동 입력"이 아니라 안 센다.
+   */
+  itemCount: number;
   /**
    * cancel(undo) 시 증가시켜 in-flight KOBIS fetch를 무효화 — revert 후 폼을 다시 채우지 못하게.
    * confirm에선 안 올린다: confirm은 주입을 수락하고, KOBIS 보강(title 자체를 나르는)은 계속 착지해야 한다.
@@ -190,6 +193,7 @@ export function useOcrUndo(photo: ReturnType<typeof usePhototicket>): UseOcrUndo
     : {};
   const stampCount = Number('chainLabel' in components || 'chainVisible' in components)
     + Number('formatLabel' in components || 'formatVisible' in components);
+  const movieCount = info ? OCR_KOBIS_SHOWN_FIELDS.filter((key) => key in info && undo?.applied[key] !== '').length : 0;
   const hasRevertible = !!info && (Object.keys(info).length > 0 || Object.keys(components).length > 0);
   // 남은 게 없어지면 확인처럼 스냅샷을 실제로 버린다 — 계산으로만 숨기면 사용자가 OCR 값과 같은 값을 다시
   // 치는 순간 배너와 옛 되돌리기가 되살아난다(PR 리뷰). epoch는 안 올린다: 진행 중인 KOBIS 보강은 스냅샷에
@@ -206,7 +210,7 @@ export function useOcrUndo(photo: ReturnType<typeof usePhototicket>): UseOcrUndo
       ? new Set(Array.from(filledFields).filter((k) => !isEdited(k, undo.applied, photo.state.movieInfo)))
       : filledFields,
     snapshot: hasRevertible ? info : null,
-    stampCount,
+    itemCount: stampCount + movieCount,
     epochRef,
     apply,
     cancel,
