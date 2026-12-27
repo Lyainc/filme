@@ -1,7 +1,7 @@
 /**
  * #315 → #826 S2 D09 회귀 테스트 — MobileEditorShell 편집 메뉴 시트.
  *
- * 카드 두 장(설정: 빈 항목 표시 · 테마 · 자동저장 / 문서: 스크린샷으로 자동입력 · 임시저장 · 초기화), 행 44, 머리줄 없음.
+ * 카드 두 장(설정: 빈 항목 표시 · 테마 · 자동저장 / 문서: 스크린샷으로 자동입력 · 임시저장(자동저장 꺼짐일 때만) · 초기화), 행 44, 머리줄 없음.
  * 닫기는 바깥(스크림) 탭 · ⋯ 재탭 · Escape이고 role=dialog + aria-modal, 열면 첫 행으로 포커스, 닫으면 ⋯로 돌아온다.
  * 포스터 교체 · 재크롭 · 고급 설정 · 다크모드 토글 행은 없다(포스터는 도크 사진 모드, 테마는 3갈래 라디오).
  * 'OCR 행'은 mobileEditorShellOcrEntryConsolidation이 runOcr 모킹과 함께 잠근다.
@@ -30,6 +30,8 @@ const CLEAR_GUARD_WAIT_MS = 380;
 const menuButton = () => screen.getByRole('button', { name: '편집 메뉴' });
 const menu = () => screen.getByRole('dialog', { name: '편집 메뉴' });
 const menuClosed = () => screen.queryByRole('dialog', { name: '편집 메뉴' }) === null;
+// 임시저장 행은 자동저장이 꺼졌을 때만 선다.
+const autoSaveSwitch = () => screen.getByRole('switch', { name: /^자동저장/ });
 
 function Harness() {
   const photo = usePhototicket();
@@ -129,6 +131,7 @@ describe('편집 메뉴 시트 (#826 S2 D09)', () => {
 
     act(() => menuButton().blur());
     await user.click(menuButton());
+    await user.click(autoSaveSwitch());
     await user.click(within(menu()).getByRole('button', { name: '임시저장' }));
     expect(menuClosed()).toBe(true);
     expect(onTrigger()).toBe(false);
@@ -149,7 +152,7 @@ describe('편집 메뉴 시트 (#826 S2 D09)', () => {
     expect(document.activeElement === last).toBe(true);
   });
 
-  test('행은 설정 3(빈 항목 표시 · 테마 · 자동저장) + 문서 3(스크린샷으로 자동입력 · 임시저장 · 초기화)이고, 포스터 · 고급 설정 · 다크모드 행은 없다', async () => {
+  test('행은 설정 3(빈 항목 표시 · 테마 · 자동저장) + 문서 2(스크린샷으로 자동입력 · 초기화, 자동저장을 끄면 임시저장까지 3)이고, 포스터 · 고급 설정 · 다크모드 행은 없다', async () => {
     const user = userEvent.setup();
     render(<Harness />);
     leaveLanding();
@@ -163,8 +166,11 @@ describe('편집 메뉴 시트 (#826 S2 D09)', () => {
 
     const doc = within(screen.getByRole('group', { name: '문서' }));
     expect(doc.getByRole('button', { name: '스크린샷으로 자동입력' })).toBeTruthy();
-    expect(doc.getByRole('button', { name: '임시저장' })).toBeTruthy();
+    expect(doc.queryByRole('button', { name: '임시저장' }) === null).toBe(true);
     expect(doc.getByRole('button', { name: '초기화' })).toBeTruthy();
+
+    await user.click(autoSaveSwitch());
+    expect(doc.getByRole('button', { name: '임시저장' })).toBeTruthy();
 
     for (const gone of ['포스터 교체', '포스터 추가', '재크롭', '고급 설정', '다크모드']) {
       expect(within(menu()).queryByText(gone) === null).toBe(true);
@@ -177,9 +183,11 @@ describe('편집 메뉴 시트 (#826 S2 D09)', () => {
     leaveLanding();
     await user.click(menuButton());
 
-    const rows = Array.from(menu().querySelectorAll('button')).filter((b) => b.getAttribute('role') !== 'radio');
-    expect(rows.length).toBe(5);
-    for (const row of rows) expect(row.classList.contains('min-h-touch')).toBe(true);
+    const rows = () => Array.from(menu().querySelectorAll('button')).filter((b) => b.getAttribute('role') !== 'radio');
+    expect(rows().length).toBe(4);
+    await user.click(autoSaveSwitch());
+    expect(rows().length).toBe(5);
+    for (const row of rows()) expect(row.classList.contains('min-h-touch')).toBe(true);
     expect(menu().querySelectorAll('svg').length).toBe(0); // 리딩 아이콘 없음
   });
 
@@ -327,7 +335,7 @@ describe('자동저장 행 (#826 S2 D09)', () => {
 });
 
 describe('문서 카드: 임시저장 · 초기화', () => {
-  test('업로드 전에도 임시저장/초기화는 노출된다(#310) — 포스터 전용 액션과 달리 게이팅하지 않는다', async () => {
+  test('업로드 전에도 임시저장(자동저장 꺼짐)/초기화는 노출된다(#310) — 포스터 전용 액션과 달리 게이팅하지 않는다', async () => {
     // 포스터(croppedImageUrl)는 새로고침에 안 남지만 movieInfo 등 나머지는 복원되므로(#310이 고치려는
     // 시나리오 자체), 포스터 재업로드 전에도 초기화에 닿을 수 있어야 한다.
     const user = userEvent.setup();
@@ -335,8 +343,10 @@ describe('문서 카드: 임시저장 · 초기화', () => {
     leaveLanding();
     await user.click(menuButton());
 
-    expect(screen.getByRole('button', { name: '임시저장' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '초기화' })).toBeTruthy();
+
+    await user.click(autoSaveSwitch());
+    expect(screen.getByRole('button', { name: '임시저장' })).toBeTruthy();
   });
 
   test('초기화(#310): 포스터 없이 복원된 stale 값만 있어도 초기화로 지워진다(핵심 시나리오 — 새로고침 직후)', async () => {
@@ -364,6 +374,7 @@ describe('문서 카드: 임시저장 · 초기화', () => {
     fireEvent.click(screen.getByText('seed'));
     await user.click(menuButton());
 
+    await user.click(autoSaveSwitch());
     await user.click(screen.getByRole('button', { name: '임시저장' }));
 
     expect(menuClosed()).toBe(true);

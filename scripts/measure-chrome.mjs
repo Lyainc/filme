@@ -487,6 +487,8 @@ try {
   await bannerPage.evaluate(() =>
     [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === '편집 메뉴').click(),
   );
+  // 임시저장 행은 자동저장이 꺼졌을 때만 선다.
+  await bannerPage.evaluate(() => document.querySelector('[role="switch"][aria-label^="자동저장"]').click());
   await bannerPage.evaluate(() =>
     [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === '임시저장').click(),
   );

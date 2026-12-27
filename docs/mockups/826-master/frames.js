@@ -269,12 +269,12 @@
   }
   F({ id: 'K-04', page: 'input', name: '날짜 입력', comps: ['C-INP', 'C-FLD', 'C-ACC'],
     variants: [
-      { st: '관람일', html: kb('date', '관람일', irow(inp('관람일', 'k4', ' type="date" value="2026-11-15"', { noph: true })) + optrow('관람일', radios(DATE_FMT, DATE_FMT[0], '관람일 표기')), 'text') },
-      { st: '개봉일', html: kb('date', '개봉일', irow(inp('개봉일', 'k4b', ' type="date" value="2024-05-01"', { noph: true })) + releaseOpts(false), 'text') },
-      { st: '개봉일 · 재개봉', html: kb('date', '개봉일', irow(inp('개봉일', 'k4c', ' type="date" value="2024-05-01"', { noph: true })) + releaseOpts('reissue') + '<div class="c-krow">' + inp('재개봉일', 'k4d', ' type="date" value="2025-10-01"', { blur: true, noph: true }) + '<span class="t-meta">2025.10.01.</span><button class="c-ib" role="switch" aria-checked="true" aria-label="재개봉일 티켓에 표시" style="color:var(--pr-ink)">' + i('eye') + '</button></div>', 'text') },
+      { st: '관람일', html: kb('date', '관람일', irow(inp('관람일', 'k4', ' type="date" value="2026-11-15"', { blur: true, noph: true })) + optrow('관람일', radios(DATE_FMT, DATE_FMT[0], '관람일 표기')), 'none') },
+      { st: '개봉일', html: kb('date', '개봉일', irow(inp('개봉일', 'k4b', ' type="date" value="2024-05-01"', { blur: true, noph: true })) + releaseOpts(false), 'none') },
+      { st: '개봉일 · 재개봉', html: kb('date', '개봉일', irow(inp('개봉일', 'k4c', ' type="date" value="2024-05-01"', { blur: true, noph: true })) + releaseOpts('reissue') + '<div class="c-krow">' + inp('재개봉일', 'k4d', ' type="date" value="2025-10-01"', { blur: true, noph: true }) + '<span class="t-meta">2025.10.01.</span><button class="c-ib" role="switch" aria-checked="true" aria-label="재개봉일 티켓에 표시" style="color:var(--pr-ink)">' + i('eye') + '</button></div>', 'none') },
       { st: '개봉일 · 표기 목록', html: kb('date', '개봉일', irow(inp('개봉일', 'k4e', ' type="date" value="2024-05-01"', { blur: true, noph: true })) + releaseOpts(true) + plist('개봉일 표기', [['점', '2024.05.01.'], ['하이픈', '2024-05-01'], ['영문 약어', '01·MAY·2024'], ['영문', 'May 1, 2024']], '점'), 'none') }
     ],
-    states: ['관람일은 둘째 줄에 표기 네 가지 칩이에요.', '개봉일은 옵션 한 줄: 정밀도 세그먼트 · 지금 표기로 쓴 날짜(누르면 키보드 자리에 표기 목록) · 재개봉 토글(D16 3-A). 정밀도가 "연"이면 네 표기가 같아 표기 버튼이 꺼져요.', '"재개봉"을 켜면 재개봉일 줄이 하나 더 생기고, 정보 목록에 행이 없어서 표시 토글(눈)이 여기 남는 유일한 예외예요(D14-1).'], flow: [['닫기', 'K-08', '']], notes: ['옛 DateSheet를 입력 패널 둘째 줄로 옮겼어요.'] });
+    states: ['터치 기기에서는 날짜 · 시간 필드(개봉일 연월일 · 연월, 관람일, 관람 시간)에 와도 입력에 포커스를 주지 않아 선택기가 저절로 열리지 않고 키보드는 내려가요. 칸을 눌러야 열려요. 빈 칸은 글자 입력처럼 필드 이름을 보여요. 개봉일 정밀도 "연"은 숫자 입력이라 포커스하고, 마우스 환경은 모두 포커스해요(D27).', '관람일은 둘째 줄에 표기 네 가지 칩이에요.', '개봉일은 옵션 한 줄: 정밀도 세그먼트 · 지금 표기로 쓴 날짜(누르면 키보드 자리에 표기 목록) · 재개봉 토글(D16 3-A). 정밀도가 "연"이면 네 표기가 같아 표기 버튼이 꺼져요.', '"재개봉"을 켜면 재개봉일 줄이 하나 더 생기고, 정보 목록에 행이 없어서 표시 토글(눈)이 여기 남는 유일한 예외예요(D14-1).'], flow: [['닫기', 'K-08', '']], notes: ['옛 DateSheet를 입력 패널 둘째 줄로 옮겼어요.'] });
   function stars(n) {
     return '<div class="c-stars" role="radiogroup" aria-label="별점">' + [1, 2, 3, 4, 5].map(function (k) { return '<button role="radio" aria-checked="' + (k <= n) + '" aria-label="' + k + '점" style="color:' + (k <= n ? 'var(--pr-accent)' : 'var(--pr-hair-strong)') + '">' + i('star', k <= n ? ' style="fill:currentColor"' : '') + '</button>'; }).join('') + '</div>';
   }
@@ -334,14 +334,14 @@
       '<div class="c-mcard" role="group" aria-label="설정">' + sw('빈 항목 표시', false) +
       '<div class="c-mi" role="radiogroup" aria-label="테마"><span class="lb">테마</span><span class="seg"><button role="radio" aria-checked="true" class="on">시스템</button><button role="radio" aria-checked="false" tabindex="-1">라이트</button><button role="radio" aria-checked="false" tabindex="-1">다크</button></span></div>' +
       sw('자동저장', !o.autoOff, o.autoOff ? '자동저장 꺼짐' : '자동저장 켜짐', o.autoOff ? '' : '11:42 저장') + '</div>' +
-      '<div class="c-mcard" role="group" aria-label="문서"><button class="c-mi"><span class="lb">스크린샷으로 자동입력</span></button><button class="c-mi"><span class="lb">임시저장</span></button>' +
+      '<div class="c-mcard" role="group" aria-label="문서"><button class="c-mi"><span class="lb">스크린샷으로 자동입력</span></button>' + (o.autoOff ? '<button class="c-mi"><span class="lb">임시저장</span></button>' : '') +
       '<button class="c-mi' + (o.armed ? ' armed' : '') + '"><span class="lb">' + (o.armed ? '한 번 더 눌러 전체 삭제' : '초기화') + '</span></button></div></div>';
     return S.phone(tb({ menuOpen: true }) + S.canvas({}) + design('무드', S.thumbs('minimal')) + sheet);
   }
   F({ id: 'M-01', page: 'menu', name: '메뉴 시트', comps: ['C-MENU', 'C-SWT', 'C-SEG'],
     variants: [{ st: '기본', html: menu({}) }, { st: '초기화 확인 대기', html: menu({ armed: true }) }, { st: '자동저장 꺼짐', html: menu({ autoOff: true }) }],
-    states: ['카드 두 장: 설정(빈 항목 표시 · 테마 · 자동저장) / 문서(스크린샷으로 자동입력 · 임시저장 · 초기화). 행 44, 머리줄 · 닫기 버튼 없음(D09).', '닫기는 시트 밖 탭 · ⋯ 다시 누르기 · Escape예요. 스크림은 상단 줄 아래부터 덮어서 ⋯가 늘 눌려요.', '초기화는 2탭 arm 유지(3.2초, 첫 탭 뒤 350ms 무시, 메뉴 닫으면 해제). 잠긴 문구 그대로.', '포스터 교체 · 재크롭 · 고급 설정 행은 없어요(D06). 포스터는 사진 모드가 맡아요.'],
-    flow: [['스크린샷으로 자동입력', 'E-02 · E-05', '인식'], ['임시저장', 'M-02', '"임시저장했어요"'], ['초기화 두 번', 'L-01', '"초기화했어요"'], ['⋯ · 밖 탭 · Escape', 'E-01', '닫기']], notes: [] });
+    states: ['카드 두 장: 설정(빈 항목 표시 · 테마 · 자동저장) / 문서(스크린샷으로 자동입력 · 초기화, 자동저장을 끄면 임시저장 행이 바로 나타나요). 행 44, 머리줄 · 닫기 버튼 없음(D09).', '닫기는 시트 밖 탭 · ⋯ 다시 누르기 · Escape예요. 스크림은 상단 줄 아래부터 덮어서 ⋯가 늘 눌려요.', '초기화는 2탭 arm 유지(3.2초, 첫 탭 뒤 350ms 무시, 메뉴 닫으면 해제). 잠긴 문구 그대로.', '포스터 교체 · 재크롭 · 고급 설정 행은 없어요(D06). 포스터는 사진 모드가 맡아요.'],
+    flow: [['스크린샷으로 자동입력', 'E-02 · E-05', '인식'], ['임시저장(자동저장 꺼짐)', 'M-02', '"임시저장했어요"'], ['초기화 두 번', 'L-01', '"초기화했어요"'], ['⋯ · 밖 탭 · Escape', 'E-01', '닫기']], notes: [] });
   F({ id: 'M-02', page: 'menu', name: '저장 통보·실패', comps: ['C-TST'],
     variants: [
       { st: '기본 · 임시저장함', html: ed({ dock: design('무드', S.thumbs('minimal')), toast: S.toast('임시저장했어요', { bottom: 12 }) }) },
