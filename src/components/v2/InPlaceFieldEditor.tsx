@@ -9,6 +9,7 @@ import { formatDate } from '@/utils/dateFormat';
 import { handleRadioGroupKeyDown } from '@/utils/radioGroupKeyboard';
 import { inputVariants, pressableVariants } from '@/components/ui/variants';
 import { useKobisSearch } from '@/hooks/useKobisSearch';
+import { clearPreviousMovie } from '@/utils/kobisLookup';
 import { useLogoCrop } from '@/hooks/useLogoCrop';
 import { useRatingPicker } from '@/components/v2/pickers/RatingPicker';
 import { useKeyboardBox } from '@/hooks/useInputKeyboard';
@@ -263,6 +264,20 @@ function PanelListbox<V extends string>({
   );
 }
 
+/** 실패는 [무슨 일] 한 문장 + 다음 행동은 그 자리 버튼(#826 결정 8). */
+function FailureRow({ message, actionLabel, onAction }: { message: string; actionLabel: string; onAction?: () => void }) {
+  return (
+    <div className="flex min-h-touch items-center gap-2">
+      <p role="alert" className="flex-1 text-body text-warn">{message}</p>
+      {onAction && (
+        <button type="button" onPointerDown={keepFocus} onClick={onAction} className={cn(OPT_CLS, 'border-hair-strong text-ink')}>
+          {actionLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * 정밀도 세그먼트(D16 3-A) — 한 덩어리 상자 안 세 칸, radiogroup. 보이는 상자는 36, 누르는 높이는 44다.
  */
@@ -419,8 +434,17 @@ export function InPlaceFieldEditor({ photo, field, wrapperEl, ticketEl, onField,
       ? String(info[infoKey] ?? '')
       : '';
 
+  // 제목을 치는 순간 movieCd가 지워지므로, 다른 영화인지는 '제목 칸을 열 때의 영화'와 견준다(#876).
+  const movieBaseRef = useRef({ title: info.title, movieCd: info.movieCd });
+  if (field !== 'title' || info.movieCd) movieBaseRef.current = { title: info.title, movieCd: info.movieCd };
+
   // KOBIS 검색(제목) — 공용 훅(#242 drift 방지).
-  const kobis = useKobisSearch({ apply: photo.beginMovieSelection });
+  const kobis = useKobisSearch({
+    apply: (found) => {
+      const base = movieBaseRef.current;
+      return photo.beginMovieSelection(clearPreviousMovie(found, base, base));
+    },
+  });
   // 편집기는 필드가 바뀌어도 살아 있다 — 제목을 떠나면 목록을 닫아 돌아왔을 때 지난 검색이 다시 뜨지 않게 한다.
   useEffect(() => {
     if (field !== 'title') kobis.setOpen(false);
@@ -598,16 +622,13 @@ export function InPlaceFieldEditor({ photo, field, wrapperEl, ticketEl, onField,
     } else if (kobis.noResults) {
       rows.push(<p key="k" role="status" className="py-2 text-body text-ink-2">{kobis.error}</p>);
     } else if (kobis.error) {
-      // 실패는 [무슨 일] 한 문장 + 다음 행동은 그 자리 버튼(#826 결정 8).
       rows.push(
-        <div key="k" className="flex min-h-touch items-center gap-2">
-          <p role="alert" className="flex-1 text-body text-warn">{kobis.error}</p>
-          {info.title.trim() && (
-            <button type="button" onPointerDown={keepFocus} onClick={() => kobis.runSearch(info.title.trim())} className={cn(OPT_CLS, 'border-hair-strong text-ink')}>
-            다시 검색
-          </button>
-          )}
-        </div>
+        <FailureRow
+          key="k"
+          message={kobis.error}
+          actionLabel="다시 검색"
+          onAction={info.title.trim() ? () => kobis.runSearch(info.title.trim()) : undefined}
+        />
       );
     } else if (kobis.results.length > 0) {
       // 보이는 높이는 3행까지(행당 ~82.5px 실측, #476) — 넘치면 목록 안에서 스크롤한다. 고르면 open이 닫혀 한 줄로 돌아온다.
@@ -621,6 +642,14 @@ export function InPlaceFieldEditor({ photo, field, wrapperEl, ticketEl, onField,
         />
       );
     }
+  } else if (field === 'title' && kobis.detailFailure && kobis.detailFailure.movieCd === info.movieCd) {
+    rows.push(
+      kobis.loading ? (
+        <p key="k" role="status" className="py-2 text-body text-ink-2">검색 중…</p>
+      ) : (
+        <FailureRow key="k" message="출연 · 러닝타임을 불러오지 못했어요" actionLabel="다시 시도" onAction={kobis.detailFailure.retry} />
+      )
+    );
   } else if (field === 'rating') {
     rows.push(<div key="stars">{rating.stars}</div>);
   } else if (field === 'watchDate') {

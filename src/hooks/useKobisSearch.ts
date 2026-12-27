@@ -52,6 +52,8 @@ export interface UseKobisSearch {
   runSearch: (term: string) => void;
   /** 결과 선택 → 기본 필드 반영 + detail 경합 가드로 배우/러닝타임 보강. */
   selectMovie: (movie: KobisMovie) => void;
+  /** 상세(출연 · 러닝타임)를 못 받은 선택과 그 상세만 다시 부르는 함수(#876). 다시 부르는 동안에도 남아 있다. */
+  detailFailure: { movieCd: string; retry: () => void } | null;
 }
 
 export function useKobisSearch({ apply, messages: overrides }: UseKobisSearchOptions): UseKobisSearch {
@@ -61,6 +63,7 @@ export function useKobisSearch({ apply, messages: overrides }: UseKobisSearchOpt
   const [error, setError] = useState('');
   const [noResults, setNoResults] = useState(false);
   const [open, setOpen] = useState(false);
+  const [detailFailure, setDetailFailure] = useState<UseKobisSearch['detailFailure']>(null);
 
   const cacheRef = useRef<Map<string, KobisMovie[]>>(new Map());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -89,6 +92,8 @@ export function useKobisSearch({ apply, messages: overrides }: UseKobisSearchOpt
       }
       return;
     }
+
+    setDetailFailure(null);
 
     if (cacheRef.current.has(term)) {
       // in-flight fetch를 중단해 stale 응답이 캐시 결과를 덮지 못하게.
@@ -137,6 +142,7 @@ export function useKobisSearch({ apply, messages: overrides }: UseKobisSearchOpt
 
   function scheduleSearch(term: string) {
     clearDebounce();
+    setDetailFailure(null); // 제목을 고치면 그 선택은 끝났다 — 실행 취소로 돌아와도 상세 적용기는 이미 버려져 있다.
     if (!term) {
       setOpen(false);
       return;
@@ -149,31 +155,39 @@ export function useKobisSearch({ apply, messages: overrides }: UseKobisSearchOpt
     search(term);
   }
 
-  async function selectMovie(movie: KobisMovie) {
+  function selectMovie(movie: KobisMovie) {
     const iso = openDtToIso(movie.openDt);
+    // 값이 있는 키만 싣는다 — 같은 영화를 다시 고르거나 처음 고를 때 직접 적은 값을 빈 값으로 덮지 않는다(#876).
     const applyDetail = apply({
       title: movie.movieNm,
-      titleOg: movie.movieNmEn || '',
-      releaseDate: iso,
-      releaseDateGranularity: iso ? 'date' : undefined,
+      ...(movie.movieNmEn ? { titleOg: movie.movieNmEn } : {}),
+      ...(iso ? { releaseDate: iso, releaseDateGranularity: 'date' as const } : {}),
       movieCd: movie.movieCd,
     });
     setOpen(false);
+    setDetailFailure(null);
+    loadDetail(movie.movieCd, applyDetail);
+  }
 
+  async function loadDetail(movieCd: string, applyDetail: (detail: Partial<MovieInfo>) => void) {
     const runId = ++detailRunRef.current;
     try {
       setLoading(true);
-      const res = await fetch(`/api/kobis/detail?movieCd=${movie.movieCd}`);
+      const res = await fetch(`/api/kobis/detail?movieCd=${movieCd}`);
       if (detailRunRef.current !== runId) return; // stale — 더 최근 선택이 인수
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(`KOBIS detail ${res.status}`);
       const data = await res.json();
       if (detailRunRef.current !== runId) return;
       const detail = data.movieInfoResult?.movieInfo;
-      if (!detail) return;
+      if (!detail) throw new Error('KOBIS detail empty');
       const { actors, runtime } = extractKobisActorsRuntime(detail);
-      applyDetail({ actors, ...(runtime ? { runtime } : {}) });
+      applyDetail({ ...(actors ? { actors } : {}), ...(runtime ? { runtime } : {}) });
+      setDetailFailure(null);
     } catch (e) {
       console.error('영화 상세 정보 검색 오류:', e);
+      if (detailRunRef.current === runId) {
+        setDetailFailure({ movieCd, retry: () => loadDetail(movieCd, applyDetail) });
+      }
     } finally {
       // 최신 선택만 loading 플래그를 내린다.
       if (detailRunRef.current === runId) {
@@ -182,5 +196,5 @@ export function useKobisSearch({ apply, messages: overrides }: UseKobisSearchOpt
     }
   }
 
-  return { results, loading, error, noResults, open, setOpen, scheduleSearch, runSearch, selectMovie };
+  return { results, loading, error, noResults, open, setOpen, scheduleSearch, runSearch, selectMovie, detailFailure };
 }

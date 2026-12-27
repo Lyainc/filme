@@ -122,6 +122,13 @@ function MobileHarness() {
       <button type="button" onClick={() => photo.updateMovieInfo({ titleOg: '사용자가 고친 원제' })}>
         seed-user-edit-titleog
       </button>
+      {/* #876 전용 — 재개봉 두 칸을 적어 둔 상태, 그리고 검색으로 또 다른 영화를 직접 고른 것. */}
+      <button type="button" onClick={() => photo.updateMovieInfo({ isReissue: true, reissueDate: '2020-01-01' })}>
+        seed-reissue
+      </button>
+      <button type="button" onClick={() => photo.beginMovieSelection({ title: '직접 고른 영화', movieCd: '999' })}>
+        seed-user-pick-movie
+      </button>
       <MobileEditorShell
         photo={photo}
         canExport
@@ -1050,6 +1057,55 @@ describe('편집 중 다른 영화를 자동입력하면 이전 영화의 정보
     expect(captured.movieInfo.titleOg).toBe('사용자가 고친 원제');
     expect(captured.movieInfo.actors).toBe('Ralph Fiennes');
     expect(captured.movieInfo.runtime).toBe('99 MIN');
+  });
+
+  const reissue = () => {
+    const { isReissue, reissueDate } = captured.movieInfo;
+    return { isReissue, reissueDate };
+  };
+
+  test('다른 영화면 재개봉 두 칸도 비우고(배너 항목 수 밖), 되돌리면 돌아온다 (#876)', async () => {
+    const user = userEvent.setup();
+    await startWithMovieA(user);
+    await user.click(screen.getByText('seed-reissue'));
+    stubKobis([OTHER]);
+    await recognize(user, OTHER.movieNm);
+    await waitFor(() => expect(captured.movieInfo.movieCd).toBe(OTHER.movieCd));
+    expect(reissue()).toEqual({ isReissue: false, reissueDate: '' });
+
+    await user.click(screen.getByText('seed-draft-theater')); // 제목을 고치면 채운 것 중 개봉일만 남는다
+    expect(banner()).toContain('1개 항목이 자동 입력되었어요.');
+    await user.click(screen.getByRole('button', { name: '되돌리기' }));
+    expect(reissue()).toEqual({ isReissue: true, reissueDate: '2020-01-01' });
+  });
+
+  test('조회 중에 다른 영화를 직접 고르고 되돌려도 고른 영화가 남는다 (#876)', async () => {
+    const user = userEvent.setup();
+    await startWithMovieA(user);
+    let answer = () => {};
+    stubKobis([OTHER], {}, true, new Promise<void>((r) => { answer = r; }));
+    await recognize(user, OTHER.movieNm);
+    await user.click(screen.getByText('seed-user-pick-movie'));
+    const picked = info();
+    await user.click(screen.getByRole('button', { name: '되돌리기' }));
+    answer();
+    expect(info()).toEqual(picked);
+  });
+
+  test('자동입력 뒤 다른 영화를 직접 고르면 되돌리기가 옛 영화의 값을 되살리지 않는다 (#876)', async () => {
+    const user = userEvent.setup();
+    await startWithMovieA(user);
+    await user.click(screen.getByText('seed-reissue'));
+    stubKobis([OTHER]);
+    ocrImpl = async () => ({ title: OTHER.movieNm, seat: 'H12' }); // 직접 필드가 있어 배너가 남는다
+    await user.upload(ocrFileInput(), new File(['x'], 'ticket.png', { type: 'image/png' }));
+    await waitFor(() => expect(captured.movieInfo.movieCd).toBe(OTHER.movieCd));
+    await user.click(screen.getByText('seed-user-pick-movie'));
+    const picked = { ...info(), ...reissue() };
+
+    await user.click(screen.getByRole('button', { name: '되돌리기' }));
+    expect({ ...info(), ...reissue() }).toEqual(picked);
+    expect(captured.movieInfo.seat).toBe('');
   });
 });
 

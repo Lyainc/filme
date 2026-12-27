@@ -161,7 +161,7 @@
       { st: '빈 결과 · 영화 정보 없음', html: ed({ ticket: { poster: 'none' }, banner: '<div class="c-banner" role="status"><span class="tx">1개 항목이 자동 입력되었어요.</span><button class="c-btn txt u">되돌리기</button><button class="c-btn txt">확인</button></div>', toast: S.toast('영화 정보를 찾지 못했어요', { bottom: 12, act: '제목 확인' }), dock: info({}) }) }
     ],
     states: ['배너는 티켓과 도크 사이. 되돌리기·확인을 누를 때까지 남아요(현행).', '자동입력된 값은 정보 행 오른쪽에 출처(자동입력·KOBIS)를 작게 붙여요.', '영화 정보 검색 중 · 못 찾음은 배너가 아니라 그 위 통보 토스트예요(#852). 검색 중은 2.6초 통보, 못 찾음은 [제목 확인]이 붙어 누르거나 다음 토스트가 덮거나 그 일이 끝날 때(필드 입력 열림 · 랜딩 복귀 · 새 인식 · 배너 처리)까지 남아요.'],
-    flow: [['되돌리기', 'E-06', '토스트 "되돌렸어요"'], ['제목 확인', 'K-01', '정보 모드로 바꿔 제목 입력']], notes: ['앱 현황: KOBIS가 못 찾으면 배너는 영화 정보를 불러왔다고 하지 않고 인식한 제목 · 스탬프를 "{n}개 항목이 자동 입력되었어요."로 세요. 되돌리기는 제목과 movieCd를 OCR 전으로 돌려요(#855). 못 찾아도 인식한 제목이 지금 제목과 확실히 다르면(어느 쪽도 다른 쪽을 포함하지 않으면) 이전 영화의 원제 · 개봉일 · 출연 · 러닝타임은 비우고, 되돌리기가 함께 돌려요(#871). 다른 영화를 찾으면 새 영화에 없는 원제 · 개봉일 · 출연 · 러닝타임은 비우고 배너 항목 수에 안 세요. 채운 항목을 다 고쳐 비운 칸만 남으면 "이전 영화 정보를 비웠어요."예요(#871).'] });
+    flow: [['되돌리기', 'E-06', '토스트 "되돌렸어요"'], ['제목 확인', 'K-01', '정보 모드로 바꿔 제목 입력']], notes: ['앱 현황: KOBIS가 못 찾으면 배너는 영화 정보를 불러왔다고 하지 않고 인식한 제목 · 스탬프를 "{n}개 항목이 자동 입력되었어요."로 세요. 되돌리기는 제목과 movieCd를 OCR 전으로 돌려요(#855). 못 찾아도 인식한 제목이 지금 제목과 확실히 다르면(어느 쪽도 다른 쪽을 포함하지 않으면) 이전 영화의 원제 · 개봉일 · 출연 · 러닝타임 · 재개봉(표시 · 날짜)은 비우고, 되돌리기가 함께 돌려요(#871). 다른 영화를 찾으면 새 영화에 없는 원제 · 개봉일 · 출연 · 러닝타임 · 재개봉(표시 · 날짜)은 비우고 배너 항목 수에 안 세요. 채운 항목을 다 고쳐 비운 칸만 남으면 "이전 영화 정보를 비웠어요."예요(#871).'] });
 
   F({ id: 'E-06', page: 'editor', name: '편집 · 실행 취소 통보', comps: ['C-TST'],
     variants: [{ st: '기본', html: ed({ undo: { u: true, r: true }, dock: design('무드', S.thumbs('minimal')), toast: S.toast('되돌렸어요', { bottom: 12 }) }) }],
@@ -247,11 +247,12 @@
     if (state === 'loading') b += '<p class="c-hint" role="status">검색 중…</p>';
     if (state === 'empty') b += '<p class="c-hint" role="status">검색 결과가 없어요</p>';
     if (state === 'error') b += '<div class="c-acts"><span class="c-hint warn" role="alert" style="flex:1">검색에 실패했어요</span><button class="c-btn txt u">다시 검색</button></div>';
+    if (state === 'detailError') b += '<div class="c-acts"><span class="c-hint warn" role="alert" style="flex:1">출연 · 러닝타임을 불러오지 못했어요</span><button class="c-btn txt u">다시 시도</button></div>';
     return b;
   }
   F({ id: 'K-01', page: 'input', name: '제목 입력 · KOBIS 검색', comps: ['C-INP', 'C-FLD', 'C-LIST', 'C-KBD', 'C-SEL'],
-    variants: [{ st: '결과', html: kb('title', '제목', title('results')) }, { st: '로딩 · 검색 중', html: kb('title', '제목', title('loading')) }, { st: '빈 결과', html: kb('title', '제목', title('empty')) }, { st: '오류', html: kb('title', '제목', title('error')) }],
-    states: ['입력 패널이 키보드 위에 붙고(①), 티켓은 고른 필드가 패널 위에 오도록 확대해요. 배율은 min(1.18, 무대 폭 ÷ 맞춤 폭)이라 가로가 잘리지 않아요(②, D17 1-A). 요구 4.', '첫 줄은 [‹][입력][›][닫기] 하나예요. 이름 줄은 없고 이름은 입력의 안내 글자와 티켓의 재단 표시가 맡아요(D12 · D13 ① · D15 2B). 입력 16px(요구 3).', 'KOBIS 결과는 둘째 줄 자리에 열려 3줄까지 보이고 넘치면 스크롤해요. 고르면 패널이 한 줄로 돌아와요.'],
+    variants: [{ st: '결과', html: kb('title', '제목', title('results')) }, { st: '로딩 · 검색 중', html: kb('title', '제목', title('loading')) }, { st: '빈 결과', html: kb('title', '제목', title('empty')) }, { st: '오류', html: kb('title', '제목', title('error')) }, { st: '오류 · 상세 실패', html: kb('title', '제목', title('detailError')) }],
+    states: ['입력 패널이 키보드 위에 붙고(①), 티켓은 고른 필드가 패널 위에 오도록 확대해요. 배율은 min(1.18, 무대 폭 ÷ 맞춤 폭)이라 가로가 잘리지 않아요(②, D17 1-A). 요구 4.', '첫 줄은 [‹][입력][›][닫기] 하나예요. 이름 줄은 없고 이름은 입력의 안내 글자와 티켓의 재단 표시가 맡아요(D12 · D13 ① · D15 2B). 입력 16px(요구 3).', 'KOBIS 결과는 둘째 줄 자리에 열려 3줄까지 보이고 넘치면 스크롤해요. 고르면 패널이 한 줄로 돌아와요.', '다른 영화를 고르면 원제 · 개봉일 · 출연 · 러닝타임 · 재개봉이 새 영화의 값으로 바뀌고, 없는 값은 비어요. 출연 · 러닝타임을 못 받으면 한 줄과 [다시 시도]가 떠요(#876).'],
     flow: [['결과 행', 'K-01', '제목 · 개봉일 · 출연 채움, 목록만 닫혀 한 줄 패널로'], ['닫기', 'K-08', '복원'], ['다음 ›', 'K-02', '다음 항목']], notes: ['키보드 300은 iOS 근사. 실제는 visualViewport로 재요.'] });
   F({ id: 'K-02', page: 'input', name: '텍스트 입력', comps: ['C-INP', 'C-FLD', 'C-KBD'],
     variants: [
