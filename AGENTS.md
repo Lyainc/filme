@@ -18,6 +18,7 @@ FILME is a Next.js web app for creating CGV Photoplay-style premium tickets.
 Read only the references relevant to the task:
 
 - `CLAUDE.md` for detailed current architecture and runtime invariants
+- [DESIGN.md](DESIGN.md) before creating or changing app-screen UI: patterns, component reuse, and visual checks
 - `README.md` for setup and user-facing capabilities
 - `docs/KOBIS_API.md` for the current server-proxied KOBIS integration
 - `docs/PRINT_CALIBRATION.md` before changing print-sensitive ticket visuals

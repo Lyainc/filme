@@ -8,6 +8,7 @@ A Next.js web application for generating high-quality CGV Photoplay premium tick
 ### 📂 Key Documentation References
 Before making architectural changes or implementing new features, consult:
 - **`README.md`**: Project setup, running instructions, and tech stack overview.
+- **[`DESIGN.md`](DESIGN.md)**: 화면별 컴포넌트 재사용 경로와 디자인 검증 기준. **앱 화면 UI를 만들거나 고치기 전에 읽을 것.**
 - **`docs/KOBIS_API.md`**: Instructions and examples for using the KOBIS movie search API.
 - **`docs/PRINT_CALIBRATION.md`**: 실물 인쇄 캘리브레이션 — `scripts/make-calibration-sheet.py` 사용법 + 도안 판독표 + 실측 기록. 무드 선 굵기·폰트 크기·코너·export 여백을 건드리기 전에 읽을 것. **배경 도상은 "배경 도상 설계 하한" 절이 hard 제약** — stroke≥3px·주기 하한 2종(톤 8px/무늬 16px)·alpha 0.08~0.14·계조는 밀도로만·도트 지름 0.37mm(7.9px) 정규 격자·**선폭은 상수가 아니라 배치 폭에서 역산**(`viewBox 선폭 ≥ 602 ÷ 렌더폭px`). 시안을 그리기 **전에** 읽을 것.
 - **`docs/COPY_TONE_GUIDE.md`**: 서비스 UI 문구 톤 규칙. **새 사용자 노출 문구를 쓰기 전에 읽을 것.** 핵심 판별 둘: ① 라벨(`aria-label` 포함)에 조건절·종결어미·마침표가 있으면 위반(`-하기`는 금지가 아니다), ② 실패·차단 문구는 [무슨 일] 한 문장 + 다음 행동은 그 자리 버튼(버튼을 둘 수 없는 토스트·툴팁만 [무슨 일] + [다음 행동] 두 문장)이고, 길이 상한(한 문장 33자·전체 44자)은 문장 자리 전부에 걸린다. 문구를 실제로 바꿀 때는 그 문서의 "테스트가 잠근 문구" 표부터 볼 것(랜딩 아래 버튼 '티켓 또는 포스터로 시작' · '직접 입력', OCR 배너, 초기화 arm이 문자열을 정확히 기대한다). 티켓 렌더 문구·법적 고지는 범위 밖.
