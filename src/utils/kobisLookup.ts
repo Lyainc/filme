@@ -92,21 +92,29 @@ const DETAIL_FIELDS = ['titleOg', 'releaseDate', 'actors', 'runtime'] as const;
  *
  * 비우지 않는 것 — 같은 영화를 다시 인식했거나 이전 영화가 없던 티켓(직접 입력한 값을 지킨다), 그리고 조회를 시작한 뒤
  * 사용자가 고친 칸(atLookup과 다르다). 이전 movieCd가 없으면(직접 입력한 제목) 제목으로 가른다.
+ *
+ * 무매칭(movieCd 없음)은 제목으로만 가르고, 포함 관계('듄' · '듄: 파트 2')면 확신할 수 없어 둔다. 제목이 바뀌면
+ * `movieCd: undefined`를 명시해 되돌리기 스냅샷이 이전 movieCd를 쥐게 한다(#871).
  */
 export function clearPreviousMovie(
   found: Partial<MovieInfo>,
   current: Partial<MovieInfo>,
   atLookup: Partial<MovieInfo>,
 ): Partial<MovieInfo> {
-  if (!found.movieCd) return found;
+  const patch: Partial<MovieInfo> =
+    !found.movieCd && found.title !== current.title ? { ...found, movieCd: undefined } : found;
   const prevTitle = compactTitle(current.title);
-  const otherMovie = current.movieCd
+  const nextTitle = compactTitle(found.title);
+  const sameTitle = found.movieCd
+    ? prevTitle === nextTitle
+    : prevTitle.includes(nextTitle) || nextTitle.includes(prevTitle);
+  const otherMovie = found.movieCd && current.movieCd
     ? current.movieCd !== found.movieCd
-    : prevTitle !== '' && prevTitle !== compactTitle(found.title);
-  if (!otherMovie) return found;
+    : prevTitle !== '' && !sameTitle;
+  if (!otherMovie) return patch;
   const cleared: Partial<MovieInfo> = {};
   for (const key of DETAIL_FIELDS) if (current[key] === atLookup[key]) cleared[key] = '';
-  return { ...cleared, ...found };
+  return { ...cleared, ...patch };
 }
 
 async function fetchKobisLookup(title: string): Promise<Partial<MovieInfo>> {

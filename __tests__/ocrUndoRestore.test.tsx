@@ -773,7 +773,7 @@ describe('OCR 직접 필드를 전부 고치면 배너가 남은 되돌릴 것�
 
 // #855 — 제목만 인식되고 KOBIS가 못 찾으면 셸 토스트는 '영화 정보를 찾지 못했어요'인데 배너가 '영화 정보를
 // 자동으로 불러왔어요.'라고 하면 두 안내가 어긋난다. 무매칭이면 배너는 OCR이 실제로 쓴 제목을 항목으로 세고,
-// 되돌리기는 그 제목만 OCR 전으로 돌린다(쓰지 않은 보강 키는 스냅샷에서 빠진다).
+// 되돌리기는 제목(과 그에 딸린 movieCd)을 OCR 전으로 돌린다(쓰지 않은 보강 키는 스냅샷에서 빠진다).
 describe('KOBIS 무매칭이면 배너가 영화 정보를 불러왔다고 하지 않는다 (#855)', () => {
   const toastText = () => screen.queryByTestId('global-toast-msg')?.textContent ?? null;
   // 셸 토스트 자리를 testid로 읽는다 — 같은 문장이 라이브리전에도 있어 findByText는 여러 개를 찾는다.
@@ -945,6 +945,97 @@ describe('편집 중 다른 영화를 자동입력하면 이전 영화의 정보
     await user.click(screen.getByRole('button', { name: '되돌리기' }));
     expect(captured.movieInfo.actors).toBe('Ralph Fiennes');
     expect(captured.movieInfo.title).toBe('인터스텔라');
+  });
+
+  // 무매칭 세 갈래 — 0편 · 여러 편 · 검색 실패.
+  const stubNoMatch = (kind: string, gate?: Promise<void>) => {
+    if (kind === '검색 실패') {
+      spyOn(global, 'fetch').mockImplementation((async () => ({ ok: false, status: 500 })) as unknown as typeof fetch);
+      return;
+    }
+    stubKobis(kind === '0편' ? [] : [OTHER, { ...OTHER, movieCd: '20190002' }], {}, true, gate);
+  };
+  const waitNoMatch = () => waitFor(() => {
+    expect(screen.queryByTestId('global-toast-msg')?.textContent ?? null).toBe('영화 정보를 찾지 못했어요');
+  });
+
+  test.each(['0편', '여러 편', '검색 실패'])(
+    '못 찾아도(%s) 제목이 확실히 다르면 네 칸을 비우고, 되돌리면 movieCd까지 돌아온다',
+    async (kind) => {
+      const user = userEvent.setup();
+      await startWithMovieA(user);
+      const before = info();
+
+      stubNoMatch(kind);
+      await recognize(user, OTHER.movieNm);
+      await waitNoMatch();
+      expect(info()).toEqual({
+        title: '다른 영화', titleOg: '', releaseDate: '', actors: '', runtime: '', movieCd: undefined,
+      });
+      expect(banner()).toContain('1개 항목이 자동 입력되었어요.');
+
+      await user.click(screen.getByRole('button', { name: '되돌리기' }));
+      expect(info()).toEqual(before);
+    },
+  );
+
+  test('못 찾은 제목이 지금 제목을 포함하면 네 칸은 남고, 되돌리면 movieCd도 돌아온다', async () => {
+    const user = userEvent.setup();
+    await startWithMovieA(user);
+    const before = info();
+    const title = `${GRAND_BUDAPEST.movieNm} 재개봉`;
+
+    stubKobis([]);
+    await recognize(user, title);
+    await waitNoMatch();
+    expect(info()).toEqual({ ...before, title, movieCd: undefined });
+
+    await user.click(screen.getByRole('button', { name: '되돌리기' }));
+    expect(info()).toEqual(before);
+  });
+
+  test('못 찾은 뒤 사용자가 제목을 고치면 되돌리기가 이전 movieCd를 되살리지 않는다', async () => {
+    const user = userEvent.setup();
+    await startWithMovieA(user);
+    stubKobis([]);
+    await recognize(user, OTHER.movieNm);
+    await waitNoMatch();
+
+    await user.click(screen.getByText('seed-draft-theater'));
+    await user.click(screen.getByRole('button', { name: '되돌리기' }));
+    expect(captured.movieInfo.title).toBe('인터스텔라');
+    expect(captured.movieInfo.movieCd).toBeUndefined();
+    expect(captured.movieInfo.actors).toBe('Ralph Fiennes');
+  });
+
+  test('못 찾은 조회 중에 사용자가 고친 칸은 비우지 않는다', async () => {
+    const user = userEvent.setup();
+    await startWithMovieA(user);
+
+    let answer = () => {};
+    stubNoMatch('0편', new Promise<void>((r) => { answer = r; }));
+    await recognize(user, OTHER.movieNm);
+    await user.click(screen.getByText('seed-user-edit-titleog'));
+    answer();
+    await waitNoMatch();
+    expect(captured.movieInfo.titleOg).toBe('사용자가 고친 원제');
+    expect(captured.movieInfo.actors).toBe('');
+  });
+
+  test('못 찾은 뒤 다시 인식해 찾으면 이전 영화의 값이 섞이지 않는다', async () => {
+    const user = userEvent.setup();
+    await startWithMovieA(user);
+    stubKobis([]);
+    await recognize(user, `${GRAND_BUDAPEST.movieNm} 재개봉`); // 포함 관계라 이전 값이 남은 상태
+    await waitNoMatch();
+
+    mock.restore();
+    stubKobis([OTHER]);
+    await recognize(user, OTHER.movieNm);
+    await waitFor(() => expect(captured.movieInfo.movieCd).toBe(OTHER.movieCd));
+    expect(info()).toEqual({
+      title: '다른 영화', titleOg: '', releaseDate: '2019-05-30', actors: '', runtime: '', movieCd: OTHER.movieCd,
+    });
   });
 
   test('같은 영화를 다시 인식하면 KOBIS에 없는 칸의 직접 입력한 값은 남는다', async () => {

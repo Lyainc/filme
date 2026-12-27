@@ -201,8 +201,16 @@ describe('clearPreviousMovie (#871)', () => {
     expect(clearPreviousMovie(found, prev, prev)).toEqual(clears ? { ...found, ...cleared } : found);
   });
 
-  it('영화를 못 찾았으면(movieCd 없음) 아무것도 비우지 않는다', () => {
-    const prev = { title: '듄', movieCd: 'A' };
-    expect(clearPreviousMovie({ title: '괴물' }, prev, prev)).toEqual({ title: '괴물' });
+  const blank = { titleOg: '', releaseDate: '', actors: '', runtime: '' };
+
+  it.each([
+    ['제목이 다르다', { title: '괴물', movieCd: 'A' }, '듄', { ...blank, title: '듄', movieCd: undefined }],
+    ['movieCd 없이 제목이 다르다', { title: '괴물' }, '듄', { ...blank, title: '듄', movieCd: undefined }],
+    ['새 제목이 이전 제목을 포함한다', { title: '듄', movieCd: 'A' }, '듄: 파트 2', { title: '듄: 파트 2', movieCd: undefined }],
+    ['이전 제목이 새 제목을 포함한다', { title: '듄: 파트 2', movieCd: 'A' }, '듄', { title: '듄', movieCd: undefined }],
+    ['이전 제목이 비었다', { title: ' ' }, '듄', { title: '듄', movieCd: undefined }],
+    ['제목이 그대로다', { title: '듄', movieCd: 'A' }, '듄', { title: '듄' }],
+  ])('못 찾았고(movieCd 없음) %s', (_, prev, title, expected) => {
+    expect(clearPreviousMovie({ title }, prev, prev)).toStrictEqual(expected);
   });
 });

@@ -25,8 +25,8 @@ export const OCR_KOBIS_FIELDS = ['title', 'titleOg', 'releaseDate', 'actors', 'r
 /** 그중 화면에 서는 키 — 되돌리기 배너가 남은 항목을 셀 때 쓴다(#855). movieCd는 식별자라 안 센다. */
 export const OCR_KOBIS_SHOWN_FIELDS = OCR_KOBIS_FIELDS.filter((key) => key !== 'movieCd');
 /**
- * 보강이 영화를 찾았다는 표시 키(#855) — 없으면 무매칭 안내('영화 정보를 찾지 못했어요')를 띄우고, 되돌리기
- * 배너도 같은 판정으로 '영화 정보를 자동으로 불러왔어요.'를 고른다. 두 자리가 따로 판정하면 서로 어긋난다.
+ * 보강이 영화를 찾았다는 표시 키(#855) — 값이 없으면 무매칭 안내('영화 정보를 찾지 못했어요')를 띄우고, 되돌리기
+ * 배너도 같은 키로(useOcrUndo.movieFound) '영화 정보를 자동으로 불러왔어요.'를 고른다. 두 자리가 따로 판정하면 서로 어긋난다.
  * 원제 · 출연은 단일 매칭이어도 빌 수 있어, 단일 매칭이면 늘 실리는 movieCd로 본다(#857).
  */
 export const KOBIS_MATCH_FIELD = 'movieCd' satisfies (typeof OCR_KOBIS_FIELDS)[number];

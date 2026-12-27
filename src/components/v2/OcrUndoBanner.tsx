@@ -1,4 +1,4 @@
-import { KOBIS_MATCH_FIELD, type OcrDirectField } from './OcrUploadCard';
+import type { OcrDirectField } from './OcrUploadCard';
 import type { MovieInfo } from '@/types';
 import { cn } from '@/utils/cn';
 import { dockAnchoredBottom } from './dock/EditorDock';
@@ -10,6 +10,8 @@ interface OcrUndoBannerProps {
   filledFields: Set<OcrDirectField>;
   /** useOcrUndo.itemCount — 되돌릴 스탬프와 영화 정보 항목 수. */
   itemCount: number;
+  /** useOcrUndo.movieFound — 영화를 찾았거나 조회 중이다. */
+  movieFound: boolean;
   onCancel: () => void;
   onConfirm: () => void;
   /** 도크 윗면에서 몇 px 위에 얹을지(E-05: 티켓과 도크 사이). 없으면 도크가 없는 화면의 기본 자리(bottom-6)다. */
@@ -25,15 +27,13 @@ export const OCR_BANNER_HEIGHT_PX = 70;
  * 화면 하단 중앙 고정(fixed) — 도크가 있으면 도크 바로 위(dockOffsetPx prop), 없으면 bottom-6. 라이브리전은 콘텐츠 변경 *전부터* DOM에 있어야 SR이 mutation을
  * 잡으므로(배너와 동시 삽입되면 무시됨, #199 리뷰 P1) 항상 마운트하고 텍스트만 바꾼다.
  */
-export function OcrUndoBanner({ snapshot, filledFields, itemCount, onCancel, onConfirm, dockOffsetPx }: OcrUndoBannerProps) {
-  // 영화 정보 문구는 영화를 찾았다는 키(movieCd, #857)가 남았을 때만이다(#814·#855) — 무매칭 안내와 같은 판정이라
-  // '영화 정보를 찾지 못했어요' 옆에서 불러왔다고 하지 않는다. 조회 중에는 스냅샷이 KOBIS 키를 전부 쥐고 있어
-  // 이 문구다(마스터 E-05 '로딩'). 못 찾았거나 보강이 버려졌으면 남은 제목·스탬프 같은 항목 수를 센다.
-  const hasKobis = !!snapshot && KOBIS_MATCH_FIELD in snapshot;
+export function OcrUndoBanner({ snapshot, filledFields, itemCount, movieFound, onCancel, onConfirm, dockOffsetPx }: OcrUndoBannerProps) {
+  // 영화 정보 문구는 영화를 찾았을 때만이다(#814·#855) — '영화 정보를 찾지 못했어요' 옆에서 불러왔다고 하지
+  // 않는다. 조회 중에도 이 문구다(마스터 E-05 '로딩'). 못 찾았거나 보강이 버려졌으면 남은 제목·스탬프 같은 항목 수를 센다.
   const message =
     filledFields.size > 0
       ? `${filledFields.size}개 항목이 자동 입력되었어요.`
-      : hasKobis
+      : movieFound
         ? '영화 정보를 자동으로 불러왔어요.'
         : itemCount > 0
           ? `${itemCount}개 항목이 자동 입력되었어요.`

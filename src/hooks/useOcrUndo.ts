@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { OCR_KOBIS_FIELDS, OCR_KOBIS_SHOWN_FIELDS, type OcrDirectField } from '@/components/v2/OcrUploadCard';
+import { KOBIS_MATCH_FIELD, OCR_KOBIS_FIELDS, OCR_KOBIS_SHOWN_FIELDS, type OcrDirectField } from '@/components/v2/OcrUploadCard';
 import type { MovieInfo, TicketComponents } from '@/types';
 import { capSeatTokens, type usePhototicket } from '@/hooks/usePhototicket';
 
@@ -53,6 +53,8 @@ export interface UseOcrUndo {
    * 값을 비우기만 한 칸(#871)은 되돌리기 대상이지만 "자동 입력"이 아니라 안 센다.
    */
   itemCount: number;
+  /** 배너가 영화 정보를 불러왔다고 말해도 되는가(#855) — 조회 중이거나, 찾은 영화의 movieCd가 되돌리기에 남아 있다. */
+  movieFound: boolean;
   /**
    * cancel(undo) 시 증가시켜 in-flight KOBIS fetch를 무효화 — revert 후 폼을 다시 채우지 못하게.
    * confirm에선 안 올린다: confirm은 주입을 수락하고, KOBIS 보강(title 자체를 나르는)은 계속 착지해야 한다.
@@ -82,7 +84,7 @@ export interface UseOcrUndo {
   /**
    * OCR의 KOBIS 보강이 실제로 쓰였을 때(#807) — 그 값을 되돌리기 비교 기준에 더한다. 안 그러면 보강 뒤
    * 사용자가 고친 원제·개봉일 같은 보강 필드를 되돌리기가 OCR 전 값으로 덮는다. 보강이 안 쓴 KOBIS 키는
-   * 스냅샷에서 뺀다(#855, 무매칭이면 제목만 남는다).
+   * 스냅샷에서 뺀다(#855, 무매칭이면 제목 · movieCd · 비운 칸만 남는다).
    */
   recordKobisApplied: (info: Partial<MovieInfo>) => void;
   /** 지금 되돌리기 상태를 뜬다(S9 constraint-9) — 마지막 렌더의 값이라 confirm() 직전에 부르면 된다. */
@@ -102,6 +104,14 @@ function isEdited<T extends object>(k: keyof T, applied: Partial<T>, current: T)
 // 스냅샷에서 사용자가 고친 키를 뺀다(#807).
 function withoutEdited<T extends object>(prev: Partial<T>, applied: Partial<T>, current: T): Partial<T> {
   return Object.fromEntries(Object.entries(prev).filter(([key]) => !isEdited(key as keyof T, applied, current))) as Partial<T>;
+}
+
+// movieInfo판 — movieCd는 제목에 딸린 값이라, 사용자가 제목을 고쳤으면 같이 뺀다. 무매칭 뒤엔 movieCd가 빈 그대로라
+// isEdited만으로는 이전 movieCd가 사용자의 새 제목 밑에 되살아난다(#871).
+function revertibleInfo({ info, applied }: UndoState, current: Partial<MovieInfo>): Partial<MovieInfo> {
+  const result = withoutEdited(info, applied, current);
+  if (isEdited('title', applied, current)) delete result.movieCd;
+  return result;
 }
 
 export function useOcrUndo(photo: ReturnType<typeof usePhototicket>): UseOcrUndo {
@@ -130,7 +140,7 @@ export function useOcrUndo(photo: ReturnType<typeof usePhototicket>): UseOcrUndo
       // 예전처럼 통째로 되돌린다.
       const { applied, appliedComponents } = undo;
       photo.updateMovieInfo(
-        Object.keys(applied).length > 0 ? withoutEdited(undo.info, applied, photo.state.movieInfo) : undo.info,
+        Object.keys(applied).length > 0 ? revertibleInfo(undo, photo.state.movieInfo) : undo.info,
       );
       // chain 라벨/노출도 OCR 적용 전으로 되돌린다(#141 리뷰 P1).
       if (undo.components) {
@@ -163,7 +173,7 @@ export function useOcrUndo(photo: ReturnType<typeof usePhototicket>): UseOcrUndo
     setUndo((prev) => {
       if (!prev) return prev;
       const applied = { ...prev.applied };
-      // 보강이 안 쓴 KOBIS 키는 스냅샷에서 뺀다(#855) — 무매칭이면 제목만 쓰이니 제목만 남는다. 안 쓴 키의 OCR 전
+      // 보강이 안 쓴 KOBIS 키는 스냅샷에서 뺀다(#855). 안 쓴 키의 OCR 전
       // 값은 지금 값과 같아 되돌리기 결과는 그대로이고, 남겨 두면 배너가 불러오지도 않은 영화 정보를 불러왔다고
       // 말하고 그 사이 사용자가 고친 원제 같은 값을 되돌리기가 덮는다(#807과 같은 축).
       const snapshotInfo = { ...prev.info };
@@ -187,13 +197,16 @@ export function useOcrUndo(photo: ReturnType<typeof usePhototicket>): UseOcrUndo
 
   // 배너는 되돌리기가 실제로 되돌릴 것만 보여준다(#810·#814) — cancel과 같은 isEdited 판정이다. 사용자가 전부
   // 고쳐 남은 게 없으면 배너를 닫는다. 안 그러면 누를 수 있는 "되돌리기"가 아무것도 안 한다.
-  const info = undo ? withoutEdited(undo.info, undo.applied, photo.state.movieInfo) : null;
+  const info = undo ? revertibleInfo(undo, photo.state.movieInfo) : null;
   const components = undo?.components
     ? withoutEdited(undo.components, undo.appliedComponents, photo.state.components)
     : {};
   const stampCount = Number('chainLabel' in components || 'chainVisible' in components)
     + Number('formatLabel' in components || 'formatVisible' in components);
   const movieCount = info ? OCR_KOBIS_SHOWN_FIELDS.filter((key) => key in info && undo?.applied[key] !== '').length : 0;
+  // applied에 movieCd 키가 아직 없으면 조회 중이고, 키는 있는데 값이 없으면 무매칭이다(#855 · #871).
+  const movieFound = !!info && KOBIS_MATCH_FIELD in info
+    && (!(KOBIS_MATCH_FIELD in undo!.applied) || !!undo!.applied[KOBIS_MATCH_FIELD]);
   const hasRevertible = !!info && (Object.keys(info).length > 0 || Object.keys(components).length > 0);
   // 남은 게 없어지면 확인처럼 스냅샷을 실제로 버린다 — 계산으로만 숨기면 사용자가 OCR 값과 같은 값을 다시
   // 치는 순간 배너와 옛 되돌리기가 되살아난다(PR 리뷰). epoch는 안 올린다: 진행 중인 KOBIS 보강은 스냅샷에
@@ -211,6 +224,7 @@ export function useOcrUndo(photo: ReturnType<typeof usePhototicket>): UseOcrUndo
       : filledFields,
     snapshot: hasRevertible ? info : null,
     itemCount: stampCount + movieCount,
+    movieFound,
     epochRef,
     apply,
     cancel,
