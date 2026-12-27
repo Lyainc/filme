@@ -960,7 +960,7 @@ export function MobileEditorShell({
         // 가렸다(헤드리스 캡처 2026-11-24). 배너는 수명 타이머가 없어 '만들기' 뒤 편집 화면(E-05)에서 그대로 보인다.
         snapshot={isMax || landingVisible ? null : ocr.snapshot}
         filledFields={ocr.filledFields}
-        stampCount={ocr.stampCount}
+        itemCount={ocr.itemCount}
         // 되돌리거나 확인하면 그 인식의 [제목 확인] 안내도 끝난다(#852).
         onCancel={() => {
           dropActionToast();

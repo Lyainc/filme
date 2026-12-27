@@ -157,8 +157,9 @@ afterAll(() => {
 
 // 실제 kobisLookup을 태우고 fetch만 스텁한다(위 clearKobisLookupCache 주석). spy는 afterEach가 복원한다.
 const GRAND_BUDAPEST = { movieCd: '20147727', movieNm: '그랜드 부다페스트 호텔', movieNmEn: 'The Grand Budapest Hotel', openDt: '20140320' };
-function stubKobis(movieList: unknown[], detail: Record<string, unknown> = {}, detailOk = true) {
+function stubKobis(movieList: unknown[], detail: Record<string, unknown> = {}, detailOk = true, gate?: Promise<void>) {
   spyOn(global, 'fetch').mockImplementation((async (url: string) => {
+    await gate; // 조회 중 상태를 붙들어 두는 테스트용
     if (url.includes('/api/kobis/search')) {
       return { ok: true, json: async () => ({ movieListResult: { movieList } }) };
     }
@@ -852,6 +853,110 @@ describe('KOBIS 무매칭이면 배너가 영화 정보를 불러왔다고 하�
     expect(captured.movieInfo.runtime ?? '').toBe(runtime);
     expect(toastText()).not.toBe('영화 정보를 찾지 못했어요');
     expect(screen.getByTestId('ocr-undo-banner').textContent).toContain('영화 정보를 자동으로 불러왔어요.');
+  });
+});
+
+describe('편집 중 다른 영화를 자동입력하면 이전 영화의 정보가 남지 않는다 (#871)', () => {
+  const DETAIL = { actors: [{ peopleNm: '랄프 파인즈', peopleNmEn: 'Ralph Fiennes' }], showTm: '99' };
+  const OTHER = { movieCd: '20190001', movieNm: '다른 영화', movieNmEn: '', openDt: '20190530' };
+  const info = () => {
+    const { title, titleOg, releaseDate, actors, runtime, movieCd } = captured.movieInfo;
+    return { title, titleOg, releaseDate, actors, runtime, movieCd };
+  };
+  const banner = () => screen.getByTestId('ocr-undo-banner').textContent ?? '';
+
+  async function recognize(user: ReturnType<typeof userEvent.setup>, title: string) {
+    ocrImpl = async () => ({ title });
+    await user.upload(ocrFileInput(), new File(['x'], 'ticket.png', { type: 'image/png' }));
+  }
+  // 편집 화면에서 영화 A(그랜드 부다페스트 호텔)를 원제 · 출연 · 러닝타임까지 채운 상태를 만든다.
+  async function startWithMovieA(user: ReturnType<typeof userEvent.setup>) {
+    stubKobis([GRAND_BUDAPEST], DETAIL);
+    render(<MobileHarness />);
+    await user.click(screen.getByTestId('landing-skip-poster'));
+    await recognize(user, GRAND_BUDAPEST.movieNm);
+    await waitFor(() => expect(captured.movieInfo.movieCd).toBe(GRAND_BUDAPEST.movieCd));
+    expect(captured.movieInfo.actors).toBe('Ralph Fiennes');
+    await user.click(screen.getByRole('button', { name: '확인' }));
+    mock.restore();
+  }
+
+  test.each([
+    ['KOBIS에 값이 없으면', true],
+    ['상세 조회가 실패해도', false],
+  ])('%s 빈 칸으로 바뀌고, 되돌리면 이전 영화가 그대로 돌아온다', async (_, detailOk) => {
+    const user = userEvent.setup();
+    await startWithMovieA(user);
+    const before = info();
+
+    stubKobis([OTHER], {}, detailOk);
+    await recognize(user, OTHER.movieNm);
+    await waitFor(() => expect(captured.movieInfo.movieCd).toBe(OTHER.movieCd));
+    expect(info()).toEqual({
+      title: '다른 영화', titleOg: '', releaseDate: '2019-05-30', actors: '', runtime: '', movieCd: OTHER.movieCd,
+    });
+    expect(banner()).toContain('영화 정보를 자동으로 불러왔어요.');
+
+    await user.click(screen.getByRole('button', { name: '되돌리기' }));
+    expect(info()).toEqual(before);
+  });
+
+  test('조회가 끝나기 전에 사용자가 고친 값은 비우지 않고, 되돌려도 남는다', async () => {
+    const user = userEvent.setup();
+    await startWithMovieA(user);
+
+    let answer = () => {};
+    stubKobis([OTHER], {}, true, new Promise<void>((r) => { answer = r; }));
+    await recognize(user, OTHER.movieNm);
+    await user.click(screen.getByText('seed-user-edit-titleog'));
+    answer();
+    await waitFor(() => expect(captured.movieInfo.movieCd).toBe(OTHER.movieCd));
+    expect(captured.movieInfo.titleOg).toBe('사용자가 고친 원제');
+    expect(captured.movieInfo.actors).toBe('');
+
+    await user.click(screen.getByRole('button', { name: '되돌리기' }));
+    expect(captured.movieInfo.titleOg).toBe('사용자가 고친 원제');
+    expect(captured.movieInfo.actors).toBe('Ralph Fiennes');
+  });
+
+  test('비우기만 한 칸은 배너가 자동 입력으로 세지 않는다', async () => {
+    const user = userEvent.setup();
+    await startWithMovieA(user);
+    stubKobis([OTHER]);
+    await recognize(user, OTHER.movieNm);
+    await waitFor(() => expect(captured.movieInfo.movieCd).toBe(OTHER.movieCd));
+
+    // 제목을 고치면 채운 것 중 개봉일만 남는다 — 비운 원제 · 출연 · 러닝타임은 안 센다.
+    await user.click(screen.getByText('seed-draft-theater'));
+    expect(banner()).toContain('1개 항목이 자동 입력되었어요.');
+  });
+
+  test('채운 항목을 다 고쳐 비운 칸만 남으면, 불러왔다고 하지 않고 비웠다고 한다', async () => {
+    const user = userEvent.setup();
+    await startWithMovieA(user);
+    stubKobis([{ ...OTHER, openDt: '' }]); // 새 영화에서 채운 건 제목뿐이다
+    await recognize(user, OTHER.movieNm);
+    await waitFor(() => expect(captured.movieInfo.movieCd).toBe(OTHER.movieCd));
+    await user.click(screen.getByText('seed-draft-theater'));
+    expect(banner()).toContain('이전 영화 정보를 비웠어요.');
+
+    await user.click(screen.getByRole('button', { name: '되돌리기' }));
+    expect(captured.movieInfo.actors).toBe('Ralph Fiennes');
+    expect(captured.movieInfo.title).toBe('인터스텔라');
+  });
+
+  test('같은 영화를 다시 인식하면 KOBIS에 없는 칸의 직접 입력한 값은 남는다', async () => {
+    const user = userEvent.setup();
+    await startWithMovieA(user);
+    await user.click(screen.getByText('seed-user-edit-titleog'));
+
+    clearKobisLookupCache();
+    stubKobis([{ ...GRAND_BUDAPEST, movieNmEn: '', openDt: '20140321' }]);
+    await recognize(user, GRAND_BUDAPEST.movieNm);
+    await waitFor(() => expect(captured.movieInfo.releaseDate).toBe('2014-03-21'));
+    expect(captured.movieInfo.titleOg).toBe('사용자가 고친 원제');
+    expect(captured.movieInfo.actors).toBe('Ralph Fiennes');
+    expect(captured.movieInfo.runtime).toBe('99 MIN');
   });
 });
 
