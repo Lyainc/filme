@@ -598,6 +598,7 @@ describe('OCR 되돌리기 배너와 전역 스낵바가 좌표 충돌하지 않
 
     // 전역 스낵바 트리거 — 임시저장(#310)은 arm 없이 바로 flashToast를 띄운다.
     await user.click(screen.getByRole('button', { name: '편집 메뉴' }));
+    await user.click(screen.getByRole('switch', { name: /^자동저장/ }));
     await user.click(screen.getByRole('button', { name: '임시저장' }));
 
     const toast = await screen.findByTestId('global-toast');
@@ -621,6 +622,7 @@ describe('OCR 되돌리기 배너와 전역 스낵바가 좌표 충돌하지 않
     await user.click(screen.getByTestId('landing-skip-poster')); // 메뉴(⋯)는 랜딩을 떠난 뒤에 선다(#826 S2)
 
     await user.click(screen.getByRole('button', { name: '편집 메뉴' }));
+    await user.click(screen.getByRole('switch', { name: /^자동저장/ }));
     await user.click(screen.getByRole('button', { name: '임시저장' }));
 
     const toast = await screen.findByTestId('global-toast');

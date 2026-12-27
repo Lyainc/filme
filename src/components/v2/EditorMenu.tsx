@@ -260,14 +260,16 @@ export function EditorMenu({
           >
             {ocrBusy ? '티켓 인식 중…' : '스크린샷으로 자동입력'}
           </ActionRow>
-          <ActionRow
-            onClick={() => {
-              closeAfterAction();
-              onSaveDraft();
-            }}
-          >
-            임시저장
-          </ActionRow>
+          {!autoSaveEnabled && (
+            <ActionRow
+              onClick={() => {
+                closeAfterAction();
+                onSaveDraft();
+              }}
+            >
+              임시저장
+            </ActionRow>
+          )}
           <ActionRow armed={clearArmed} onClick={handleClearTap}>
             {clearArmed ? '한 번 더 눌러 전체 삭제' : '초기화'}
           </ActionRow>
