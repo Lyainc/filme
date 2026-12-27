@@ -188,7 +188,7 @@ describe('triggerKobisLookup — dedup cache', () => {
 
 describe('clearPreviousMovie (#871)', () => {
   const found = { title: '듄: 파트 2', movieCd: 'B', titleOg: 'Dune: Part Two' };
-  const cleared = { titleOg: 'Dune: Part Two', releaseDate: '', actors: '', runtime: '' };
+  const cleared = { titleOg: 'Dune: Part Two', releaseDate: '', actors: '', runtime: '', reissueDate: '', isReissue: false };
 
   it.each([
     ['movieCd가 다르다', { title: '듄: 파트 2', movieCd: 'A' }, true],
@@ -201,7 +201,7 @@ describe('clearPreviousMovie (#871)', () => {
     expect(clearPreviousMovie(found, prev, prev)).toEqual(clears ? { ...found, ...cleared } : found);
   });
 
-  const blank = { titleOg: '', releaseDate: '', actors: '', runtime: '' };
+  const blank = { titleOg: '', releaseDate: '', actors: '', runtime: '', reissueDate: '', isReissue: false };
 
   it.each([
     ['제목이 다르다', { title: '괴물', movieCd: 'A' }, '듄', { ...blank, title: '듄', movieCd: undefined }],

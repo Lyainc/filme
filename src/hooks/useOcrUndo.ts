@@ -108,9 +108,16 @@ function withoutEdited<T extends object>(prev: Partial<T>, applied: Partial<T>, 
 
 // movieInfo판 — movieCd는 제목에 딸린 값이라, 사용자가 제목을 고쳤으면 같이 뺀다. 무매칭 뒤엔 movieCd가 빈 그대로라
 // isEdited만으로는 이전 movieCd가 사용자의 새 제목 밑에 되살아난다(#871).
-function revertibleInfo({ info, applied }: UndoState, current: Partial<MovieInfo>): Partial<MovieInfo> {
+// 사용자가 또 다른 영화를 직접 골랐으면 KOBIS 키 전부를 뺀다 — 비운 칸은 '' 그대로라 '안 고침'으로 보여 옛 영화의 값이
+// 새로 고른 영화 밑에 돌아온다(#876). 보강 전(applied에 movieCd 없음)에는 OCR 전 movieCd와 견주고, 되돌리기를 누를 때만
+// 뺀다 — 배너 표시는 늦은 보강이 버려질 때(#801) 정리된다.
+function revertibleInfo({ info, applied }: UndoState, current: Partial<MovieInfo>, cancelling = false): Partial<MovieInfo> {
   const result = withoutEdited(info, applied, current);
   if (isEdited('title', applied, current)) delete result.movieCd;
+  const ocrMovieCd = 'movieCd' in applied ? applied.movieCd : info.movieCd;
+  if ((cancelling || 'movieCd' in applied) && current.movieCd && current.movieCd !== ocrMovieCd) {
+    for (const key of OCR_KOBIS_FIELDS) delete result[key];
+  }
   return result;
 }
 
@@ -136,12 +143,9 @@ export function useOcrUndo(photo: ReturnType<typeof usePhototicket>): UseOcrUndo
   function cancel() {
     epochRef.current++;
     if (undo) {
-      // OCR이 쓴 뒤 사용자가 고친 필드는 빼고 되돌린다(#807). 비교 기준이 없으면(state를 안 읽어도 되면)
-      // 예전처럼 통째로 되돌린다.
-      const { applied, appliedComponents } = undo;
-      photo.updateMovieInfo(
-        Object.keys(applied).length > 0 ? revertibleInfo(undo, photo.state.movieInfo) : undo.info,
-      );
+      // OCR이 쓴 뒤 사용자가 고친 필드는 빼고 되돌린다(#807). 컴포넌트는 비교 기준이 없으면 통째로 되돌린다.
+      const { appliedComponents } = undo;
+      photo.updateMovieInfo(revertibleInfo(undo, photo.state.movieInfo, true));
       // chain 라벨/노출도 OCR 적용 전으로 되돌린다(#141 리뷰 P1).
       if (undo.components) {
         photo.updateComponents(

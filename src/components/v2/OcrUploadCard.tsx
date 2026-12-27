@@ -21,9 +21,14 @@ export const OCR_DIRECT_FIELDS: OcrDirectField[] = [
   'bookingNumber',
 ];
 /** KOBIS 보강이 쓰는 키 전부(kobisLookup.ts) — 되돌리기 스냅샷에 미리 담고, 보강이 버려지면 뺀다(#801). */
-export const OCR_KOBIS_FIELDS = ['title', 'titleOg', 'releaseDate', 'actors', 'runtime', 'movieCd'] as const;
-/** 그중 화면에 서는 키 — 되돌리기 배너가 남은 항목을 셀 때 쓴다(#855). movieCd는 식별자라 안 센다. */
-export const OCR_KOBIS_SHOWN_FIELDS = OCR_KOBIS_FIELDS.filter((key) => key !== 'movieCd');
+export const OCR_KOBIS_FIELDS = ['title', 'titleOg', 'releaseDate', 'actors', 'runtime', 'movieCd', 'reissueDate', 'isReissue'] as const;
+/**
+ * 그중 배너가 남은 항목을 셀 때 쓰는 키(#855). movieCd는 식별자고, 재개봉 두 칸은 보강이 채우지 않고 비우기만 해서
+ * (#876) 안 센다.
+ */
+export const OCR_KOBIS_SHOWN_FIELDS = OCR_KOBIS_FIELDS.filter(
+  (key) => key !== 'movieCd' && key !== 'reissueDate' && key !== 'isReissue',
+);
 /**
  * 보강이 영화를 찾았다는 표시 키(#855) — 값이 없으면 무매칭 안내('영화 정보를 찾지 못했어요')를 띄우고, 되돌리기
  * 배너도 같은 키로(useOcrUndo.movieFound) '영화 정보를 자동으로 불러왔어요.'를 고른다. 두 자리가 따로 판정하면 서로 어긋난다.
@@ -193,7 +198,7 @@ export function OcrUploadCard({
     }
 
     // Snapshot KOBIS-injectable fields so undo can revert them too.
-    // KOBIS lookup only ever writes these 6 fields (see kobisLookup.ts);
+    // KOBIS lookup only ever writes these fields (see kobisLookup.ts);
     // store currentInfo[key] verbatim — preserving undefined — so undo
     // restores the exact pre-injection state instead of clobbering with ''.
     if (title) {

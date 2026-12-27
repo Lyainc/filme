@@ -84,11 +84,11 @@ export function triggerKobisLookup(title: string): Promise<Partial<MovieInfo>> {
 /** 띄어쓰기와 문장부호만 다른 제목('듄: 파트 2' · '듄 파트2')은 같은 영화로 본다. */
 const compactTitle = (title = '') => title.replace(/[\s:;,.·!?~'"‘’“”()[\]\-–—]/g, '').toLowerCase();
 
-const DETAIL_FIELDS = ['titleOg', 'releaseDate', 'actors', 'runtime'] as const;
+const DETAIL_FIELDS = ['titleOg', 'releaseDate', 'actors', 'runtime', 'reissueDate'] as const;
 
 /**
- * 자동입력이 **다른 영화**를 찾았으면, 결과에 없는 칸을 빈 값으로 실어 이전 영화의 원제 · 개봉일 · 출연 · 러닝타임이
- * 새 제목 밑에 남지 않게 한다(#871). 상세 조회가 실패해 모르는 칸도 이전 영화의 값인 건 확실하니 같이 비운다.
+ * 자동입력이나 직접 고르기가 **다른 영화**면, 결과에 없는 칸을 빈 값으로 실어 이전 영화의 원제 · 개봉일 · 출연 · 러닝타임 ·
+ * 재개봉 표시 · 재개봉일이 새 제목 밑에 남지 않게 한다(#871 · #876). 상세 조회가 실패해 모르는 칸도 이전 영화의 값인 건 확실하니 같이 비운다.
  *
  * 비우지 않는 것 — 같은 영화를 다시 인식했거나 이전 영화가 없던 티켓(직접 입력한 값을 지킨다), 그리고 조회를 시작한 뒤
  * 사용자가 고친 칸(atLookup과 다르다). 이전 movieCd가 없으면(직접 입력한 제목) 제목으로 가른다.
@@ -114,6 +114,7 @@ export function clearPreviousMovie(
   if (!otherMovie) return patch;
   const cleared: Partial<MovieInfo> = {};
   for (const key of DETAIL_FIELDS) if (current[key] === atLookup[key]) cleared[key] = '';
+  if (current.isReissue === atLookup.isReissue) cleared.isReissue = false;
   return { ...cleared, ...patch };
 }
 
