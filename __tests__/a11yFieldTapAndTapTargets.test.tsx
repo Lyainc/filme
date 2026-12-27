@@ -219,6 +219,7 @@ describe('탭 타깃 44px 미달 채움 (#646 항목3)', () => {
         snapshot={{}}
         filledFields={new Set()}
         itemCount={0}
+        movieFound={false}
         onCancel={() => {}}
         onConfirm={() => {}}
       />

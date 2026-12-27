@@ -961,6 +961,7 @@ export function MobileEditorShell({
         snapshot={isMax || landingVisible ? null : ocr.snapshot}
         filledFields={ocr.filledFields}
         itemCount={ocr.itemCount}
+        movieFound={ocr.movieFound}
         // 되돌리거나 확인하면 그 인식의 [제목 확인] 안내도 끝난다(#852).
         onCancel={() => {
           dropActionToast();
