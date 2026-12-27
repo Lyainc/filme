@@ -7,12 +7,23 @@ const INTERACTIVE = 'input, textarea, select, button, a, [role="listbox"], [role
 export const keepFocus = (e: { preventDefault: () => void }) => e.preventDefault();
 
 /**
+ * 터치 기기의 날짜 · 시간 입력인가 — iOS는 포커스만 가도 선택기를 띄워 티켓을 덮고, 다음 › 탭은 선택기를 닫는 데 쓰인다
+ * (#826 K-01, iOS Simulator 실측). 그래서 포커스를 주지 않고 칸을 눌러야 열리게 둔다. 마우스 환경은 포커스해도 선택기가
+ * 안 떠서 바로 칠 수 있게 그대로 포커스한다.
+ */
+const opensPicker = (el: HTMLElement) =>
+  el.matches('[type="date"], [type="month"], [type="time"]') && window.matchMedia('(pointer: coarse)').matches;
+
+/**
  * 패널 입력의 마운트 포커스 — `autoFocus` 대신 ref로 건다(모듈 스코프라 ref가 렌더마다 다시 불리지 않는다). 키보드가 이미 떠
  * 있을 때 ‹ › 로 다음 입력에 포커스가 가면 iOS Safari가 그 입력을 '드러내려고' 문서를 스크롤해, 프레임 기준 fixed 패널이 키보드
  * · 액세서리 바 뒤로 밀려났다(#826 S8, iOS Simulator 27.0 실측: 제목 → 원제에서 scrollY 176). preventScroll이 그 스크롤만 막고
  * 키보드는 그대로 둔다.
  */
-export const focusInPlace = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
+export const focusInPlace = (el: HTMLElement | null) => {
+  if (el && opensPicker(el)) return;
+  el?.focus({ preventScroll: true });
+};
 
 /**
  * 키보드에 붙는 입력 패널의 껍데기(#826 S4) — 필드 입력 패널과 % 직접 입력(K-03)이 같이 쓴다. 바깥 탭 막(닫기), 키보드
