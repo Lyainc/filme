@@ -54,6 +54,9 @@
  *
  * 함정 목록은 네이티브 메모리 e2e-browser-verification-setup 참고.
  */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { delayRequest, startProbe, readProbe, measureTransitions } from './layout-shift.mjs';
 import puppeteer from 'puppeteer-core';
 
 const argv = process.argv.slice(2);
@@ -109,6 +112,16 @@ const CAROUSEL_CARD_RATIO = 1534 / 960; // getLayout('minimal').height / width
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const traceDir = arg('layout-shift', null);
+if (argv.includes('--layout-shift') && (!traceDir || traceDir.startsWith('--') || VW !== 400 || VH !== 675)) {
+  throw new Error('--layout-shift <출력 폴더>는 400x675에서만 실행한다');
+}
+const shifts = traceDir ? {
+  checked: false, url: URL, theme: THEME, head: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+  build: readFileSync('.next/BUILD_ID', 'utf8').trim(), cache: false, mode: 'production', transitions: [],
+} : null;
+if (traceDir) mkdirSync(traceDir, { recursive: true });
+
 const browser = await puppeteer.launch({
   executablePath: CHROME,
   headless: true,
@@ -136,6 +149,7 @@ try {
     );
     localStorage.setItem('phototicket:theme', theme);
   }, THEME, MOOD);
+  if (shifts) await startProbe(page);
   await page.goto(URL, { waitUntil: 'networkidle2' });
 
   // ── #phone-frame rect — 이 스크립트의 모든 판정 원점(#609) ──────────────────
@@ -205,6 +219,7 @@ try {
   await landingPage.evaluateOnNewDocument((theme) => {
     localStorage.setItem('phototicket:theme', theme);
   }, THEME);
+  if (shifts) await startProbe(landingPage);
   await landingPage.goto(URL, { waitUntil: 'networkidle2' });
   // visible:true — 셀렉터는 숨김 상태에서도 DOM에 남으므로(단일 OcrUploadCard 제약상 unmount가
   // 아니라 display:none이다) 존재만 기다리면 "안 뜨는데 통과"가 된다.
@@ -447,13 +462,20 @@ try {
     localStorage.setItem('phototicket:theme', theme);
   }, THEME);
   await bannerPage.setRequestInterception(true);
-  bannerPage.on('request', (req) => {
+  let bannerRequestError;
+  async function interceptBanner(req) {
     if (req.method() === 'POST' && req.url().endsWith('/api/ocr')) {
-      req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ theater: 'CGV 강남' }) });
-    } else {
-      req.continue();
+      if (shifts) shifts.ocrDelay = await delayRequest(bannerPage, 'ocr');
+      return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ theater: 'CGV 강남' }) });
     }
-  });
+    return req.continue();
+  }
+  bannerPage.on('request', req => interceptBanner(req).catch(error => {
+    if (bannerPage.isClosed()) return;
+    bannerRequestError = error;
+    if (!req.isInterceptResolutionHandled()) void req.abort().catch(() => {});
+  }));
+  if (shifts) await startProbe(bannerPage);
   await bannerPage.goto(URL, { waitUntil: 'networkidle2' });
   await bannerPage.waitForSelector('[data-testid="landing"]', { visible: true, timeout: 15000 });
   await bannerPage.evaluate(() => document.fonts.ready);
@@ -483,7 +505,13 @@ try {
     { timeout: 15000 },
   );
   await bannerPage.evaluate(() => document.querySelector('[data-testid="landing-sheet-make"]').click());
-  await bannerPage.waitForSelector('[data-testid="ocr-undo-banner"]', { timeout: 15000 });
+  await bannerPage.waitForSelector('[data-testid="ocr-undo-banner"]', { timeout: 15000 })
+    .catch(error => { throw bannerRequestError ?? error; });
+  if (bannerRequestError) throw bannerRequestError;
+  if (shifts) {
+    await bannerPage.evaluate(() => window.filmeProbe.mark('ocr:banner'));
+    await bannerPage.screenshot({ path: traceDir + '/' + THEME + '-ocr.png' });
+  }
   await bannerPage.evaluate(() =>
     [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === '편집 메뉴').click(),
   );
@@ -512,6 +540,11 @@ try {
   bannerToastCollision.dockGap = +(bannerToastCollision.dock.top - bannerToastCollision.banner.bottom).toFixed(1);
   bannerToastCollision.pass =
     bannerToastCollision.toast.bottom <= bannerToastCollision.banner.top && bannerToastCollision.dockGap >= 0;
+  if (shifts) {
+    shifts.ocr = await readProbe(bannerPage);
+    shifts.direct = await readProbe(landingPage);
+    if (!shifts.ocrDelay) throw new Error('OCR 지연 미확인');
+  }
   await bannerCtx.close();
 
   await landingCtx.close();
@@ -1346,7 +1379,16 @@ try {
   // 실패다: 진입점이 사라진 걸 관용하면 `checked:false`를 통과로 넘기던 #609의 조용한 성공과 같은 구멍이다.
   // dockHeight도 마찬가지다 — 새 축은 종료 조건에 실렸는지까지가 한 세트다(#714).
 
+  if (shifts) {
+    shifts.restore = await readProbe(page);
+    await measureTransitions(browser, URL, THEME, traceDir, shifts);
+    if ([shifts.ocr, shifts.direct, shifts.restore, ...shifts.transitions].some(flow => flow.build !== shifts.build)) {
+      throw new Error('서버와 로컬 빌드 불일치');
+    }
+    shifts.checked = true;
+  }
   const out = {
+    layoutShift: shifts ? { checked: true, directory: traceDir } : 'not requested',
     label: LABEL,
     viewport: { w: VW, h: VH },
     frame,
@@ -1401,6 +1443,10 @@ try {
   ) {
     process.exitCode = 1;
   }
+} catch (error) {
+  if (shifts) shifts.error = String(error);
+  throw error;
 } finally {
+  if (shifts) writeFileSync(traceDir + '/' + THEME + '.json', JSON.stringify(shifts, null, 2));
   await browser.close();
 }

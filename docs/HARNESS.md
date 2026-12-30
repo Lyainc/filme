@@ -19,6 +19,7 @@
 11. `landingShownOnDraft`·`posterless` 축과 파괴 실험 (#727·#674)
 12. `measure-keyboard-panel.mjs` — 입력 패널 · 키보드 표본 (#826 S4)
 13. 결과 화면 축 `resultLayout`·`resultToast`·`resultOverlay` (#826 S7)
+14. 모바일 위치 이동 진단 및 #841 실험 기록
 
 ---
 
@@ -199,3 +200,24 @@ dock 249 / 프리뷰 219×350, 이 세 숫자는 **`EditorDock.tsx`의 `DOCK_BOD
 세 축 공통으로 `navigator.canShare`는 `undefined`로 스텁해 저장을 다운로드 경로로 떨어뜨린다(2절의 같은 사유). 스텁의 원본은 `window.__harnessOrig`에 저장했다가 상태 사이에 복원한다(canvas는 실패 확인 직후, fetch·clipboard는 worst 뒤와 토스트 뒤).
 
 **라이브 서버로만 확인되는 것**: 이 절의 임계값과 DOM 계약은 코드를 읽고 쓴 것이라 **prod(`bun run build && next start`, 새 포트·stale 서버 확인 8절)에서 다크·라이트 각 한 번 돌려 실측으로 굳혀야 한다.** 특히 ① html2canvas가 아니라 `html-to-image`가 `toDataURL`/`toBlob` 스텁에 실제로 던지는지(`result-alert`가 안 뜨면 `triggered:false`로 실패한다), ② 무드 전환이 대체 링크 칸·경고를 정말 비우는지(`cleanBefore`), ③ 가로 무드 슬롯 중앙 판정의 기준(슬롯 기준 여유 비교)이 구현과 맞는지.
+
+## 14. 모바일 위치 이동 진단 및 #841 실험 기록 (#862)
+
+루트에서 현재 작업 트리를 빌드하고 해당 빌드로 서버를 시작한다. 다음 두 명령은 기존 검사를 유지하면서 400×675 Chrome의 이동 기록과 화면을 출력 폴더에 추가한다. 실행마다 새 폴더를 쓴다.
+
+```sh
+out=$(mktemp -d)
+bun scripts/measure-chrome.mjs --theme dark --url http://127.0.0.1:3000/ --layout-shift "$out"
+bun scripts/measure-chrome.mjs --theme light --url http://127.0.0.1:3000/ --layout-shift "$out"
+```
+
+- 생략 시 `layoutShift: "not requested"`다. 요청하면 테마별 JSON의 `checked`가 수집 완료를 뜻한다. 관측기 누락, 시간 초과, 빌드 ID 불일치, 필요한 요청이나 렌더 누락은 실패한다. `error`와 종료 코드를 함께 확인한다. 수치가 높아도 그 자체로 실패시키지 않는다.
+- 각 페이지 탐색 전 관측기를 등록하고 캐시를 끈다. 뷰포트, 프레임, 서버 URL, Git HEAD, 실제 빌드 ID를 남긴다. CPU·네트워크 추가 제한 없이, 첫 전환마다 새 컨텍스트에서 스크립트 요청을 700ms 늦춘다. 첫 사례에서만 초기 폰트와 KOBIS 응답도 각각 700ms 늦춘다. OCR은 별도 페이지에서 700ms 늦춘다. 검색과 OCR은 합성 응답이다. `delayed`와 `ocrDelay`에 실제 대기 시간을 기록한다.
+- `direct`는 저장본 없는 랜딩과 직접 입력, `restore`는 저장본이 있는 기본 하네스 전체, `ocr`은 첨부·배너·메뉴 경로다. 하네스의 스크립트 클릭은 Chrome이 실제 사용자 입력으로 인정하지 않을 수 있다. 이 세 값만으로 서비스 CLS를 판정하지 않는다.
+- `transitions`에는 첫 무드 전환 6건이 있다. `timeline`과 원시 `entries`의 시각은 탐색 시작 기준 ms다. `load`와 `flow`는 첫 입력 전후를 나눈 값이다. `raw`는 입력 직후까지 포함한 합이고 `cls`는 최근 입력을 제외하고 간격 1초 미만·길이 5초 미만의 세션 중 최대 합이다. 이동한 노드와 두 rect는 원인을 조사할 단서다. 화면 밖 이동, transform 및 고정 영역의 공백은 수치로 놓칠 수 있다. 같은 번호의 before·gap·ready PNG와 렌더 시각을 대조한다.
+
+### 2026-12-28 검증 기록
+
+- #841 실험은 main `9e0c3c50` 기반 prod `boTYZRI0QyyiF5At1a0yM`에서 기본 치수 측정 직전 임시로 주입했다. 사진 모드만 본문을 216px로 바꾸자 도크 269px, 프리뷰 206.5×330, `dockHeight.heightEqual=false`로 exit 1이었다. 메뉴를 오른쪽 24px 옮기면 `frameFit`이 시트의 오른쪽 이탈 24px를 보고하고 exit 1이었다. 메뉴가 열렸을 때 Escape 전파를 막으면 `menu.close.escape=false`, 포커스 복귀 실패로 exit 1이었다. 세 실험에서 나머지 두 축은 각각 통과했다.
+- 주입하지 않은 같은 기준의 다크 실행은 exit 0이었다. 메뉴 문구 변경을 포함한 새 prod `vjoBMZPEOxbkn0EUCd_Ye`에서 정식 진입점으로 다크·라이트 각각 exit 0, 세 축 모두 통과했다. 두 테마 모두 첫 전환 여섯 건을 수집했다. 크라이테리언 예시에서 청크 대기 중 티켓이 비고 약 710ms 뒤 나타났으나 해당 실행의 CLS는 0이었다. 검색 후보 도착 때는 양 테마에서 0.0158이 기록됐다. 지연을 넣은 관측값이고 성능 기준은 정하지 않았다.
+- 별도 임시 페이지에서 버튼 클릭 650ms 후 요소를 64px 내리자 source의 y가 29에서 93으로 바뀌고 이동값 0.01942가 남았다. 관측기 없이 읽기와 없는 선택자 대기 시간 초과도 각각 실패를 확인했다. 실기기 결과는 포함하지 않는다.
