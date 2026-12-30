@@ -1,7 +1,7 @@
 // #861 실제 API 호출 없이 입력 패널과 복원 경계를 잰다. 출력은 로컬 진단용.
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { longMovie } from './mood-extremes.mjs';
+import { longMovie } from '../__tests__/helpers/longMovie.mjs';
 const [url, out] = process.argv.slice(2);
 if (!url || !out) throw new Error('bun scripts/measure-mood-input.mjs <url> <output>');
 mkdirSync(out, { recursive: true });

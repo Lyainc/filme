@@ -4,7 +4,7 @@
 
 ## 재현
 
-[필드별 출처·상한과 진단 범위](https://github.com/Lyainc/filme/issues/861), [합성값](../../scripts/mood-extremes.mjs), [하네스 주의사항](../HARNESS.md)을 함께 본다. 현재 브랜치로 prod 빌드를 띄운 뒤 실행한다. 기존 사용자 draft를 사용하지 않는다.
+[필드별 출처·상한과 진단 범위](https://github.com/Lyainc/filme/issues/861), [합성값](../../__tests__/helpers/longMovie.mjs), [조합](../../scripts/mood-extremes.mjs), [하네스 주의사항](../HARNESS.md)을 함께 본다. 현재 브랜치로 prod 빌드를 띄운 뒤 실행한다. 기존 사용자 draft를 사용하지 않는다.
 
 ```sh
 url=http://127.0.0.1:3000/

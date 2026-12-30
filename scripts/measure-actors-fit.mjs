@@ -28,7 +28,7 @@
  * 범위에서 건드리는 값이 없어서고, **4번째 복사본이 생기면 그때는 추출할 것.**
  */
 import puppeteer from 'puppeteer-core';
-import { longMovie } from './mood-extremes.mjs';
+import { longMovie } from '../__tests__/helpers/longMovie.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -188,6 +188,7 @@ try {
       localStorage.setItem('phototicket:theme', 'light');
     }, seedFor(c));
     await page.goto(URL, { waitUntil: 'networkidle2', timeout: 60000 });
+    // 모든 케이스가 위에서 draft를 주입한다. 복원 누락 시 기본값을 측정하지 않는다.
     await page.waitForSelector('[data-testid="landing-restore"]', { visible: true });
     await page.click('[data-testid="landing-restore"]');
     await page.waitForSelector('[data-testid="landing"]', { hidden: true });
