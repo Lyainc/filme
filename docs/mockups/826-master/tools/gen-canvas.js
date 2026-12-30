@@ -1,5 +1,6 @@
 // 마스터 → Design 캔버스(FILME 리뉴얼) 파일. node tools/gen-canvas.js <출력폴더>. 결과를 Artifact로 그 캔버스에 publish해요.
 const fs = require('fs'), path = require('path');
+const { readProject, equalFile, retainHtmlLines, compareProjects, printChanges } = require('./project-diff');
 const M = path.join(__dirname, '..') + '/';
 const OUT = path.join(process.argv[2] || path.join(__dirname, '.out/canvas'), 'project') + '/';
 const FONT = '/_blob/506ff5f72238a48abf04232196ae3d3c';
@@ -20,7 +21,22 @@ const ROOT = path.join(M, '../../..'), SRC = [];
 const GONE = [...new Set(W.COMPONENTS.flatMap(c => (c.files || '').match(/[\w./\[\]-]+\.(?:tsx?|css)\b/g) || []))]
   .filter(f => f.startsWith('src/') ? !SRC.includes(f) : !SRC.some(s => s.endsWith('/' + f)));
 if (GONE.length) { console.error('컴포넌트 표가 가리키는 파일이 레포에 없어요(data/components.js files):', GONE); process.exit(1); }
-const ONLY = process.argv[3] || null; /* 단위 id 하나만 다시 쓰려면 두 번째 인자로 */
+const args = process.argv.slice(3);
+const baselineFlag = args.indexOf('--baseline');
+const baselineDir = baselineFlag >= 0 ? args.splice(baselineFlag, 2)[1] : OUT;
+if (!baselineDir || args.length > 1 || args.some(arg => arg.startsWith('--')) || (baselineFlag >= 0 && !fs.existsSync(path.join(baselineDir, 'canvas.json')))) {
+  console.error('Usage: node tools/gen-canvas.js <출력폴더> [단위id] [--baseline <다운로드한 project/>]');
+  process.exit(1);
+}
+const ONLY = args[0] || null;
+const baseline = readProject(baselineDir);
+const generated = new Map();
+function write(file, contents) { generated.set(file, Buffer.from(contents)); }
+const previousIndex = baseline.has('canvas.json') ? JSON.parse(baseline.get('canvas.json').toString()) : null;
+if (baseline.has('canvas.json') && (!previousIndex?.boards || !Array.isArray(previousIndex.order))) {
+  console.error('Expected project/ canvas.json with boards and order. Browser ZIP exports are for inspection only.');
+  process.exit(1);
+}
 if (ONLY && !W.EVIDENCE.some(u => u.id === ONLY && u.canvas !== false)) { console.error('없는 단위 id: ' + ONLY); process.exit(1); }
 fs.mkdirSync(OUT + 'master', { recursive: true }); fs.mkdirSync(OUT + 'decisions', { recursive: true }); fs.mkdirSync(OUT + 'wip', { recursive: true });
 
@@ -52,7 +68,7 @@ css += `
 .ab-spec ul { margin: 0; padding-left: 16px; }
 .ab-spec b { color: var(--pr-ink); font-weight: 600; }
 `;
-fs.writeFileSync(OUT + 'pr.css', css);
+write('pr.css', css);
 
 /* ---------- 아트보드 공통 ---------- */
 const HEAD = (title, css) => `<!doctype html>
@@ -109,13 +125,13 @@ ${an.trace.length ? '<h2>기능 · 요구</h2><p style="margin:0">' + an.trace.j
 </div>
 </div>`;
   html += TAIL(w, H, 'dark');
-  fs.writeFileSync(OUT + 'master/' + f.id + '.dc.html', html);
+  write('master/' + f.id + '.dc.html', html);
   return w;
 }
 
 /* ---------- Main: 읽는 법 ---------- */
 const MAIN_W = 1280, MAIN_H = 900;
-fs.writeFileSync(OUT + 'Main.dc.html', HEAD('FILME 리뉴얼', './pr.css') + `<div class="ab" data-pr-theme="{{theme}}" style="width: ${MAIN_W}px; height: ${MAIN_H}px; padding: 56px; gap: 28px">
+write('Main.dc.html', HEAD('FILME 리뉴얼', './pr.css') + `<div class="ab" data-pr-theme="{{theme}}" style="width: ${MAIN_W}px; height: ${MAIN_H}px; padding: 56px; gap: 28px">
 ${S.wordmark()}
 <div style="display: flex; flex-direction: column; gap: 8px; max-width: 760px">
 <h1 style="margin: 0; font-size: 40px; line-height: 46px; letter-spacing: -0.02em; font-weight: 600">FILME 리뉴얼 캔버스</h1>
@@ -137,7 +153,7 @@ ${S.wordmark()}
 </div>
 <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 21px; color: var(--pr-ink-2)">
 <p style="margin: 0"><b style="color: var(--pr-ink)">원본</b> 레포 main의 docs/mockups/826-master/(마스터는 앱 현황을 따라가요) (프레임 빌더 · 추적표 · 레퍼런스 · Aside 검증 기록). 캔버스 아트보드는 그 원본에서 생성했어요.</p>
-<p style="margin: 0"><b style="color: var(--pr-ink)">결정</b> 테마 시스템 따름 · Pretendard 하나 · 재단 표시 · 세리프 없음 · 오류는 앰버 · 전시 정지·재개 · 모바일 전용 · 문구 간결 · 도크 모드 셋(사진 · 정보 · 디자인).</p><p style="margin: 0"><b style="color: var(--pr-ink)">근거</b> "근거" 페이지는 짧은 보드 여러 장이에요(결정 · 미결 · 바꾼 것 · 의문 · Seed / 토큰 / 흐름 / 오류 색인 / 요구 · 기능 묶음별 / 문구 / 레퍼런스). 보드 하나가 레포 evidence/의 파일 하나라 한 단위만 고쳐 다시 올려요. 프레임에 걸린 문구 변경과 기능 추적은 각 프레임 보드 오른쪽에도 붙어요.</p>
+<p style="margin: 0"><b style="color: var(--pr-ink)">결정</b> 테마 시스템 따름 · Pretendard 하나 · 재단 표시 · 세리프 없음 · 오류는 앰버 · 전시 정지·재개 · 모바일 전용 · 문구 간결 · 도크 모드 셋(사진 · 정보 · 디자인).</p><p style="margin: 0"><b style="color: var(--pr-ink)">근거</b> "근거" 페이지는 짧은 보드 여러 장이에요(결정 · 미결 · 바꾼 것 · 의문 · Seed / 토큰 / 흐름 / 오류 색인 / 요구 · 기능 묶음별 / 문구 / 레퍼런스). 보드 하나가 레포 evidence/의 파일 하나예요. 프레임에 걸린 문구 변경과 기능 추적은 각 프레임 보드 오른쪽에도 붙으므로 생성기가 출력하는 변경 파일 목록을 확인해요.</p>
 <p style="margin: 0"><b style="color: var(--pr-ink)">범위 밖</b> 티켓 무드 렌더(자리표시 그림) · 프로덕션 코드 · Seed(4단계).</p>
 </div>
 </div>` + TAIL(MAIN_W, MAIN_H, 'dark'));
@@ -153,13 +169,14 @@ GROUPS.forEach(([g, label]) => {
   y += H + 120 + 260;
 });
 
-/* ---------- 결정 · 비교판 D01 ---------- */
+/* ---------- 최초 로컬 생성용 D01/D02. 이전 결정판이 있으면 원본 바이트를 유지해요. ---------- */
+if (!baseline.has('decisions/D01-selection-serif-brick.dc.html')) {
 const src = fs.readFileSync(path.join(M, 'decisions/D01-selection-serif-brick.html'), 'utf8');
 let dcss = src.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\bbody \{/, '.d01 {');
-fs.writeFileSync(OUT + 'decisions/D01.css', dcss);
+write('decisions/D01.css', dcss);
 let dbody = src.slice(src.indexOf('<div class="wrap">'));
 dbody = dbody.replace('<p class="q">#826 3단계 · 영사실 톤 결정</p>', '<p class="q">#826 3단계 · 결정 D01 · 2026-11-16 결정: 3-A · 4-A · 5-A</p>');
-fs.writeFileSync(OUT + 'decisions/D01-selection-serif-brick.dc.html', `<!doctype html>
+write('decisions/D01-selection-serif-brick.dc.html', `<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -185,13 +202,16 @@ class Component extends DCLogic {
 </body>
 </html>
 `);
+}
 boards['decisions/D01-selection-serif-brick.dc.html'] = { x: 0, y: 0, w: 1280, h: 2700, title: 'D01 선택 표시 · 세리프 · 브릭 — 결정 3-A · 4-A · 5-A', page: 'decisions', expand: 'fill' };
 order.push('decisions/D01-selection-serif-brick.dc.html');
 /* ---------- 결정 · 비교판 D02: decisions/D02-palette.js 하나를 레포 HTML과 같이 써요 ---------- */
-require(M + 'decisions/D02-palette.js');
 const D02_W = 2640, D02_H = 4640;
-fs.writeFileSync(OUT + 'decisions/D02-palette.dc.html', HEAD('D02 팔레트 비교', '../pr.css').replace('body { margin: 0; }', 'body { margin: 0; }\n' + W.D02_CSS) +
+if (!baseline.has('decisions/D02-palette.dc.html')) {
+require(M + 'decisions/D02-palette.js');
+write('decisions/D02-palette.dc.html', HEAD('D02 팔레트 비교', '../pr.css').replace('body { margin: 0; }', 'body { margin: 0; }\n' + W.D02_CSS) +
   '<div data-pr-theme="{{theme}}" style="width: 100%; min-height: 100%; background: var(--pr-page)">' + W.D02_HTML().replace(/\{\{/g, '{ {') + '</div>' + TAIL(D02_W, D02_H, 'light'));
+}
 boards['decisions/D02-palette.dc.html'] = { x: 1900, y: 0, w: D02_W, h: D02_H, title: 'D02 팔레트 · 바탕과 강조색 — 결정 B', page: 'decisions', expand: 'fill' };
 order.push('decisions/D02-palette.dc.html');
 notes['decisions-rule'] = { x: 1400, y: 0, w: 420, text: '결정 · 비교판 규칙\n\n· 새 비교판은 decisions/D번호-주제.dc.html로 오른쪽에 이어 붙여요(80px 간격).\n· 아트보드 제목: "D번호 주제 — 결정 대기" → 결정이 나면 "— 결정 X-A".\n· 결정 내용은 레포 마스터 표지의 결정 표에도 같은 날 적어요.\n· 지우지 않아요. 결정의 근거로 남겨요.', fill: 'gray', page: 'decisions' };
@@ -215,12 +235,25 @@ let ex = 0, ey = 0, rowH = 0;
 const EV_W = 1280;
 W.EVIDENCE.filter(u => u.canvas !== false).forEach((u, n) => {
   const key = 'evidence/' + u.id + '.dc.html', body = u.html(), h = estH(body);
-  if (!ONLY || ONLY === u.id) fs.writeFileSync(OUT + key, HEAD(u.title, '../pr.css').replace('<style>', '<style>\n.ev a { color: inherit; }') + '<div class="ab m-page on ev" data-pr-theme="{{theme}}" style="width: 100%; min-height: 100%; padding: 32px 40px 48px; display: block"><h2>' + esc(u.title) + '</h2>' + body.replace(/\{\{/g, '{ {') + '</div>' + TAIL(EV_W, h, 'dark'));
+  const contents = HEAD(u.title, '../pr.css').replace('<style>', '<style>\n.ev a { color: inherit; }') + '<div class="ab m-page on ev" data-pr-theme="{{theme}}" style="width: 100%; min-height: 100%; padding: 32px 40px 48px; display: block"><h2>' + esc(u.title) + '</h2>' + body.replace(/\{\{/g, '{ {') + '</div>' + TAIL(EV_W, h, 'dark');
+  const previous = baseline.get(key);
+  const keepPrevious = ONLY && ONLY !== u.id && previous;
+  if (keepPrevious) {
+    if (!equalFile(key, previous, Buffer.from(contents))) {
+      console.warn('WARNING: evidence outside selected unit differs: ' + key + ' (run full generation before publishing)');
+    }
+    generated.set(key, previous);
+  } else {
+    write(key, contents);
+  }
   /* 같은 page 묶음은 한 줄에 오른쪽으로, 묶음이 바뀌면 다음 줄 */
   const prev = n && W.EVIDENCE.filter(x => x.canvas !== false)[n - 1];
   if (prev && prev.page !== u.page) { ex = 0; ey += rowH + 120; rowH = 0; }
-  boards[key] = { x: ex, y: ey, w: EV_W, h, title: u.title, page: 'evidence', expand: 'fill' };
-  order.push(key); evPages.push(key); ex += EV_W + 80; rowH = Math.max(rowH, h);
+  const retained = keepPrevious ? previousIndex?.boards?.[key] : null;
+  const w = retained?.w ?? EV_W;
+  const height = retained?.h ?? h;
+  boards[key] = { x: ex, y: ey, w, h: height, title: retained?.title ?? u.title, page: 'evidence', expand: 'fill' };
+  order.push(key); evPages.push(key); ex += w + 80; rowH = Math.max(rowH, height);
 });
 const canvas = {
   v: 3, createdOnFiles: { v: 1, at: '2026-11-16T14:45:28Z' } /* 처음 만든 시각 고정(인덱스 마커) */, title: 'FILME 리뉴얼',
@@ -229,5 +262,54 @@ const canvas = {
   boards, order, notes,
   designSystems: [{ title: 'FILME 영사실', namespace: 'filmeprojection', artifact: DS, version: '1794928735-dd23', copiedAt: '2026-11-17T15:20:00Z' }]
 };
-fs.writeFileSync(OUT + 'canvas.json', JSON.stringify(canvas, null, 1));
+// 보관 중인 결정/작업 보드의 파일과 배치, 캔버스의 사용자 메모를 이어받아요.
+for (const [file, contents] of baseline) {
+  if (file.startsWith('decisions/') || file.startsWith('wip/') || (!/^(master|evidence)\/.*\.dc\.html$/.test(file) && !['Main.dc.html', 'pr.css', 'canvas.json'].includes(file))) {
+    generated.set(file, contents);
+  }
+}
+if (previousIndex) {
+  for (const [file, board] of Object.entries(previousIndex.boards || {})) {
+    if (board.page === 'decisions' || board.page === 'wip' || file.startsWith('decisions/') || file.startsWith('wip/')) {
+      boards[file] = board;
+      if (!order.includes(file)) order.push(file);
+      if (!generated.has(file)) console.warn('WARNING: historical board file missing: ' + file);
+    }
+  }
+  for (const [key, note] of Object.entries(previousIndex.notes || {})) {
+    if (note.page === 'decisions' || note.page === 'wip' || !(key in notes)) notes[key] = note;
+  }
+  const oldOrder = (previousIndex.order || []).filter(file => file in boards);
+  canvas.order = [...oldOrder, ...order.filter(file => !oldOrder.includes(file))];
+}
+// 로컬 D01·D02 초기값이 게시본의 누락을 가리지 않도록 원본 인덱스를 검사한다.
+const sourceIndex = previousIndex ?? canvas;
+const sourceFiles = previousIndex ? baseline : generated;
+const decisionNumbers = new Set((sourceIndex.order ?? [])
+  .filter(file => sourceIndex.boards?.[file] && sourceFiles.has(file))
+  .map(file => file.match(/^decisions\/(D\d{2})-.*\.dc\.html$/)?.[1]));
+const missing = Array.from({ length: 25 }, (_, i) => 'D' + String(i + 1).padStart(2, '0')).filter(id => !decisionNumbers.has(id));
+if (missing.length) console.warn('WARNING: historical decision boards missing: ' + missing.join(', ') + '. Use a complete downloaded project/ baseline before publishing.');
+write('canvas.json', JSON.stringify(canvas, null, 1));
+for (const [file, contents] of generated) {
+  const previous = baseline.get(file);
+  if (previous && equalFile(file, previous, contents)) generated.set(file, previous);
+  else if (previous && file.endsWith('.html')) generated.set(file, retainHtmlLines(previous, contents));
+}
+const changes = compareProjects(baseline, generated);
+const output = baselineFlag < 0 ? baseline : readProject(OUT);
+const stale = [...output.keys()].filter(file => !generated.has(file));
+if (stale.length) {
+  printChanges(changes);
+  console.error('Output contains obsolete files: ' + stale.join(', ') + '. Generate into a fresh output folder with --baseline.');
+  process.exit(1);
+}
+for (const [file, contents] of generated) {
+  const destination = path.join(OUT, file);
+  fs.mkdirSync(path.dirname(destination), { recursive: true });
+  if (!output.get(file)?.equals(contents)) fs.writeFileSync(destination, contents);
+}
+// REMOVE identifies paths omitted from a fresh output; review explicitly before publishing.
+if (ONLY) console.log('Selected evidence: ' + ONLY + ' (all frame boards also regenerated for annotations)');
+printChanges(changes);
 console.log('boards', Object.keys(boards).length);
