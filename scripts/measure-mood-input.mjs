@@ -15,7 +15,8 @@ const close = async page => {
 const results = [];
 try {
   for (const width of [400, 320]) for (const theme of ['dark', 'light']) {
-    const page = await browser.newPage();
+    const context = await browser.createBrowserContext();
+    const page = await context.newPage();
     page.setDefaultTimeout(9000);
     await page.setViewport({ width, height: 675 });
     await page.evaluateOnNewDocument(t => {
@@ -37,6 +38,7 @@ try {
       return data ? req.respond({ contentType: 'application/json', body: JSON.stringify(data) }) : req.continue();
     });
     await page.goto(url, { waitUntil: 'networkidle2' });
+    if (await read(page)) throw new Error('새 측정에 이전 draft가 남아 있습니다');
     await page.click('[data-testid=landing-cta]');
     const input = await page.waitForSelector('input[accept="image/*"]');
     await input.uploadFile('public/assets/posters/sample-crossing.jpg');
@@ -89,15 +91,19 @@ try {
     await page.type(panel, seats);
     const typed = await page.$eval(panel, el => el.value);
     await close(page);
-    await page.waitForFunction(k => JSON.parse(localStorage.getItem(k))?.movieInfo?.seat?.includes('J104'), {}, key);
+    if (!typed.trim()) throw new Error('좌석 입력값이 비어 있습니다');
+    await page.waitForFunction((k, value) => JSON.parse(localStorage.getItem(k))?.movieInfo?.seat === value, {}, key, typed);
     const saved = await read(page);
     await page.reload({ waitUntil: 'networkidle2' });
     await page.click('[data-testid=landing-restore]');
-    await page.waitForSelector('[data-field-tap=title]');
+    await page.waitForFunction(value => {
+      const ticket = [...document.querySelectorAll('[data-ticket-scale-wrapper]')].at(-1);
+      return ticket?.querySelector('[data-field-tap="seat"]')?.innerText.split('\n').includes(value);
+    }, {}, typed);
     const restored = await page.evaluate(() => [...document.querySelectorAll('[data-ticket-scale-wrapper]')].at(-1).innerText);
     results.push({ width, theme, blank, cleared, list, keyboard, zoom, seats, typed, saved, restored });
     writeFileSync(out + '/input.json', JSON.stringify(results, null, 2));
-    await page.close();
+    await context.close();
   }
 } finally {
   await Promise.race([browser.close(), new Promise(r => setTimeout(r, 3000))]);

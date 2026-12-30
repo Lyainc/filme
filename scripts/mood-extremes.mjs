@@ -3,8 +3,8 @@ import { longMovie } from '../__tests__/helpers/longMovie.mjs';
 const hidden = Object.fromEntries('titleOg actors watchDate watchTime theater screen seat runtime rating releaseDate reissue bookingNo signature quote'.split(' ').map(key => [key, false]));
 const stamps = {
   chainVisible: true, formatVisible: true,
-  chainLabel: '서울국제독립영화제 시네마테크 특별상영관 제1관'.slice(0, 24),
-  formatLabel: 'IMAX LASER 3D DOLBY ATMOS'.slice(0, 24),
+  chainLabel: '서울국제독립영화제 시네마테크 특별상영관 1관',
+  formatLabel: 'IMAX LASER 3D · ATMOS 4K',
 };
 export const extremes = {
   long: { movieInfo: longMovie, components: stamps },
@@ -24,18 +24,31 @@ export async function recordPreview(page, out, seed) {
     const root = [...document.querySelectorAll('[data-ticket-scale-wrapper]')].at(-1);
     const box = root.getBoundingClientRect();
     const scale = box.width / root.offsetWidth;
+    const geometry = el => {
+      const r = el.getBoundingClientRect();
+      return {
+        natural: [(r.left-box.left)/scale, (r.top-box.top)/scale, r.width/scale, r.height/scale],
+        preview: [r.left, r.top, r.width, r.height],
+        excess: [el.scrollWidth-el.clientWidth, el.scrollHeight-el.clientHeight],
+      };
+    };
     const fields = [];
     for (const el of root.querySelectorAll('*')) {
       const text = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim();
       if (!text) continue;
-      const r = el.getBoundingClientRect();
       const css = getComputedStyle(el);
+      const clippingAncestors = [];
+      for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+        const { overflowX, overflowY } = getComputedStyle(parent);
+        if (overflowX !== 'visible' || overflowY !== 'visible') {
+          clippingAncestors.push({ tag: parent.localName, overflowX, overflowY, ...geometry(parent) });
+        }
+        if (parent === root) break;
+      }
       fields.push({
         field: el.closest('[data-field-tap]')?.dataset.fieldTap, text,
         font: css.fontFamily, size: css.fontSize, overflow: css.overflow,
-        natural: [(r.left-box.left)/scale, (r.top-box.top)/scale, r.width/scale, r.height/scale],
-        preview: [r.left, r.top, r.width, r.height],
-        excess: [el.scrollWidth-el.clientWidth, el.scrollHeight-el.clientHeight],
+        ...geometry(el), clippingAncestors,
       });
     }
     return { build: window.__NEXT_DATA__.buildId, fonts: document.fonts.status, scale, fields,

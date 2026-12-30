@@ -4,7 +4,7 @@
 
 ## 재현
 
-[필드별 출처·상한과 진단 범위](https://github.com/Lyainc/filme/issues/861), [합성값](../../__tests__/helpers/longMovie.mjs), [조합](../../scripts/mood-extremes.mjs), [하네스 주의사항](../HARNESS.md)을 함께 본다. 현재 브랜치로 prod 빌드를 띄운 뒤 실행한다. 기존 사용자 draft를 사용하지 않는다.
+[필드별 출처·상한과 진단 범위](https://github.com/Lyainc/filme/issues/861), [합성값](../../__tests__/helpers/longMovie.mjs), [조합](../../scripts/mood-extremes.mjs), [하네스 주의사항](../HARNESS.md)을 함께 본다. 현재 브랜치로 prod 빌드를 띄운 뒤 실행한다. macOS 기본 경로 외에는 Chrome 실행 파일을 `CHROME_PATH`로 지정한다. 기존 사용자 draft를 사용하지 않는다.
 
 ```sh
 url=http://127.0.0.1:3000/
@@ -20,7 +20,7 @@ bun scripts/measure-mood-input.mjs "$url" "$out/input"
 bun run test ./__tests__/moodTitleFitIntegration.test.tsx ./__tests__/moodWidthFitIntegration.test.tsx
 ```
 
-각 JPEG 옆의 `.jpg.png`는 400×675 디자인 모드, `.jpg.json`은 seed와 저장소 값, 폰트 로딩 상태, 자연 픽셀로 환산한 rect와 축소 상태 rect, scroll 크기 초과량이다. inline 요소는 clientWidth가 0일 수 있다. 초과량만으로 잘림을 확정하지 않는다. JPEG는 실제 저장 이벤트의 바이트다. 출력 경로에 민감한 사용자 입력을 넣지 않는다.
+각 JPEG 옆의 `.jpg.png`는 400×675 디자인 모드, `.jpg.json`은 seed와 저장소 값, 폰트 로딩 상태, 자연 픽셀로 환산한 rect와 축소 상태 rect, scroll 크기 초과량이다. `fields[].clippingAncestors`에는 텍스트를 감싼 요소부터 티켓 루트까지 한 축이라도 overflow가 visible이 아닌 조상의 영역과 초과량을 가까운 순으로 기록한다. inline 요소는 clientWidth가 0일 수 있다. 초과량만으로 잘림을 확정하지 않는다. JPEG는 실제 저장 이벤트의 바이트다. 출력 경로에 민감한 사용자 입력을 넣지 않는다.
 
 | 조합 | 복원 입력과 확인 지점 |
 |---|---|
@@ -30,6 +30,8 @@ bun run test ./__tests__/moodTitleFitIntegration.test.tsx ./__tests__/moodWidthF
 | cast | 제목과 배우 한 명만 표시하고 재개봉을 끈다. |
 | restore | 5좌석이 있는 이전 저장값을 직접 주입하고 날짜가 있는 재개봉을 숨긴다. 수동 입력 상한과 분리한다. |
 
+2026-12-31 재측정에서는 한줄평과 두 라벨의 길이를 유지하면서 단어 중간에서 끝나지 않게 합성 문구를 바꿨다. 입력 패널은 화면 폭과 테마 조합마다 독립 브라우저 컨텍스트에서 실행한다. 직접 입력 직후의 좌석값과 자동저장 값이 같아질 때까지 기다린 뒤 새로고침하고, 복원된 티켓의 좌석 필드에서도 같은 줄을 확인한다. 이 검사는 입력 도중 값이 변형된 경우에도 저장과 복원이 일치하면 통과한다. 원래 입력 문자열은 `seats`, 입력 직후 값은 `typed`로 구분한다.
+
 ## 확인한 차이
 
 아래 파일명은 위 명령의 출력 기준이다. Broken은 판독이나 값 보존 실패, Ugly는 읽을 수 있는 조판 결함, Fragile은 조건에 따라 달라지는 동작이다. 무드 소스 경로의 기준은 `src/components/moods/`다.
@@ -37,7 +39,7 @@ bun run test ./__tests__/moodTitleFitIntegration.test.tsx ./__tests__/moodWidthF
 | 무드·경로 | 판정과 증상 | 구현 근거 | 표본 |
 |---|---|---|---|
 | Minimal | Broken. 포맷 라벨 오른쪽이 티켓 밖에서 잘린다. 좌석 폭이 56px 초과해 J104가 말줄임 뒤로 사라진다. | MoodMinimal.tsx:152, _shared.tsx:913 | minimal-long.jpg |
-| Criterion | Broken. 하단 포맷 영역 x581~940에 워드마크 me 영역 x843~876이 겹친다. | MoodCriterion.tsx:426,449 | criterion-long.jpg |
+| Criterion | Broken. 하단 포맷 영역 x581~919에 워드마크 me 영역 x843~876이 겹친다. | MoodCriterion.tsx:426,449 | criterion-long.jpg |
 | 35mm | Broken. 2줄 제목의 높이 초과량 27px. 저장물에서 원제와 관람정보 첫 줄도 겹친다. | _shared.tsx:1971,1980 | 35mm-long.jpg |
 | 35mm Wide | Fragile. 제목 높이 초과량 20px, 원제 폭 초과량 590px. 상단 필름 코드와 본문 원제는 별도 영역이다. | _shared.tsx:1971,1980,2071 | 35mm-landscape-long.jpg |
 | Editorial | Broken. 제목 높이 초과량 91px로 부제가 잘리고, 좌석 칸도 18px 초과한다. | MoodEditorial.tsx:275,351 | editorial-long.jpg |

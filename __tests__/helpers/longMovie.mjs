@@ -8,6 +8,6 @@ export const longMovie = {
   watchDate: '2026-12-30', watchTime: '25:00', rating: 0,
   theater: '시네마테크 서울아트시네마 특별상영전 독립영화전용관', screen: '제12관 (장애인석·커플석 포함) IMAX LASER',
   seat: 'J101, J102, J103, J104', bookingNumber: '2026-1231-9876543210-1234567890',
-  signature: '마지막 상영을 기억하는 영화 동아리원'.slice(0, 20),
-  quote: '언젠가 이 극장에서 다시 만날 우리들의 여름밤을 오래 기억하자'.slice(0, 31),
+  signature: '마지막 상영을 기억하는 영화 동아리원',
+  quote: '언젠가 이 극장에서 다시 만날 우리들의 여름밤을 기억하자',
 };
