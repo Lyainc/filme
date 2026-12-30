@@ -13,3 +13,13 @@ test('missing observer or input is not an observed zero', async () => {
   await expect(readProbe(page(null))).rejects.toThrow('observer');
   await expect(readProbe(page({ frame: {}, timeline: [], entries: [] }))).rejects.toThrow('입력');
 });
+
+test('--layout-shift rejects a missing directory or a non-mobile viewport before opening Chrome', () => {
+  for (const args of [[], ['--theme', 'dark'], ['trace', '--viewport', '320x675'], ['trace', '--viewport', '400x800']]) {
+    const result = Bun.spawnSync([process.execPath, 'scripts/measure-chrome.mjs', '--layout-shift', ...args], {
+      env: { ...process.env, CHROME_PATH: '/nonexistent/chrome' },
+    });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr.toString()).toContain('--layout-shift <출력 폴더>는 400x675');
+  }
+});
