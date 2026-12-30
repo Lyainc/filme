@@ -422,7 +422,7 @@ async function checkStubExport(page, dataUrl, measurement) {
   }, dataUrl, measurement);
 }
 
-async function capture({ layout, material, coating, intensity, bg, bgScale, fullFields, fieldOff, switchTo, toggleFill, out, timeoutMs, posterless, longText, stubCheck, captureScale }) {
+async function capture({ layout, material, coating, intensity, bg, bgScale, fullFields, fieldOff, switchTo, toggleFill, out, timeoutMs, posterless, longText, stubCheck, captureScale, fixture }) {
   if (stubCheck && (layout !== 'stub' || !bg || !fullFields || switchTo)) {
     throw new Error('--stub-check는 --layout stub --bg --full-fields와 함께 사용하고 무드를 전환하지 않는다');
   }
@@ -478,7 +478,6 @@ async function capture({ layout, material, coating, intensity, bg, bgScale, full
     ...(fieldOff.length ? { fieldVisibility: buildFieldVisibilityOverride(fieldOff) } : {}),
   };
 
-  const fixture = arg('extreme', null);
   if (fixture && (fullFields || longText || fieldOff.length || switchTo || toggleFill || captureScale != null)) {
     throw new Error('--extreme은 별도 필드·전환·배율 옵션과 함께 쓸 수 없습니다');
   }
@@ -663,6 +662,7 @@ if (cmpIdx >= 0) {
   const out = arg('out', null);
   if (!out) throw new Error('--out <경로> 필요');
   await capture({
+    fixture: arg('extreme', null),
     layout: arg('layout', 'minimal'),
     material: arg('material', 'original'),
     coating: arg('coating', 'none'),
