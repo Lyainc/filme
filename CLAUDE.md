@@ -54,6 +54,7 @@ Before making architectural changes or implementing new features, consult:
 - **`bun scripts/measure-chrome.mjs --theme dark|light`**: dock·프리뷰 rect, 세 모드(사진·정보·디자인) 도크 높이, 편집 메뉴 시트 포커스/닫기, 프레임 봉쇄, 랜딩·posterless 축을 한 번에 잰다. 불변식은 **dock 249 / 프리뷰 219×350**(도크는 고정 높이라 모드와 무관)이다. 세션 tmp에 다시 쓰지 말 것. 근거: `docs/HARNESS.md` 4절.
   - **새 축을 넣으면 종료 조건(`process.exitCode`)에도 실었는지 확인**할 것 — 재고 출력만 하는 축은 파괴해도 exit 0이다. **`checked:false`는 통과가 아니라 실패**다.
   - **`dockHeight`(세 모드·모든 디자인 도구에서 도크·프리뷰 높이 동일)와 `menu`(편집 메뉴 시트)는 게이트**고, **`dockContrast`는 관측값**이다(반투명 칩을 합성 못 해 상시 거짓 실패가 될 수 있다). 근거: `docs/HARNESS.md` 4절.
+  - **위치 이동(#862)**은 `--layout-shift <출력 폴더>`로 요청할 때만 수집한다. 수집 실패는 비정상 종료하고, CLS나 원시 합계의 크기는 통과 기준에 넣지 않는다. 실행과 해석은 `docs/HARNESS.md` 14절을 따른다.
   - **`EditorDock.tsx`의 `DOCK_BODY_PX`·`DOCK_MODEBAR_PX`를 건드리면 스크립트 `BASELINE`과 이 파일의 dock/프리뷰 숫자를 같이 다시 잴 것**. 선언 불일치는 `__tests__/measureChromeBaselineCoupling.test.ts`가 머지 전에 잡는다. 근거: `docs/HARNESS.md` 5절.
   - **`.github/workflows/chrome-harness.yml`이 push마다 같은 하네스를 돌리지만 required가 아니다.** ubuntu 러너와 macOS 로컬은 같은 px를 내니, 러너에서만 나는 실패를 "플랫폼 차이"로 접지 말 것 — 진짜 회귀이거나 stale 서버다. 러너는 `CHROME_PATH=/usr/bin/google-chrome` 필요. 근거: `docs/HARNESS.md` 6절.
 - **대조 기준은 뷰포트가 아니라 `#phone-frame` rect다.** 프레임이 400×675면 뷰포트와 무관하게 같은 불변식을 대조한다. 근거: `docs/HARNESS.md` 7절.
