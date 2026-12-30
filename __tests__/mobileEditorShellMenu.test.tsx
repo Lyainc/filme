@@ -99,7 +99,10 @@ describe('편집 메뉴 시트 (#826 S2 D09)', () => {
 
     await user.click(menuButton());
     // DOM 노드를 toBe로 비교하면 실패 시 직렬화가 폭발한다 — 불리언으로(#693).
-    expect(document.activeElement === screen.getByRole('switch', { name: '빈칸 미리보기' })).toBe(true);
+    const ghost = screen.getByRole('switch', { name: '빈칸 미리보기' });
+    expect(document.activeElement === ghost).toBe(true);
+    expect(screen.getByTestId('editor-menu-ghost') === ghost).toBe(true);
+    expect(ghost.getAttribute('aria-checked')).toBe('false');
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(document.activeElement === menuButton()).toBe(true);
