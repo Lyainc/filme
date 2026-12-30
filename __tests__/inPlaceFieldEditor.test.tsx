@@ -6,7 +6,7 @@
  *  2. ‹ › 순회는 현재 무드 DOM에 실제 존재하는 필드(data-field-tap 앵커)만 돈다 —
  *     minimal은 bookingNo 미렌더(MOOD_EXCLUDED_FIELDS)라 순회에 안 나온다.
  *  3. 닫기 · 역방향 ‹ · 출연 원문 입력은 inPlacePanelS3가 Seed acceptance 단위로 잡는다(#826 S3에서 옮김).
- *  4. 빈 항목(ghost, #826 S2 constraint-8): 정보 모드 자동 on · 사진/디자인 모드는 메뉴 '빈 항목 표시' 스위치 ·
+ *  4. 빈 항목(ghost, #826 S2 constraint-8): 정보 모드 자동 on · 사진/디자인 모드는 메뉴 '빈칸 미리보기' 스위치 ·
  *     편집 중 강제 on — 스위치가 꺼져 있어도 편집에 들어가면 빈 필드 placeholder가 탭 타깃으로 남는다.
  *
  * happy-dom은 레이아웃이 없어 rect가 전부 0이지만, 측정 게이트는 "앵커 존재"라 오버레이가 뜬다
@@ -113,7 +113,7 @@ describe('인플레이스 필드 에디터 (#354)', () => {
     expect(screen.getByTestId('vis-actors').textContent).toBe('false');
   });
 
-  test('편집 중 ghost 강제 on — "빈 항목 표시" off(디자인 모드)여도 빈 필드 탭 타깃이 남는다', async () => {
+  test('편집 중 ghost 강제 on — "빈칸 미리보기" off(디자인 모드)여도 빈 필드 탭 타깃이 남는다', async () => {
     render(<Harness />);
     fireEvent.click(screen.getByText('seed'));
     // 정보 모드는 빈 항목이 자동으로 켜진다 — 스위치가 정하는 디자인 모드로 옮긴다(스위치 기본 꺼짐, D03 A).
@@ -128,7 +128,7 @@ describe('인플레이스 필드 에디터 (#354)', () => {
     expect(await screen.findByRole('button', { name: '출연 편집' })).toBeTruthy();
   });
 
-  test('정보 모드는 빈 항목이 자동으로 켜지고, 사진·디자인 모드는 메뉴 "빈 항목 표시" 스위치를 따른다 (#826 S2)', async () => {
+  test('정보 모드는 빈 항목이 자동으로 켜지고, 사진·디자인 모드는 메뉴 "빈칸 미리보기" 스위치를 따른다 (#826 S2)', async () => {
     render(<Harness />);
     fireEvent.click(screen.getByTestId('landing-skip-poster')); // 메뉴(⋯)는 랜딩을 떠난 뒤에 선다(#826 S2)
     fireEvent.click(screen.getByText('seed'));
@@ -143,7 +143,7 @@ describe('인플레이스 필드 에디터 (#354)', () => {
 
     // 스위치를 켜면 디자인 모드에서도 있다.
     fireEvent.click(screen.getByRole('button', { name: '편집 메뉴' }));
-    fireEvent.click(screen.getByRole('switch', { name: '빈 항목 표시' }));
+    fireEvent.click(screen.getByRole('switch', { name: '빈칸 미리보기' }));
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(!!screen.queryByRole('button', { name: '출연 편집' })).toBe(true);
   });

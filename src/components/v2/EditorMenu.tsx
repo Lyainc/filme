@@ -50,6 +50,7 @@ function SwitchRow({
   ariaLabel,
   title,
   buttonRef,
+  testId,
 }: {
   label: string;
   meta?: string;
@@ -58,6 +59,7 @@ function SwitchRow({
   ariaLabel?: string;
   title?: string;
   buttonRef?: RefObject<HTMLButtonElement | null>;
+  testId?: string;
 }) {
   return (
     <button
@@ -66,6 +68,7 @@ function SwitchRow({
       role="switch"
       aria-checked={checked}
       aria-label={ariaLabel}
+      data-testid={testId}
       title={title}
       onClick={onToggle}
       className={cn(pressableVariants(), ROW_CLS, 'transition-colors')}
@@ -206,11 +209,11 @@ export function EditorMenu({
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}
       >
         <div role="group" aria-label="설정" className={CARD_CLS}>
-          {/* aria-label은 보이는 글자와 같다 — 기기 검증 스크립트(scripts/ios-sim/run768.py)가 속성 셀렉터로 집는다. */}
           <SwitchRow
             buttonRef={firstRowRef}
-            label="빈 항목 표시"
-            ariaLabel="빈 항목 표시"
+            label="빈칸 미리보기"
+            ariaLabel="빈칸 미리보기"
+            testId="editor-menu-ghost"
             checked={ghost}
             onToggle={() => onGhostChange(!ghost)}
           />

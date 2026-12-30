@@ -34,6 +34,49 @@ UPLOAD_STAMP = os.environ.get('STAMP_UPLOAD') == '1'
 WRAP = '[...document.querySelectorAll("[data-ticket-scale-wrapper]")].at(-1)'
 
 
+MENU = 'document.querySelector("button[aria-controls=editor-menu-panel]")'
+GHOST_SWITCH = 'document.querySelector("[data-testid=editor-menu-ghost]")'
+RESULT_SAVE = 'document.querySelector("[data-testid=result-save]")'
+DESIGN_TAB = 'document.getElementById("dock-mode-tab-design")'
+
+
+def disable_ghost():
+    """셸 로컬 설정은 기본 off. 정보 모드는 설정과 별도로 ghost를 켠다."""
+    if not js('return !!(' + MENU + ')'):
+        raise RuntimeError('editor menu trigger missing')
+    js(MENU + '.click()'); time.sleep(0.6)
+    state = js('return (' + GHOST_SWITCH + ')?.getAttribute("aria-checked")')
+    if state not in ('true', 'false'):
+        raise RuntimeError('ghost switch missing or invalid state')
+    if state == 'true':
+        js(GHOST_SWITCH + '.click()'); time.sleep(0.4)
+    ghost = js('return (' + GHOST_SWITCH + ')?.getAttribute("aria-checked")')
+    js('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))'); time.sleep(0.4)
+    if js('return !!document.getElementById("editor-menu-panel")'):
+        raise RuntimeError('editor menu did not close with Escape')
+    if ghost != 'false':
+        raise RuntimeError('ghost switch not off')
+    return ghost
+
+
+def design_preview():
+    """빈칸 미리보기 off가 적용되는 디자인 모드에서 비교할 프리뷰를 준비한다."""
+    if not js('return !!(' + DESIGN_TAB + ')'):
+        raise RuntimeError('design tab missing')
+    js(DESIGN_TAB + '.click()'); time.sleep(1.0)
+    if js('return (' + DESIGN_TAB + ')?.getAttribute("aria-selected")') != 'true':
+        raise RuntimeError('design tab not selected')
+    if not js('return !!(' + WRAP + ')'):
+        raise RuntimeError('ticket preview missing')
+    return js('const w=' + WRAP + '; return !!w.querySelector("[data-hide-on-export]") || !!document.querySelector("[data-testid=editor-cue-poster], [data-testid=editor-cue-title]")')
+
+
+def enter_result():
+    tap_el(by_text('button', '완료')); time.sleep(2.5)
+    if not js('return !!(' + RESULT_SAVE + ')'):
+        raise RuntimeError('result-save CTA missing after 완료')
+
+
 def seed_cell(sec, poster, long, theme='light'):
     adm, film = SECTIONS[sec]
     fv = {f: adm for f in ADM}
@@ -93,15 +136,7 @@ def seed_cell(sec, poster, long, theme='light'):
         time.sleep(1.2)
         js('[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="적용").click()'); time.sleep(2.0)
         js('document.getElementById("dock-mode-tab-info")?.click()'); time.sleep(0.8)  # 기본 모드(정보)로 복귀
-    # ghost off via the edit menu (shell-local, default on)
-    js('document.querySelector(\'[aria-label="편집 메뉴"]\').click()'); time.sleep(0.6)
-    st = js('const b=document.querySelector(\'[aria-label="빈 항목 표시"]\'); return b && (b.getAttribute("aria-checked")||b.getAttribute("aria-pressed"))')
-    if st == 'true':
-        js('document.querySelector(\'[aria-label="빈 항목 표시"]\').click()'); time.sleep(0.4)
-    ghost = js('const b=document.querySelector(\'[aria-label="빈 항목 표시"]\'); return b && (b.getAttribute("aria-checked")||b.getAttribute("aria-pressed"))')
-    js('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))'); time.sleep(0.4)
-    if js('return !!document.querySelector(\'[aria-label="빈 항목 표시"]\')'):
-        js('document.querySelector(\'[aria-label="편집 메뉴"]\').click()'); time.sleep(0.4)
+    ghost = disable_ghost()
     ajs('() => document.fonts.ready.then(()=>true)'); time.sleep(0.8)
     has_poster = js('const w=' + WRAP + '; return !!w && [...w.querySelectorAll("img")].some(i=>/^(blob|data):/.test(i.getAttribute("src")||"") && !i.closest("[data-bg-pattern]"))')
     stamp_src = js('const w=' + WRAP + '; const s=w&&w.querySelector("[data-bg-pattern]"); if(!s) return null; const i=s.querySelector("img"); const bg=getComputedStyle(s).backgroundImage; return (i&&i.getAttribute("src")||bg||"").slice(0,30)')
@@ -172,19 +207,15 @@ def interactions(long):
 
 def save_jpeg(cid):
     before = set(glob.glob(f'{DCIM}/*'))
-    # '완료' -> result
-    r = rect_of('[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="완료")')
-    tap_css(r['x'] + r['w'] / 2, r['y'] + r['h'] / 2); time.sleep(2.5)
+    enter_result()
     shot(f'768/{cid}-preview')
-    # 저장 버튼(#826 S7): testid 우선, 없으면 텍스트가 정확히 '저장'(includes 금지 — 부분 문자열 오탐)
-    save = 'document.querySelector(\'[data-testid="result-save"]\') || [...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="저장")'
-    # iOS 27.0 Simulator에서 [저장]의 navigator.share가 NotAllowedError로 거절되는 일이 잦다(캡처 중 사용자 활성 소실, #826 S8
-    # 캠페인 RUN.md). 시트가 뜰 때까지 다시 누르고 시도 횟수 · 실패 통보를 기록한다 — 시도 횟수 자체가 그 결함의 증거다.
+    # iOS 27.0 Simulator에서 [이미지 저장]의 share가 거절된 이력이 있다(#858).
+    # 재시도로 이미지를 회수하더라도 첫 탭 성공과 별개로 기록한다.
     got, attempts = None, []
     for attempt in range(8):
-        r = rect_of(save)
+        r = rect_of(RESULT_SAVE)
         if not r:
-            return {'error': 'save CTA missing', 'attempts': attempts}
+            return {'status': 'failed', 'error': 'save CTA missing', 'saveAttempts': attempts}
         tap_css(r['x'] + r['w'] / 2, r['y'] + r['h'] / 2)
         for _ in range(12):
             time.sleep(0.5)
@@ -206,17 +237,22 @@ def save_jpeg(cid):
     for name in ('허용', '모든 사진에 대한 접근 허용', 'Allow', 'OK', '확인'):
         if native_find(name):
             native_tap(name); time.sleep(1.0)
-    new = []
+    new, jpgs = [], []
     for _ in range(20):
         new = sorted(set(glob.glob(f'{DCIM}/*')) - before)
-        if new:
+        jpgs = [p for p in new if os.path.splitext(p)[1].lower() in ('.jpg', '.jpeg')]
+        if jpgs:
             break
         time.sleep(0.5)
     out = {'shareAction': got, 'saveAttempts': attempts, 'newFiles': [os.path.basename(p) for p in new]}
-    if new:
-        dst = f'{OUT}/{cid}-saved{os.path.splitext(new[-1])[1].lower()}'
-        shutil.copy2(new[-1], dst); out['saved'] = dst
-    out['ctaLabel'] = js('const b=document.querySelector(\'[data-testid="result-save"]\') || [...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="저장"); return b&&b.textContent.trim()')
+    if got and jpgs:
+        dst = f'{OUT}/{cid}-saved{os.path.splitext(jpgs[-1])[1].lower()}'
+        shutil.copy2(jpgs[-1], dst); out['saved'] = dst
+        out['status'] = 'first-tap' if len(attempts) == 1 else 'retried'
+    else:
+        out['status'] = 'failed'
+        out['error'] = 'share sheet not opened' if not got else 'saved JPEG missing'
+    out['ctaLabel'] = js('const b=' + RESULT_SAVE + '; return b&&b.textContent.trim()')
     return out
 
 
@@ -231,17 +267,16 @@ def main():
             rec = {'id': cid_out, 'sections': sec, 'poster': poster, 'long': long}
             rec.update(seed_cell(sec, poster, long))
             rec['interactions'] = interactions(long)
-            # 정보 모드는 '빈 항목 표시'가 항상 켜져(#826 S2) 로고 · 포맷 자리표시 줄이 생기고 티켓이 그만큼 밀린다 — ghost를 끈
-            # 프리뷰와 비교하려면 끈 설정이 실제로 먹는 디자인 모드에서 찍는다.
-            js('document.getElementById("dock-mode-tab-design")?.click()'); time.sleep(1.0)
-            rec['editorGhost'] = js('return !!document.querySelector("' + "[data-ticket-scale-wrapper]" + ' [data-hide-on-export]")')
+            rec['editorGhost'] = design_preview()
+            if rec['editorGhost']:
+                raise RuntimeError('ghost or empty cue remains in design preview')
             rec['editorFinal'] = js(STAMP_PROBE)
             shot(f'768/{cid_out}-editor')
             rec['save'] = save_jpeg(cid_out)
         except Exception as e:
             rec['error'] = str(e)[:300]
         res.append(rec)
-        print(json.dumps({k: rec.get(k) for k in ('id', 'error', 'ghostAfterToggle', 'editorFinal', 'save')}, ensure_ascii=False), flush=True)
+        print(json.dumps({k: rec.get(k) for k in ('id', 'error', 'ghostAfterToggle', 'editorGhost', 'editorFinal', 'save')}, ensure_ascii=False), flush=True)
         json.dump(res, open(f'{OUT}/768-ios{"-" + "-".join(only) if only else ""}{"-upload" if UPLOAD_STAMP else ""}.json', 'w'), ensure_ascii=False, indent=1)
 
 
