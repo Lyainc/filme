@@ -100,8 +100,7 @@ export default function ColorPicker({ value, onChange, recommended, disabled = f
                   style={{
                     backgroundColor: s.value,
                     // 다크 테마 대응(#730 c8) — 고정 rgba(0,0,0,0.08)은 다크 앰비언트에서
-                    // 대비가 거의 0이라 흰 스와치와 배경 경계가 안 보인다. DesignRail.tsx의
-                    // 스크롤 그림자가 같은 함정을 var(--pr-ink-3)로 고친 선례를 따른다.
+                    // 대비가 거의 0이라 흰 스와치와 배경 경계가 안 보인다.
                     boxShadow: 'inset 0 0 0 1px var(--pr-ink-3)',
                   }}
                 />

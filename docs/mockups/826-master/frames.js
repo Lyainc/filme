@@ -241,7 +241,7 @@
   }
   function title(state) {
     var b = irow(inp('제목', 'k1', ' value="먼 바" autocomplete="off"' + S.rl('h')));
-    /* KOBIS 결과(FieldEditorBody.tsx KobisResultList): 둘째 줄 자리, 3행까지 보이고 넘치면 스크롤. 행 = 제목 + 메타 두 줄 버튼 */
+    /* KOBIS 결과(KobisResultList.tsx): 둘째 줄 자리, 3행까지 보이고 넘치면 스크롤. 행 = 제목 + 메타 두 줄 버튼 */
     var R = function (t, m1, m2) { return '<li role="option" aria-selected="false"><button class="kr"><b>' + t + '</b><small>' + m1 + '</small><small>' + m2 + '</small></button></li>'; };
     if (state === 'results') b += '<ul class="c-klist" role="listbox" aria-label="검색 결과">' + R('먼 바다', '장편 · 홍길동 · 개봉', '2024.05.01. · 드라마 · 한국') + R('먼 바다의 소리', '장편 · 감독 없음 · 개봉', '2019.08.14. · 다큐멘터리 · 한국') + '</ul>';
     if (state === 'loading') b += '<p class="c-hint" role="status">검색 중…</p>';

@@ -451,7 +451,7 @@ export const MoodStub = memo(function MoodStub({ movieInfo: d, components, cropp
                   </Row>
                 )}
                 {reissueVal && (
-                  // 재개봉일은 releaseDate 시트에서 편집하는 파생값 — 독립 FieldTap 없이 값만 렌더(reissue는 런처 eligible 아님).
+                  // 재개봉일은 개봉일 패널에서 편집하는 파생값 — 독립 FieldTap 없이 값만 렌더(reissue는 런처 eligible 아님).
                   <Row label="RE-RELEASED"><span style={rowValue()}>{reissueVal}</span></Row>
                 )}
               </div>

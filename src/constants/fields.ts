@@ -2,8 +2,7 @@ import type { TicketField, MovieInfo, TicketComponents, LayoutId } from '@/types
 import { formatDate } from '@/utils/dateFormat';
 
 /**
- * 필드 메타데이터 단일 소스(#215). 라벨은 도크 정보 모드(옛 필드 드로어)·데스크톱 아코디언
- * 인플레이스 에디터·필드 드로어가 공유하므로 여기 한 곳에 둔다.
+ * 필드 메타데이터(#215). 도크 정보 목록과 입력 패널이 같은 라벨을 쓴다.
  *
  * 필드 말고 **무드 능력 표**도 여기 산다(TONE_FIXED_MOODS · POSTER_FILL_MOODS · MOOD_EXCLUDED_FIELDS)
  * — 셸마다 layout id 리터럴을 반복하면 한쪽만 고쳐져 죽은 컨트롤이 남기 때문. 네 번째 표가 생기면
@@ -27,26 +26,6 @@ export const FIELD_LABELS: Record<TicketField, string> = {
   quote: '한줄평',
 };
 
-/** 필드별 편집 시트 타입(#215 PART A). reissue/chain/format은 PART A 런처 행이 아니라 여기 없음. */
-export type FieldSheetType = 'text' | 'date' | 'rating';
-
-export const FIELD_SHEET_TYPE: Partial<Record<TicketField, FieldSheetType>> = {
-  title: 'text',
-  titleOg: 'text',
-  actors: 'text',
-  watchTime: 'text',
-  theater: 'text',
-  screen: 'text',
-  seat: 'text',
-  runtime: 'text',
-  bookingNo: 'text',
-  signature: 'text',
-  quote: 'text',
-  watchDate: 'date',
-  releaseDate: 'date',
-  rating: 'rating',
-};
-
 /** 필드 → MovieInfo 키. bookingNo만 bookingNumber로 어긋나고 나머지는 동명. rating은 number라 별도. */
 export const FIELD_INFO_KEY: Partial<Record<TicketField, keyof MovieInfo>> = {
   title: 'title',
@@ -65,7 +44,7 @@ export const FIELD_INFO_KEY: Partial<Record<TicketField, keyof MovieInfo>> = {
 };
 
 /**
- * 정보 모드 행 그룹(#215 → #826 S2 I-01) — 마스터 I-01의 영화 / 관람 / 기록. reissue는 releaseDate 시트
+ * 정보 모드 행 그룹(#215 → #826 S2 I-01) — 마스터 I-01의 영화 / 관람 / 기록. reissue는 개봉일 패널
  * 안에서, chain/format 로고는 사진 모드에서 다룬다(여기 없음). 마스터 목록에 없던 러닝타임은 영화에 둔다.
  */
 export const LAUNCHER_GROUPS: { title: string; fields: TicketField[] }[] = [
@@ -90,7 +69,7 @@ export const MOOD_EXCLUDED_FIELDS: Partial<Record<LayoutId, readonly TicketField
   // 온티켓 경로는 그대로다. **알려진 대가**: 데스크톱엔 온티켓 탭이 없어 quote 텍스트 편집
   // 경로가 0개가 된다(#558 c6 — 데스크톱 작업 때 복구).
   // #777에서 다시 **제외 해제**했다 — 작은 화면에선 티켓이 줄어 한줄평 탭 타깃도 같이 작아지는데,
-  // 항목 목록(도크 정보 모드, 옛 FieldDrawer)이 그 대체 경로라 거기 한줄평이 없으면 탭이 어려울 때 갈 길이 없다.
+  // 항목 목록(도크 정보 모드)이 그 대체 경로라 거기 한줄평이 없으면 탭이 어려울 때 갈 길이 없다.
   // 행 탭은 같은 InPlaceFieldEditor를 여니 편집 경로가 둘로 갈라지진 않는다.
   criterion: ['bookingNo'],
   '35mm': ['bookingNo', 'quote'], // #524 v5: 컷 2개 구조에 바코드 자리가 없다 → bookingNo 미렌더(서명은 크레딧 컷 Collected by로 유지).
@@ -150,7 +129,7 @@ export function launcherGroupsFor(layout: LayoutId): { title: string; fields: Ti
  */
 export type StampTarget = 'chain' | 'format';
 
-/** 편집 시트/런처가 받는 타깃 — MovieInfo 필드(TicketField) 또는 스탬프(chain/format). */
+/** 입력 패널 · 정보 목록이 받는 타깃 — MovieInfo 필드(TicketField) 또는 스탬프(chain/format). */
 export type SheetTarget = TicketField | StampTarget;
 
 export const STAMP_TARGETS: StampTarget[] = ['chain', 'format'];
@@ -160,7 +139,7 @@ export function isStampTarget(t: SheetTarget): t is StampTarget {
 }
 
 /**
- * 스탬프 라벨(런처 행 + 시트 헤더 공용). theater 필드('극장')와 접근명이 겹치지 않도록 '로고'를 붙인다
+ * 스탬프 라벨(사진 모드 행 · 입력 패널 공용). theater 필드('극장')와 접근명이 겹치지 않도록 '로고'를 붙인다
  * — theater(상영관 텍스트)와 chain(극장 로고)은 별개 개념.
  */
 export const STAMP_LABELS: Record<StampTarget, string> = {
@@ -169,7 +148,7 @@ export const STAMP_LABELS: Record<StampTarget, string> = {
 };
 
 /**
- * 스탬프 텍스트 라벨 길이 상한 — 수동 입력(StampSheet input)과 OCR 자동 주입(OcrUploadCard)이
+ * 스탬프 텍스트 라벨 길이 상한 — 수동 입력(입력 패널)과 OCR 자동 주입(OcrUploadCard)이
  * 공유한다. TextStamp(_shared.tsx)는 `whiteSpace: nowrap`에 폭 축소 로직이 없어서, 긴 라벨이
  * 들어오면 스탬프가 티켓 레이아웃을 밀어낸다. chain은 enum→고정 라벨이라 안전하지만 format은
  * 자유 문자열이라(#348) 모델이 프롬프트를 벗어나 상영관 줄을 통째로 뱉을 여지가 있다 —
@@ -209,13 +188,13 @@ export const STAMP_KEYS: Record<
 
 /**
  * 필드 현재값 미리보기 문자열. 비어 있으면 '' 반환(호출부가 placeholder로 대체).
- * 필드 드로어·온-티켓 탭이 공유 — 컴포넌트에서 분리해
+ * 정보 목록·온-티켓 탭이 공유 — 컴포넌트에서 분리해
  * 상수 모듈로 이전(#266 PR-A). components는 signature 이미지 우선순위 판정에만 쓴다(#484,
  * claude-review PR #487 P1 — 이미지 업로드 후 텍스트를 비워도 '비어 있음'으로 잘못 보이던 버그).
  */
 export function fieldPreview(field: TicketField, info: MovieInfo, components?: TicketComponents): string {
   // 티켓 얼굴과 같은 `★ N.N`(#445) — 6무드가 분모를 버렸는데 편집 UI만 `/ 5.0`을 들고 있으면
-  // 같은 값이 화면마다 다른 표기로 보인다. RatingPicker도 같은 표기를 쓴다.
+  // 같은 값이 화면마다 다른 표기로 보인다.
   if (field === 'rating') return `★ ${(info.rating ?? 0).toFixed(1)}`;
   if (field === 'watchDate') return formatDate(info.watchDate, info.watchDateFormat || 'kr-compact', 'date');
   if (field === 'releaseDate') {

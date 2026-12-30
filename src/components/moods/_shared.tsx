@@ -1916,7 +1916,7 @@ export function FilmCreditCut({
     { surface: 'dark' }
   );
   // The Film = 러닝타임 · 평점 · 개봉일 병합(시안). 재개봉은 값이 있을 때만 조각을 더한다(#524 c6) —
-  // 편집 자리는 releaseDate 시트(reissue는 그 안에서)라 탭 타깃도 releaseDate로 둔다.
+  // 편집 자리는 개봉일 패널(reissue는 그 안에서)라 탭 타깃도 releaseDate로 둔다.
   const reissueVal = gate(fv?.reissue, reissueClean);
   const film = fieldPieces(
     [

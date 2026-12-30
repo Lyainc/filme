@@ -16,7 +16,7 @@ FILME에서 사용자는 영화 한 편을 티켓 한 장으로 만든다. 무�
 
 앱 화면의 기준 그림은 [페이지 마스터](docs/mockups/826-master/README.md)다. 바꿀 파일이 어느 프레임에 걸리는지 [컴포넌트 표](docs/mockups/826-master/data/components.js)의 `files`와 `frames`에서 먼저 찾는다.
 
-코드는 [편집 셸](src/components/v2/MobileEditorShell.tsx)에서 실제로 열리는 화면을 따라간다. 테스트가 있다고 현재 경로인 것은 아니다. 예를 들어 [titleSheetSearch](__tests__/titleSheetSearch.test.tsx)는 앱에서 렌더하지 않는 `FieldEditorBody`의 제목 입력을 검사한다.
+코드는 [편집 셸](src/components/v2/MobileEditorShell.tsx)에서 실제로 열리는 화면을 따라간다. 제목 검색은 [입력 패널 회귀 테스트](__tests__/inPlaceTitleSearch.test.tsx)와 [패널 동작 테스트](__tests__/inPlacePanelS3.test.tsx)를 함께 확인한다.
 
 |사용자가 하려는 일|먼저 살펴볼 코드|지킬 동작과 대표 테스트|
 |---|---|---|
@@ -29,7 +29,7 @@ FILME에서 사용자는 영화 한 편을 티켓 한 장으로 만든다. 무�
 
 1. **같은 행동을 찾는다.** 예를 들어 새 숫자 조절 도구라면 [BrightnessSlider](src/components/v2/pickers/BrightnessSlider.tsx)의 범위·눈금·퍼센트 입력이 맞는지 본다. 단위나 확정 방식이 다르면 그 차이를 먼저 적는다.
 2. **모양과 조작을 함께 재사용한다.** 버튼은 `pressableVariants`, 입력은 `inputVariants`에서 시작해 [cn](src/utils/cn.ts)으로 조합한다. [공통 스타일](src/components/ui/variants.ts)은 눌림과 표면을 맡는다. 접근명, 키 입력, 포커스 복귀는 실제 호출부에서 확인한다.
-3. **입력 경로를 구분한다.** 제목 검색의 결과 행은 [FieldEditorBody](src/components/v2/FieldEditorBody.tsx)의 `KobisResultList`에서 온다. 현재 제목 입력의 키 처리는 `InPlaceFieldEditor`가 맡는다. 검색을 바꿀 때는 실제 패널에서 한글 조합, 자유 입력, 후보 선택을 각각 시험한다.
+3. **입력 경로를 구분한다.** 제목 검색의 결과 행은 [KobisResultList](src/components/v2/KobisResultList.tsx)에서 온다. 현재 제목 입력의 키 처리는 `InPlaceFieldEditor`가 맡는다. 검색을 바꿀 때는 실제 패널에서 한글 조합, 자유 입력, 후보 선택을 각각 시험한다.
 
 [문구 가이드](docs/COPY_TONE_GUIDE.md)는 버튼과 접근명, 실패 안내에 적용한다. 무드 안에 인쇄되는 문구와 서체는 [인쇄 기준](docs/PRINT_CALIBRATION.md)을 함께 본다.
 

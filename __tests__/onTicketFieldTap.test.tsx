@@ -20,7 +20,7 @@ import { MoodEditorial } from '../src/components/moods/MoodEditorial';
 import { MoodMinimal } from '../src/components/moods/MoodMinimal';
 import { MoodStub } from '../src/components/moods/MoodStub';
 import type { MovieInfo, TicketComponents, TicketField } from '../src/types';
-import { FIELD_SHEET_TYPE, isStampTarget, type SheetTarget } from '../src/constants/fields';
+import { FIELD_INFO_KEY, isStampTarget, type SheetTarget } from '../src/constants/fields';
 import { ALL_MOODS } from './setup/moods';
 
 const FIELDS: TicketField[] = [
@@ -73,9 +73,8 @@ describe('온-티켓 필드 탭 (#259)', () => {
       expect(calls).toEqual(['title']);
     });
 
-    test(`${id}: 모든 필드 탭이 시트 있는 타깃으로 매핑 (빈 시트 dead-end 방지)`, () => {
-      // 회귀: reissue처럼 FIELD_SHEET_TYPE에 없는 필드로 매핑하면 FieldEditorBody가 빈 시트를 연다.
-      // 각 필드 탭을 눌러 onField가 넘기는 타깃이 전부 스탬프거나 시트 타입이 있는지 검증한다.
+    test(`${id}: 모든 필드 탭이 편집 가능한 타깃으로 연결된다`, () => {
+      // 재개봉일은 개봉일 패널 안에서만 편집한다. 평점과 스탬프는 별도 입력기를 쓴다.
       const calls: SheetTarget[] = [];
       const { container } = render(
         <Mood
@@ -89,7 +88,7 @@ describe('온-티켓 필드 탭 (#259)', () => {
       const taps = container.querySelectorAll('[role="button"][aria-label$="편집"]');
       expect(taps.length).toBeGreaterThan(0);
       taps.forEach((t) => fireEvent.click(t));
-      const deadEnds = calls.filter((t) => !isStampTarget(t) && FIELD_SHEET_TYPE[t] == null);
+      const deadEnds = calls.filter((t) => !isStampTarget(t) && t !== 'rating' && FIELD_INFO_KEY[t] == null);
       expect(deadEnds).toEqual([]);
     });
 

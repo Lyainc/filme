@@ -35,8 +35,7 @@ import { EditorEmptyCues } from './EditorEmptyCues';
 import { ErrorToastHost } from '@/utils/errorToast';
 import type { ThemePreference } from '@/constants/theme';
 
-// 온티켓 인플레이스 에디터(#354) — RatingPicker·DateSheet(FieldEditorBody)를 끌어오므로
-// 시트와 같은 이유로 dynamic(ssr:false), 첫 필드 탭에 로드된다.
+// 입력 패널과 평점·날짜 입력기는 첫 필드 탭에 로드한다(#354).
 const InPlaceFieldEditor = dynamic(
   () => import('./InPlaceFieldEditor').then((m) => m.InPlaceFieldEditor),
   { ssr: false },

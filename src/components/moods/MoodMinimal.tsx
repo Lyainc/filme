@@ -152,8 +152,7 @@ export const MoodMinimal = memo(function MoodMinimal({ movieInfo: d, components,
   if (seatVal) screeningCells.push({ label: 'Seat', value: seatVal, field: 'seat' });
   else if (gSeat) screeningCells.push({ label: 'Seat', ghost: gSeat, field: 'seat' });
 
-  // Re-released 셀은 releaseDate로 매핑 — 재개봉일 편집 UI가 releaseDate 시트(재개봉 토글) 안에만
-  // 있고 reissue는 FIELD_SHEET_TYPE에 없어 단독 타깃이면 빈 시트가 열린다(35mm/Editorial과 정렬).
+  // 재개봉일은 개봉일 패널에서 편집하므로 releaseDate로 연결한다.
   const filmCells: MetaCell[] = [];
   if (runtimeVal) filmCells.push({ label: 'Runtime', value: runtimeVal, field: 'runtime' });
   else if (gRuntime) filmCells.push({ label: 'Runtime', ghost: gRuntime, field: 'runtime' });
