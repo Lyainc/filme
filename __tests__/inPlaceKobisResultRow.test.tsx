@@ -6,7 +6,7 @@
  * 2. directors 필드 자체가 응답에 없어도(외부 API라 런타임 보증이 없다) 크래시하지 않는다
  *    (movie.directors?.length 가드, InPlaceFieldEditor.tsx).
  *
- * titleSheetSearch.test.tsx와 동일 패턴 — fetch 전역 스왑 + fake timer 디바운스.
+ * inPlaceTitleSearch.test.tsx와 동일 패턴 — fetch 전역 스왑 + fake timer 디바운스.
  */
 import { describe, expect, test, beforeEach, afterEach, jest } from 'bun:test';
 import { act, useState } from 'react';

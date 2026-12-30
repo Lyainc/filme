@@ -34,8 +34,6 @@ export const pressableVariants = cva('active:scale-[0.97]', {
 /**
  * 입력창 포커스 링(#647 축 3). 마우스 클릭에도 뜨던 focus:를 focus-visible:로 바꾸는 것만 스코프 —
  * 패딩·폰트·transition-colors·disabled 상태는 컴포넌트별로 다르므로 여기 안 넣고 각자 cn()으로 얹는다.
- * 링이 원래 없던 자리(FieldEditorBody.tsx select)는 이 variant를 쓰지 않고 focus: → focus-visible:만
- * 직접 스왑한다 — 링을 새로 추가하는 건 축 3 스코프 밖.
  * 테두리 1px + 링 1px = 마스터의 '포커스 2px 브릭'. 링은 불투명 accent라 바깥 면 위 3:1을 넘는다(#853).
  */
 export const inputVariants = cva(
@@ -43,7 +41,6 @@ export const inputVariants = cva(
   {
     variants: {
       surface: {
-        paper: 'border border-hair bg-s2',
         glass: 'border border-[var(--glass-border)] bg-[var(--glass-fill)]',
       },
     },

@@ -35,7 +35,7 @@ function checkClassNameValue(context, node, value) {
 /**
  * 문자열 리터럴/템플릿 리터럴 자체를 파일 전체에서 스캔한다 — JSX className 위치로 좁히지
  * 않는 이유는 이 리포의 실제 관용구가 그걸 우회하기 때문이다(#647 리뷰 발견). FloatingToolbar의
- * `TB_TARGET`/`btn`, InPlaceFieldEditor의 `barBtnCls`, FieldEditorBody의 `INPUT_CLS`처럼 클래스
+ * `TB_TARGET`/`btn`, InPlaceFieldEditor의 `barBtnCls`, `PANEL_INPUT_CLS`처럼 클래스
  * 문자열을 const로 뽑아 `className={btn}`으로 참조하는 패턴이 이미 이 코드베이스의 표준이라,
  * className 어트리뷰트만 보면 그 const 선언 자체(정작 값이 사는 자리)는 그냥 통과한다. 두
  * 패턴(`min-h-[44px]`/`h-11`)이 클래스 문자열 아닌 곳에 우연히 등장할 가능성은 사실상 0이라

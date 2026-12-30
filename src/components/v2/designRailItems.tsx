@@ -39,9 +39,8 @@ const ID_PREFIX = 'rail';
 
 // claude-review PR #486 P1 — Minimal은 MoodMinimal이 실효 scale을 MINIMAL_STAMP_MAX_SCALE로
 // 클램프하므로, 슬라이더 상한도 같이 낮추지 않으면 110~130% 구간이 숫자만 오르고 렌더는 그대로인
-// 죽은 구간이 된다. FieldEditorBody.tsx의 StampSheet도 같은 계산을 쓴다(claude-review PR #487
-// P1 — 셋 중 하나만 고치면 재발하는 버그였다) — export해 단일 소스로.
-export function stampScaleMaxFor(layout: LayoutId) {
+// 죽은 구간이 된다.
+function stampScaleMaxFor(layout: LayoutId) {
   return layout === 'minimal' ? MINIMAL_STAMP_MAX_SCALE : 1.3;
 }
 
@@ -62,7 +61,7 @@ function ChipRadio<V extends string>({
   return (
     <div className="space-y-field">
       <Eyebrow as="div">{label}</Eyebrow>
-      {/* 이름은 컨테이너 aria-label로 — TexturePicker·FieldEditorBody의 radiogroup과 같은 문법. */}
+      {/* 이름은 컨테이너 aria-label로 — TexturePicker의 radiogroup과 같은 문법. */}
       <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
         {options.map((opt) => (
           <button

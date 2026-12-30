@@ -176,10 +176,6 @@ button { cursor: pointer; }
 .c-btn.pri[aria-disabled="true"] { opacity: 1; background: transparent; color: var(--pr-ink-2); border-color: var(--pr-hair-strong); font-weight: 500; }
 .c-btn .spin, .c-ib .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; flex: none; }
 .c-btn.pri .spin { border-color: var(--pr-accent-ink); border-right-color: transparent; }
-.c-tag { font-size: 11px; line-height: 14px; font-weight: 600; color: var(--pr-ink-2); border: 1px solid var(--pr-hair-strong); border-radius: var(--pr-r-tag); padding: 0 4px; white-space: nowrap; flex: none; }
-.c-tag.req { color: var(--pr-ink); }
-.c-tag.req.miss { color: var(--pr-warn); border-color: var(--pr-warn); }
-.c-tag.src { font-variant-numeric: tabular-nums; }
 
 /* 무대 · 티켓 자리표시 */
 .c-canvas { position: relative; flex: 1; min-height: 0; }

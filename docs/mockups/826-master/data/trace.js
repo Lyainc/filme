@@ -205,8 +205,7 @@ window.TRACE = [
     ],
     "comps": [
       "C-TB",
-      "C-IROW",
-      "C-TAG"
+      "C-IROW"
     ],
     "where": "상단 오른쪽 \"완료\"예요. 필수가 비면 E-03처럼 정보 모드의 앰버 행으로 안내해요.",
     "why": ""
@@ -574,7 +573,6 @@ window.TRACE = [
       "E-02"
     ],
     "comps": [
-      "C-TAG",
       "C-IROW",
       "C-CUE"
     ],
@@ -714,8 +712,7 @@ window.TRACE = [
       "E-05"
     ],
     "comps": [
-      "C-BNR",
-      "C-TAG"
+      "C-BNR"
     ],
     "where": "자동입력 결과 E-05의 배너에서 되돌리기와 확인을 눌러요.",
     "why": ""

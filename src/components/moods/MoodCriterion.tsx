@@ -199,7 +199,7 @@ export const MoodCriterion = memo(function MoodCriterion({ movieInfo: d, compone
   const reissueVal = gate(fv?.reissue, reissueClean);
   const releaseDateVal = gate(fv?.releaseDate, releaseClean);
   const runtimeVal = gate(fv?.runtime, d.runtime);
-  // 재개봉 편집 자리는 releaseDate 시트 안(reissue는 FIELD_SHEET_TYPE에 없어 단독 타깃이면 빈 시트).
+  // 재개봉일은 개봉일 패널에서 편집하므로 releaseDate로 연결한다.
   const releasedPiece = releaseDateVal && `RELEASED ${releaseDateVal}`;
   // 재개봉은 값이 있을 때만 자리를 얻는다(c6) — ghost를 안 주면 fieldPieces가 빈 값을 알아서 뺀다.
   const reissuePiece = reissueVal && `RE-RELEASED ${reissueVal}`;

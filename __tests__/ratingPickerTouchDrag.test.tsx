@@ -9,13 +9,18 @@
 import { describe, expect, test, mock, afterEach, beforeEach, jest } from 'bun:test';
 import { useState } from 'react';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
-import RatingPicker, { ratingFromRowOffset } from '@/components/v2/pickers/RatingPicker';
+import { useRatingPicker, ratingFromRowOffset } from '@/components/v2/pickers/RatingPicker';
 
 const ROW_WIDTH = 250; // 5개 별 × 반개 2개 = 10구간 × 25px
 
 function Harness({ initial = 0 }: { initial?: number }) {
   const [rating, setRating] = useState(initial);
-  return <RatingPicker value={rating} onValueChange={setRating} visible={true} onVisibleChange={() => {}} />;
+  return <PanelRating value={rating} onValueChange={setRating} />;
+}
+
+function PanelRating({ value, onValueChange }: { value: number; onValueChange: (next: number) => void }) {
+  const { number, stars } = useRatingPicker({ value, onValueChange });
+  return <>{number}{stars}</>;
 }
 
 const nativeGetBoundingClientRect = Element.prototype.getBoundingClientRect;
@@ -67,7 +72,7 @@ describe('ratingFromRowOffset 순수 함수 (#496)', () => {
 describe('별 포인터/터치 드래그 선택 (#496)', () => {
   test('여러 프레임에 걸친 드래그 — 지나온 구간마다 커밋되고 최종값은 놓은 지점', () => {
     const onValueChange = mock((_next: number) => {});
-    render(<RatingPicker value={0} onValueChange={onValueChange} visible={true} onVisibleChange={() => {}} />);
+    render(<PanelRating value={0} onValueChange={onValueChange} />);
     const row = screen.getByRole('radiogroup', { name: '별점' });
 
     down(row, 10); // 0.5
@@ -80,7 +85,7 @@ describe('별 포인터/터치 드래그 선택 (#496)', () => {
 
   test('한 배치 안의 연속 틱은 다운스트림 커밋 1회로 합쳐진다(#507 패턴)', () => {
     const onValueChange = mock((_next: number) => {});
-    render(<RatingPicker value={0} onValueChange={onValueChange} visible={true} onVisibleChange={() => {}} />);
+    render(<PanelRating value={0} onValueChange={onValueChange} />);
     const row = screen.getByRole('radiogroup', { name: '별점' });
 
     act(() => {
@@ -100,7 +105,7 @@ describe('별 포인터/터치 드래그 선택 (#496)', () => {
     const row = screen.getByRole('radiogroup', { name: '별점' });
 
     down(row, 110);
-    expect(screen.getByText('★ 2.5')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '평점 소수 입력 토글' }).textContent).toBe('2.5');
     up(row, 110);
   });
 });
@@ -153,7 +158,7 @@ describe('별 롱터치 → 소수 입력 펼침(모바일 경로, #496)', () =>
 describe('키보드 전용 별점 선택 (#496, claude-review PR #517 P1)', () => {
   test('detail===0(키보드 활성화) 클릭은 정수 별점으로 즉시 커밋된다', () => {
     const onValueChange = mock((_next: number) => {});
-    render(<RatingPicker value={0} onValueChange={onValueChange} visible={true} onVisibleChange={() => {}} />);
+    render(<PanelRating value={0} onValueChange={onValueChange} />);
     const star = screen.getByRole('radio', { name: '4점' });
 
     act(() => {
@@ -165,7 +170,7 @@ describe('키보드 전용 별점 선택 (#496, claude-review PR #517 P1)', () =
 
   test('detail>=1(실제 포인터 클릭)은 버튼 onClick에서 무시된다 — row 핸들러가 이미 처리해 이중 커밋 방지', () => {
     const onValueChange = mock((_next: number) => {});
-    render(<RatingPicker value={0} onValueChange={onValueChange} visible={true} onVisibleChange={() => {}} />);
+    render(<PanelRating value={0} onValueChange={onValueChange} />);
     const star = screen.getByRole('radio', { name: '4점' });
 
     act(() => {
@@ -177,14 +182,14 @@ describe('키보드 전용 별점 선택 (#496, claude-review PR #517 P1)', () =
 });
 
 describe('캡션 토글 — 데스크톱/키보드/스크린리더 대체 경로 (#496)', () => {
-  test('캡션 버튼을 누르면 소수 입력이 펼쳐지고 다시 누르면 접힌다', () => {
+  test('숫자 버튼을 누르면 소수 입력이 펼쳐지고 Escape로 접힌다', () => {
     render(<Harness />);
     const toggle = screen.getByRole('button', { name: '평점 소수 입력 토글' });
 
     expect(screen.queryByRole('spinbutton') === null).toBe(true);
     fireEvent.click(toggle);
-    expect(screen.getByRole('spinbutton', { name: '평점 직접 입력 (0.1 단위)' })).toBeTruthy();
-    fireEvent.click(toggle);
+    const input = screen.getByRole('spinbutton', { name: '평점 직접 입력 (0.1 단위)' });
+    fireEvent.keyDown(input, { key: 'Escape' });
     expect(screen.queryByRole('spinbutton') === null).toBe(true);
   });
 });

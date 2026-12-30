@@ -6,7 +6,7 @@
  *  2) 로고(layout 미전달) → 완전 자유 비율(#826 S6 D20-3 B, acceptance-8) — aspect가 없고(data-aspect="undefined")
  *     초기 크롭은 전체(100%)다. #347/#421의 "자연비 잠금"은 되돌렸다. react-image-crop의
  *     aspect=undefined가 곧 자유 비율이라 ImageCropModal은 mediaAspect를 로고에는 안 쓴다.
- *  3) 로고 편집 본문(StampSheet — chain/format)이 파일 선택 시 그 모달을 연다(#231).
+ *  3) 사진 모드 도크(chain/format)이 파일 선택 시 그 모달을 연다(#231).
  *  4) 원본 비율 보존 스위치(#420 → #440 → #525) — 포스터 크롭(layout 전달)이면 stub 포함
  *     전 무드 노출. 토글은 크롭 프레임 비율만 정하고(ON=자연비, OFF=포스터 표준 0.667),
  *     렌더 설정으로는 안 새어나간다 — 그래서 재크롭은 표준 프리셋으로 연다.
@@ -47,7 +47,7 @@ const ImageCropModal = (
     default: typeof import('@/components/ImageCropModal').default;
   }
 ).default;
-const { FieldEditorBody } = require('@/components/v2/FieldEditorBody') as typeof import('@/components/v2/FieldEditorBody');
+const { DockHarness } = require('./dockHarness') as typeof import('./dockHarness');
 const { usePhototicket } = require('@/hooks/usePhototicket') as typeof import('@/hooks/usePhototicket');
 const { PhoneFrame } = require('@/components/v2/PhoneFrame') as typeof import('@/components/v2/PhoneFrame');
 const { MobileEditorShell } =
@@ -56,7 +56,6 @@ const { mobileShellProps } = require('./shellHarness') as typeof import('./shell
 
 const noop = () => {};
 const pngFile = (name: string) => new File([name], name, { type: 'image/png' });
-const fileInput = () => document.querySelector('input[type="file"]') as HTMLInputElement;
 const aspectOf = (el: HTMLElement) => Number(el.getAttribute('data-aspect'));
 
 // 업로드 이미지의 자연 크기를 <img>에 스텁하고 load 이벤트를 흘려 ImageCropModal의
@@ -73,12 +72,6 @@ function loadImage(naturalWidth: number, naturalHeight: number) {
   Object.defineProperty(img, 'width', { value: naturalWidth, configurable: true });
   Object.defineProperty(img, 'height', { value: naturalHeight, configurable: true });
   fireEvent.load(img);
-}
-
-// StampSheet(로고 본문)를 실제 photo로 렌더 — chain/format 타깃.
-function StampHarness({ target }: { target: 'chain' | 'format' }) {
-  const photo = usePhototicket();
-  return <FieldEditorBody target={target} photo={photo} />;
 }
 
 beforeEach(() => {
@@ -128,11 +121,11 @@ describe('ImageCropModal 크롭 프레임 종횡비 (#220/#347)', () => {
   }
 });
 
-describe('로고 본문(StampSheet) 파일 선택 → 자유 비율 크롭 모달 오픈 (#220/#231)', () => {
+describe('사진 모드 도크 파일 선택 → 자유 비율 크롭 모달 오픈 (#220/#231)', () => {
   test('극장 로고: 업로드 시 자유 비율 프레임 모달', async () => {
     const user = userEvent.setup();
-    render(<StampHarness target="chain" />);
-    await user.upload(fileInput(), pngFile('cgv.png'));
+    render(<DockHarness mode="photo" />);
+    await user.upload(screen.getByLabelText('극장 로고 이미지 파일'), pngFile('cgv.png'));
     // dynamic(ssr:false) 로딩 대기 후 모달 등장.
     await screen.findByTestId('crop-frame');
     loadImage(1200, 300);
@@ -142,8 +135,8 @@ describe('로고 본문(StampSheet) 파일 선택 → 자유 비율 크롭 모�
 
   test('포맷 로고: 업로드 시 자유 비율 프레임 모달', async () => {
     const user = userEvent.setup();
-    render(<StampHarness target="format" />);
-    await user.upload(fileInput(), pngFile('imax.png'));
+    render(<DockHarness mode="photo" />);
+    await user.upload(screen.getByLabelText('포맷 로고 이미지 파일'), pngFile('imax.png'));
     await screen.findByTestId('crop-frame');
     loadImage(512, 512);
     expect(screen.getByTestId('crop-frame').getAttribute('data-aspect')).toBe('undefined');

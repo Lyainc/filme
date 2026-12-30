@@ -17,7 +17,7 @@ import { editLift } from '@/utils/inputKeyboard';
 import { KeyboardPanel, focusInPlace, keepFocus } from './KeyboardPanel';
 import { DateInput, PickerInput } from '@/components/ui/DateInput';
 import VisibilityCheckbox from '@/components/ui/VisibilityCheckbox';
-import { KobisResultList } from './FieldEditorBody';
+import { KobisResultList } from './KobisResultList';
 import {
   FIELD_INFO_KEY,
   FIELD_LABELS,
@@ -535,7 +535,7 @@ export function InPlaceFieldEditor({ photo, field, wrapperEl, ticketEl, onField,
     else step(1);
   };
   const enterKeyHint = isLast ? 'done' : 'next';
-  const rating = useRatingPicker({ value: info.rating, onValueChange: setRating, resetKey: field, onEnter, enterKeyHint, panel: true });
+  const rating = useRatingPicker({ value: info.rating, onValueChange: setRating, resetKey: field, onEnter, enterKeyHint });
 
   // ── 첫 줄 입력 자리 ──────────────────────────────────────────────────────────
   let slot: ReactNode;

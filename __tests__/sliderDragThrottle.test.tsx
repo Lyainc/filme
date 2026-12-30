@@ -2,7 +2,7 @@
  * #507 — BrightnessSlider 드래그 커밋 저빈도화 회귀.
  *
  * 재질/코팅 강도·포스터/컴포넌트 투명도·체인/포맷 로고 크기 슬라이더는 전부 BrightnessSlider를
- * 재사용한다(도크 디자인 도구, FieldEditorBody.tsx). 기존 구현은 네이티브
+ * 재사용한다(도크 디자인 도구). 기존 구현은 네이티브
  * <input type="range">의 onChange 틱마다 부모의 onChange(=usePhototicket.updateComponents)를
  * 직접 호출해, 드래그 한 번에 수십 번씩 TicketRenderer(960×1534 자연픽셀 DOM)를 통째로 리렌더·
  * 리스케일시켰다. 이 테스트는 (1) 한 프레임(=한 act 배치) 안에 여러 틱이 몰리면 다운스트림 커밋이

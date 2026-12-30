@@ -33,13 +33,7 @@ const { MobileEditorShell } =
   require('@/components/v2/MobileEditorShell') as typeof import('@/components/v2/MobileEditorShell');
 const { mobileShellProps } = require('./shellHarness') as typeof import('./shellHarness');
 
-// #607에서 데스크톱 셸이 삭제되며 데스크톱 쪽 두 케이스를 정리했다:
-// (1) 'chain/format 라벨 세팅 + 안내 토스트 부재'는 마지막 테스트가 모바일 정보 모드 경로로 이관.
-//     라벨 확인은 데스크톱 INFO 탭 텍스트 대신 state(chainLabel)로 본다 — 모바일엔 그 탭이 없다.
-// (2) '제목 행이 펼쳐져 자동검색까지 실행된다'는 **이관하지 않았다.** 자동검색(#383)은 데스크톱
-//     아코디언이 여는 TitleSheet(role=combobox)의 마운트 동작이고, 모바일이 여는 온-티켓
-//     인플레이스 편집기는 role=textbox 단일 입력이라 등가 명제가 없다. 대신 아래 정보 모드
-//     테스트가 "그 편집기가 실제로 떴는가"까지 확인하도록 보강했다.
+// 무매칭 시 정보 모드에서 실제 제목 입력 패널이 열리는지 확인한다.
 
 let captured: import('@/types').PhototicketState;
 

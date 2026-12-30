@@ -262,7 +262,7 @@ describe('OCR undo restoration (#163 / #141 P1)', () => {
 
   // #348 PR #351 리뷰 P1: format은 자유 문자열이라 chain의 enum 같은 길이 보장이 없다. 모델이
   // 프롬프트를 벗어나 상영관 줄을 통째로 뱉으면 TextStamp(nowrap·축소 로직 없음)가 티켓 레이아웃을
-  // 민다 — 수동 입력(StampSheet의 maxLength)과 같은 상한으로 잘라야 한다.
+  // 민다 — 수동 입력(입력 패널의 maxLength)과 같은 상한으로 잘라야 한다.
   test('OCR format이 길게 와도 수동 입력과 같은 상한(STAMP_LABEL_MAX)으로 잘린다', async () => {
     const user = userEvent.setup();
     render(<MobileHarness />);
