@@ -1,7 +1,7 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import type { usePhototicket } from '@/hooks/usePhototicket';
+import { capSeatTokens, type usePhototicket } from '@/hooks/usePhototicket';
 import type { DateFormatToken, DateGranularity, MovieInfo, QuoteFont, TicketComponents } from '@/types';
 import { userTextFont } from '@/components/moods/_shared';
 import { cn } from '@/utils/cn';
@@ -450,7 +450,17 @@ export function InPlaceFieldEditor({ photo, field, wrapperEl, ticketEl, onField,
     if (field !== 'title') kobis.setOpen(false);
   }, [field]);
 
+  // #881 5번째 좌석을 잘라내면 구분자도 사라진다. 같은 위치에서 계속 친 숫자가
+  // 4번째 좌석에 붙지 않도록, 커서를 옮기거나 값을 고칠 때까지 끝에 붙는 입력만 막는다.
+  const cappedSeat = useRef<string | null>(null);
+  const resetSeatCap = () => { cappedSeat.current = null; };
+  useEffect(resetSeatCap, [field]);
   const setValue = (v: string) => {
+    if (field === 'seat') {
+      if (cappedSeat.current === value && v.startsWith(value) && v.length > value.length) return;
+      const capped = value.trimEnd().endsWith(',') && v.startsWith(value) ? capSeatTokens(v) : v;
+      cappedSeat.current = capped === v ? null : capped;
+    }
     if (isStamp) {
       photo.updateComponents({ [STAMP_KEYS[field].label]: v } as Partial<TicketComponents>);
     } else if (infoKey) {
@@ -599,7 +609,12 @@ export function InPlaceFieldEditor({ photo, field, wrapperEl, ticketEl, onField,
         value={value}
         placeholder={label}
         onChange={(e) => setValue(e.target.value)}
-        onKeyDown={onEnter}
+        onBlur={field === 'seat' ? resetSeatCap : undefined}
+        onPointerDown={field === 'seat' ? resetSeatCap : undefined}
+        onKeyDown={(e) => {
+          if (field === 'seat' && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) resetSeatCap();
+          onEnter(e);
+        }}
         // 한글 IME 조합 커밋 시 trailing change 없이 값만 반영되는 IME가 있어(#82) 커밋 값으로 재검색.
         onCompositionEnd={(e) => {
           if (field === 'title') {

@@ -26,7 +26,7 @@ function Harness({ layout }: { layout?: 'stub' | 'criterion' } = {}) {
   return (
     <>
       <div data-testid="probe" data-runtime={m.runtime} data-rating={String(m.rating)} data-watch-format={m.watchDateFormat ?? ''}
-        data-gran={m.releaseDateGranularity ?? ''} data-release-format={m.releaseDateFormat ?? ''} data-reissue={String(!!m.isReissue)} data-vis-seat={String(v.seat)}
+        data-gran={m.releaseDateGranularity ?? ''} data-release-format={m.releaseDateFormat ?? ''} data-reissue={String(!!m.isReissue)} data-seat={m.seat} data-vis-seat={String(v.seat)}
         data-vis-reissue={String(v.reissue)} data-chain-image={String(c.chain ?? '')} data-actors={m.actors} />
       <button
         type="button"
@@ -62,6 +62,25 @@ beforeEach(() => window.localStorage.clear());
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+});
+
+test('#881 다섯 번째 좌석을 한 글자씩 입력해도 네 번째 좌석은 바뀌지 않는다', async () => {
+  const user = userEvent.setup();
+  render(<Harness />);
+  fireEvent.click(screen.getByText('seed'));
+  const seat = await openRow('좌석');
+  const input = within(seat).getByRole<HTMLInputElement>('textbox');
+  const four = 'J101, J102, J103, J104';
+  await user.clear(input);
+  await user.type(input, four + ', J105');
+  expect(input.value).toBe(four);
+  expect(probe('seat')).toBe(four);
+
+  await user.keyboard('{Backspace}7');
+  expect(probe('seat')).toBe('J101, J102, J103, J107');
+  await user.clear(input);
+  await user.paste(four + ', J105');
+  expect(probe('seat')).toBe(four);
 });
 
 describe('f_tap · f_inplace — 두 진입 경로가 같은 패널을 연다 (acceptance-2)', () => {
