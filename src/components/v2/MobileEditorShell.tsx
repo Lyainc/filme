@@ -120,7 +120,7 @@ export function MobileEditorShell({
   const history = useEditHistory(photo);
   const [activeField, setActiveField] = useState<SheetTarget | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('default');
-  // 빈 항목 표시(ghost, #216) — 셸 로컬, 미영속. 메뉴 스위치가 사진 · 디자인 모드의 값을 정한다(D03 A, 기본 꺼짐).
+  // 빈칸 미리보기(ghost, #216) — 셸 로컬, 미영속. 메뉴 스위치가 사진 · 디자인 모드의 값을 정한다(D03 A, 기본 꺼짐).
   // 정보 모드는 자동으로 켜지고 필드 입력 중은 강제로 켠다(아래 ghost 합성).
   const [ghostMode, setGhostMode] = useState(false);
   // 토스트 두 종류(E-03 · E-06): 통보(notice)는 도크 바로 위에 2.6초, 오류(error)는 상단 줄 바로 아래에 4초.
