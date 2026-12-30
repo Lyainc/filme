@@ -1,3 +1,4 @@
+import { longMovie } from '../scripts/mood-extremes.mjs';
 import { describe, expect, test, afterEach } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MoodCriterion } from '../src/components/moods/MoodCriterion';
@@ -168,4 +169,14 @@ describe('MoodEditorial avec 폭 맞춤 통합 (#599, #566)', () => {
     // 렌더된 문자열이 실제로 예산 안이다 — 20자 × 19.8 = 396 ≤ 480.
     expect(rendered.length * 19.8).toBeLessThanOrEqual(480);
   });
+});
+
+test('Criterion preserves the first full actor and omitted count for the #861 cast', () => {
+  const { restore } = installFakeCanvasContext();
+  try {
+    const html = renderCriterion({ ...FULL_MOVIE, actors: longMovie.actors, runtime: longMovie.runtime, isReissue: true, reissueDate: longMovie.reissueDate });
+    expect(html).toContain('알렉산드라 다다리오 외 5명');
+  } finally {
+    restore();
+  }
 });
