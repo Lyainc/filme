@@ -1,4 +1,4 @@
-import { longMovie } from '../scripts/mood-extremes.mjs';
+import { longMovie } from './helpers/longMovie.mjs';
 import { describe, expect, test, afterEach } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MoodCriterion } from '../src/components/moods/MoodCriterion';

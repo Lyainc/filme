@@ -1,4 +1,4 @@
-import { longMovie } from '../scripts/mood-extremes.mjs';
+import { longMovie } from './helpers/longMovie.mjs';
 import { describe, expect, test, afterEach } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MoodMinimal } from '../src/components/moods/MoodMinimal';
@@ -108,7 +108,8 @@ describe('Mood35mmLandscape 제목 폭 맞춤 통합 (#318, #450)', () => {
   });
 });
 
-test('Minimal retains the complete #861 Korean title in the two-line slot', () => {
+// 실제 잘림과 겹침은 #861 Chrome 프리뷰와 JPEG에서 판정한다.
+test('Minimal DOM contains the full #861 title and a two-line clamp', () => {
   const { restore } = installFakeCanvasContext();
   try {
     const movieInfo = { ...FULL_MOVIE, title: longMovie.title };
