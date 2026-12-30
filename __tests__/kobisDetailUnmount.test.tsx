@@ -1,7 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, jest, test } from 'bun:test';
 import { act, cleanup, renderHook } from '@testing-library/react';
+import { useEditHistory } from '@/hooks/useEditHistory';
 import { useKobisSearch } from '@/hooks/useKobisSearch';
 import { usePhototicket } from '@/hooks/usePhototicket';
+import { clearPreviousMovie } from '@/utils/kobisLookup';
 import type { KobisMovie } from '@/types';
 
 const originalFetch = globalThis.fetch;
@@ -9,6 +11,7 @@ afterEach(() => {
   cleanup();
   globalThis.fetch = originalFetch;
   window.localStorage.clear();
+  jest.useRealTimers();
 });
 const movie = (id: string): KobisMovie => ({ movieCd: id, movieNm: `영화 ${id}`, movieNmEn: id, openDt: '20260101', genreAlt: '', nationAlt: '', prdtYear: '2026' });
 const detail = (actor = 'B 배우', runtime = '120') => Response.json({ movieInfoResult: { movieInfo: { actors: [{ peopleNm: actor }], showTm: runtime } } });
@@ -112,4 +115,50 @@ test('changing only movieCd rejects the old movie response', async () => {
   act(() => photo.result.current.updateMovieInfo({ movieCd: 'Z' }));
   await finish();
   expect(photo.result.current.state.movieInfo).toMatchObject({ movieCd: 'Z', actors: 'A 배우', runtime: '90 MIN' });
+});
+
+test.each([350, 1000])('undo rejects late B detail and restores A after autosave and remount (B pending for %dms)', async (pendingMs) => {
+  jest.useFakeTimers();
+  let resolveDetail!: (response: Response) => void;
+  globalThis.fetch = ((_req: RequestInfo | URL) => new Promise<Response>(resolve => { resolveDetail = resolve; })) as typeof fetch;
+  const editor = renderHook(() => {
+    const photo = usePhototicket();
+    const history = useEditHistory(photo);
+    const kobis = useKobisSearch({
+      apply: found => photo.beginMovieSelection(clearPreviousMovie(found, photo.state.movieInfo, photo.state.movieInfo)),
+    });
+    return { photo, history, kobis };
+  });
+  const current = () => editor.result.current;
+  const saved = () => JSON.parse(window.localStorage.getItem('filme:phototicket:v1') || '{}').movieInfo;
+  const watched = { theater: 'CGV 강남', seat: 'H12', watchDate: '2026-01-02', rating: 4.5, quote: '한줄평' };
+  act(() => current().photo.updateMovieInfo({
+    title: '영화 A', movieCd: 'A', titleOg: 'Original A', releaseDate: '2024-05-01',
+    actors: 'A 배우', runtime: '90 MIN', isReissue: true, reissueDate: '2025-01-01', ...watched,
+  }));
+  const original = current().photo.state.movieInfo;
+  act(() => jest.advanceTimersByTime(350)); // A를 히스토리 베이스라인으로 확정
+
+  act(() => current().kobis.selectMovie(movie('B')));
+  expect(current().kobis.loading).toBe(true);
+  act(() => jest.advanceTimersByTime(pendingMs));
+  expect(current().photo.state.movieInfo).toMatchObject({
+    movieCd: 'B', title: '영화 B', actors: '', runtime: '', isReissue: false, ...watched,
+  });
+  expect(current().history.canUndo).toBe(true);
+  if (pendingMs === 1000) expect(saved()).toMatchObject({ movieCd: 'B' });
+  else expect(saved()).toBeUndefined();
+
+  act(() => current().history.undo());
+  expect(current().photo.state.movieInfo).toEqual(original);
+  await act(async () => resolveDetail(detail()));
+  expect(current().kobis.loading).toBe(false);
+  expect(current().photo.state.movieInfo).toEqual(original);
+  act(() => jest.advanceTimersByTime(1000));
+  expect(saved()).toEqual(original);
+
+  editor.unmount();
+  const restored = renderHook(() => usePhototicket());
+  await act(async () => {});
+  expect(restored.result.current.state.movieInfo).toEqual(original);
 });
