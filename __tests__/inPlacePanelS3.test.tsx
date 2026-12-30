@@ -11,6 +11,7 @@
 import { describe, expect, test, afterEach, beforeEach, jest } from 'bun:test';
 import { act, useState } from 'react';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { usePhototicket } from '@/hooks/usePhototicket';
 import { MobileEditorShell } from '@/components/v2/MobileEditorShell';
 import { InPlaceFieldEditor } from '@/components/v2/InPlaceFieldEditor';
@@ -466,6 +467,39 @@ describe('f_kobis — 제목 KOBIS 목록 (acceptance-20 · constraint-12 문구
     expect(screen.queryAllByRole('listbox').length).toBe(0);
   });
 
+  test.each(['[Space]', '[Enter]'])('Tab으로 두 번째 검색 결과에 도달하고 %s로 선택한다', async (key) => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    globalThis.fetch = ((req: RequestInfo | URL) => {
+      const url = String(req);
+      if (url.startsWith('/api/kobis/search')) return Promise.resolve(json({ movieListResult: { movieList: MOVIES } }));
+      if (url.startsWith('/api/kobis/detail')) return Promise.resolve(json({ movieInfoResult: { movieInfo: { actors: [{ peopleNm: '배우가' }], showTm: '110' } } }));
+      return Promise.reject(new Error(url));
+    }) as typeof fetch;
+    render(<TitleHarness />);
+    const input = screen.getByRole('textbox', { name: '제목' });
+    expect(document.activeElement === input).toBe(true);
+    fireEvent.change(input, { target: { value: '먼 바다' } });
+    await act(async () => { jest.advanceTimersByTime(310); });
+    const list = screen.getByRole('listbox', { name: '검색 결과' });
+    const options = within(list).getAllByRole('option');
+    const result = (index: number) => within(options[index]).getByRole('button');
+
+    await user.tab();
+    expect(document.activeElement === screen.getByRole('button', { name: '다음 항목' })).toBe(true);
+    await user.tab();
+    expect(document.activeElement === screen.getByRole('button', { name: '닫기' })).toBe(true);
+    await user.tab();
+    expect(document.activeElement === result(0)).toBe(true);
+    await user.tab();
+    expect(document.activeElement === result(1)).toBe(true);
+    await user.keyboard(key);
+    await act(async () => {});
+    expect(kp('title')).toBe('먼 바다 둘');
+    expect(kp('release')).toBe('2024-05-01');
+    expect(kp('actors')).toBe('배우가');
+    expect(screen.queryByRole('listbox', { name: '검색 결과' }) === null).toBe(true);
+  });
+
   test('무매칭은 "검색 결과가 없어요", 실패는 "검색에 실패했어요" + [다시 검색]', async () => {
     let fail = true;
     globalThis.fetch = ((req: RequestInfo | URL) => {
@@ -689,6 +723,21 @@ describe('필드가 바뀔 때 일시 상태 · 순회 경계', () => {
     afterEach(() => {
       globalThis.fetch = originalFetch;
       jest.useRealTimers();
+    });
+
+    test('제목 후보가 열려도 한글 확정 Return은 머물고 미선택 Return은 다음 항목으로 간다', async () => {
+      globalThis.fetch = ((_req: RequestInfo | URL) => Promise.resolve(json({ movieListResult: { movieList: MOVIES } }))) as typeof fetch;
+      render(<StepHarness start="title" />);
+      const input = screen.getByRole('textbox', { name: '제목' });
+      fireEvent.change(input, { target: { value: '먼 바다' } });
+      await act(async () => { jest.advanceTimersByTime(310); });
+      expect(screen.getByRole('listbox', { name: '검색 결과' }) !== null).toBe(true);
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+      expect(cur()).toBe('title');
+      expect(screen.getByRole('listbox', { name: '검색 결과' }) !== null).toBe(true);
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(cur()).toBe('titleOg');
+      expect(screen.queryByRole('listbox', { name: '검색 결과' }) === null).toBe(true);
     });
 
     test('제목을 떠났다 돌아오면 지난 검색 목록이 다시 뜨지 않는다', async () => {
