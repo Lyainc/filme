@@ -31,7 +31,7 @@ window.COPY_CHANGES = [
   ['무드 이름', 'Minimal · Criterion …(LAYOUTS.label)', '미니멀 · 크라이테리언 …', 'D-01 · L-01', '예', 'landingHeroMood.test.tsx:164·178·259·267·275·281·363·365 · landingMoodGalleryTapTargets.test.tsx:110-111'],
   ['메뉴 · 테마', '다크모드(토글)', '테마: 시스템 · 라이트 · 다크', 'M-01', '아니요', '없음("다크모드"는 주석뿐)'],
   ['메뉴 · 자동저장', '자동저장 켜짐/꺼짐(aria) + title', '자동저장(스위치, 접근 이름 "자동저장 켜짐/꺼짐" · title 그대로) + "11:42 저장"', 'M-01', '예', 'autoSaveIndicator.test.tsx:22·42·45·51'],
-  ['메뉴 · 빈 항목', '빈 항목 미리보기(스위치 이름)', '빈 항목 표시', 'M-01', '예', 'inPlaceFieldEditor:161 · mobileChromeOrder:124 · mobileEditorShellGhost:37·45'],
+  ['메뉴 · 빈 항목', '빈 항목 미리보기(스위치 이름) → 빈 항목 표시', '빈칸 미리보기', 'M-01', '예', 'inPlaceFieldEditor · mobileChromeOrder · mobileEditorShellGhost · mobileEditorShellMenu'],
   ['상단 줄 · 최대화', '최대화', '전체 보기', 'E-01', '예', 'chromeDarkScope:104 · mobileChromeOrder:111 · mobileEditorShellLandscapeRotation:41 · mobileEditorShellZoom:49·61 · floatingToolbar:478'],
   ['워드마크 탭 초기화', '지금까지 작업한 내용이 사라져요. 처음 화면으로 돌아갈까요?', '(사라짐: ‹는 문서를 지우지 않음)', 'E-01', '예', 'wordmarkClearOnTap · mobileEditorShellMenu · resultStageWordmarkReset'],
   ['공유 페이지 만료', 'Next 기본 404', '만료된 링크예요 + [나도 티켓 만들기](404 상태코드)', 'S-01', '예', 'shareLandingNotFound.test.tsx:86·87(D21, S7 출시)'],

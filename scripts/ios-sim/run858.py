@@ -50,8 +50,7 @@ def fresh_result(tag):
         time.sleep(0.5)
     tap_el(restore)
     time.sleep(2.0)
-    tap_el(by_text('button', '완료'))
-    time.sleep(2.5)
+    run768.enter_result()
     js(HOOK)
     return js('return Math.round(performance.now())')
 
@@ -66,7 +65,7 @@ def first_tap(testid, wait_s):
             break
         if js('return !!document.querySelector("[data-testid=result-alert]")'):
             break
-    rec = {'sheet': sheet,
+    rec = {'sheet': sheet, 'status': 'first-tap' if sheet else 'failed',
            'share': json.loads(js('return JSON.stringify(window.__r.runs)')),
            'alert': js('return document.querySelector("[data-testid=result-alert]")?.textContent || null')}
     if sheet:
@@ -82,13 +81,17 @@ def save(out):
 def main():
     args = dict(a.split('=') for a in sys.argv[1:])
     n_save, n_share = int(args.get('save', 10)), int(args.get('share', 5))
-    seed = run768.seed_cell('both', False, False)
+    try:
+        seed = run768.seed_cell('both', False, False)
+    except Exception as e:
+        save({'seedError': str(e)[:300], 'save': [], 'share': []})
+        raise
     out = {'build': js('return window.__NEXT_DATA__ && window.__NEXT_DATA__.buildId'), 'url': URL, 'udid': UDID,
            'note': 'iOS Simulator 결과이고 실기기 결과가 아니다. 회차마다 새 페이지 · 버튼 첫 탭 1회. [공유]는 /api/ticket이 Blob 토큰 없이 실패하는 로컬 환경이면 share까지 가지 않는다.', 'seed': seed,
            'save': [], 'share': []}
     for kind, n, testid, wait_s in (('save', n_save, 'result-save', 6), ('share', n_share, 'result-share', 10)):
         for i in range(n):
-            rec = {'i': i + 1, 'harnessRetries': []}
+            rec = {'i': i + 1, 'harnessRetries': [], 'status': 'failed'}
             # 탭 전 단계(탐색 · 진입)의 Appium 끊김은 판정이 아니라 하네스 오류라 그 단계만 다시 한다. 탭 뒤 오류는 그대로 남긴다.
             for _ in range(3):
                 try:

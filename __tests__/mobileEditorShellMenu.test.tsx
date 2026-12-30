@@ -1,7 +1,7 @@
 /**
  * #315 → #826 S2 D09 회귀 테스트 — MobileEditorShell 편집 메뉴 시트.
  *
- * 카드 두 장(설정: 빈 항목 표시 · 테마 · 자동저장 / 문서: 스크린샷으로 자동입력 · 임시저장(자동저장 꺼짐일 때만) · 초기화), 행 44, 머리줄 없음.
+ * 카드 두 장(설정: 빈칸 미리보기 · 테마 · 자동저장 / 문서: 스크린샷으로 자동입력 · 임시저장(자동저장 꺼짐일 때만) · 초기화), 행 44, 머리줄 없음.
  * 닫기는 바깥(스크림) 탭 · ⋯ 재탭 · Escape이고 role=dialog + aria-modal, 열면 첫 행으로 포커스, 닫으면 ⋯로 돌아온다.
  * 포스터 교체 · 재크롭 · 고급 설정 · 다크모드 토글 행은 없다(포스터는 도크 사진 모드, 테마는 3갈래 라디오).
  * 'OCR 행'은 mobileEditorShellOcrEntryConsolidation이 runOcr 모킹과 함께 잠근다.
@@ -92,14 +92,14 @@ describe('편집 메뉴 시트 (#826 S2 D09)', () => {
     expect(menuClosed()).toBe(true);
   });
 
-  test('열면 첫 행(빈 항목 표시)으로 포커스가 가고, 닫으면 ⋯로 돌아온다', async () => {
+  test('열면 첫 행(빈칸 미리보기)으로 포커스가 가고, 닫으면 ⋯로 돌아온다', async () => {
     const user = userEvent.setup();
     render(<Harness />);
     leaveLanding();
 
     await user.click(menuButton());
     // DOM 노드를 toBe로 비교하면 실패 시 직렬화가 폭발한다 — 불리언으로(#693).
-    expect(document.activeElement === screen.getByRole('switch', { name: '빈 항목 표시' })).toBe(true);
+    expect(document.activeElement === screen.getByRole('switch', { name: '빈칸 미리보기' })).toBe(true);
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(document.activeElement === menuButton()).toBe(true);
@@ -152,7 +152,7 @@ describe('편집 메뉴 시트 (#826 S2 D09)', () => {
     expect(document.activeElement === last).toBe(true);
   });
 
-  test('행은 설정 3(빈 항목 표시 · 테마 · 자동저장) + 문서 2(스크린샷으로 자동입력 · 초기화, 자동저장을 끄면 임시저장까지 3)이고, 포스터 · 고급 설정 · 다크모드 행은 없다', async () => {
+  test('행은 설정 3(빈칸 미리보기 · 테마 · 자동저장) + 문서 2(스크린샷으로 자동입력 · 초기화, 자동저장을 끄면 임시저장까지 3)이고, 포스터 · 고급 설정 · 다크모드 행은 없다', async () => {
     const user = userEvent.setup();
     render(<Harness />);
     leaveLanding();
@@ -160,7 +160,7 @@ describe('편집 메뉴 시트 (#826 S2 D09)', () => {
     await user.click(menuButton());
 
     const set = within(screen.getByRole('group', { name: '설정' }));
-    expect(set.getByRole('switch', { name: '빈 항목 표시' })).toBeTruthy();
+    expect(set.getByRole('switch', { name: '빈칸 미리보기' })).toBeTruthy();
     expect(set.getByRole('radiogroup', { name: '테마' })).toBeTruthy();
     expect(set.getByRole('switch', { name: /^자동저장/ })).toBeTruthy();
 

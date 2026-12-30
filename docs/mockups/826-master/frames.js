@@ -123,7 +123,7 @@
       { st: '정보', html: ed({ ticket: { ghost: true }, dock: info({}) }) },
       { st: '사진', html: ed({ dock: photo([ROW.poster, ROW.chain, ROW.format]) }) }
     ],
-    states: ['도크 높이는 모드·도구와 상관없이 하나(본문 196 + 모드 바 52 + 안전 영역 34). 티켓은 남은 높이를 다 써요.', '사진 = 이미지 자산(포스터 · 로고 · 스탬프), 정보 = 티켓에 찍히는 글, 디자인 = 티켓 전체에 한 번에 적용되는 꾸미기. 필드 하나하나를 디자인과 같은 줄에 두지 않아요.', '정보 모드에선 빈 자리가 점선으로 보여요(빈 항목 미리보기 자동 켬, 저장물엔 없음).', '처음 진입: 스크린샷으로 채웠으면 디자인, 아니면 정보.'],
+    states: ['도크 높이는 모드·도구와 상관없이 하나(본문 196 + 모드 바 52 + 안전 영역 34). 티켓은 남은 높이를 다 써요.', '사진 = 이미지 자산(포스터 · 로고 · 스탬프), 정보 = 티켓에 찍히는 글, 디자인 = 티켓 전체에 한 번에 적용되는 꾸미기. 필드 하나하나를 디자인과 같은 줄에 두지 않아요.', '정보 모드에선 빈 자리가 점선으로 보여요(빈칸 미리보기 설정과 무관하게 자동 켬, 전체 보기와 저장물엔 없음).', '처음 진입: 스크린샷으로 채웠으면 디자인, 아니면 정보.'],
     flow: [['티켓의 글 필드 탭', 'K-01 · K-02', '입력 패널 + 키보드 240ms'], ['티켓의 포스터·로고 탭', 'G-01', '사진 모드, 그 행 강조'], ['모드 탭', 'E-01', '도크 본문만 160ms 교체'], ['완료', 'R-01', '필수 통과 시. 실패 시 E-03'], ['전체 보기', 'E-04', ''], ['⋯', 'M-01', ''], ['‹', 'L-02', '랜딩(문서 보존)']],
     notes: ['떠 있는 툴바·드로어·대상 줄·고급 설정은 없어요. 실행 취소·다시 실행·전체 보기는 상단 줄.'] });
 
@@ -332,7 +332,7 @@
     o = o || {};
     var sw = function (lb, on, aria, meta) { return '<button class="c-mi" role="switch" aria-checked="' + !!on + '" aria-label="' + (aria || lb) + '"><span class="lb row">' + lb + (meta ? '<small>' + meta + '</small>' : '') + '</span><span class="c-sw' + (on ? ' on' : '') + '" aria-hidden="true"></span></button>'; };
     var sheet = '<div class="c-scrim below-tb" aria-hidden="true"></div><div class="c-sheet m" role="dialog" aria-modal="true" aria-label="편집 메뉴">' +
-      '<div class="c-mcard" role="group" aria-label="설정">' + sw('빈 항목 표시', false) +
+      '<div class="c-mcard" role="group" aria-label="설정">' + sw('빈칸 미리보기', false) +
       '<div class="c-mi" role="radiogroup" aria-label="테마"><span class="lb">테마</span><span class="seg"><button role="radio" aria-checked="true" class="on">시스템</button><button role="radio" aria-checked="false" tabindex="-1">라이트</button><button role="radio" aria-checked="false" tabindex="-1">다크</button></span></div>' +
       sw('자동저장', !o.autoOff, o.autoOff ? '자동저장 꺼짐' : '자동저장 켜짐', o.autoOff ? '' : '11:42 저장') + '</div>' +
       '<div class="c-mcard" role="group" aria-label="문서"><button class="c-mi"><span class="lb">스크린샷으로 자동입력</span></button>' + (o.autoOff ? '<button class="c-mi"><span class="lb">임시저장</span></button>' : '') +
@@ -341,7 +341,7 @@
   }
   F({ id: 'M-01', page: 'menu', name: '메뉴 시트', comps: ['C-MENU', 'C-SWT', 'C-SEG'],
     variants: [{ st: '기본', html: menu({}) }, { st: '초기화 확인 대기', html: menu({ armed: true }) }, { st: '자동저장 꺼짐', html: menu({ autoOff: true }) }],
-    states: ['카드 두 장: 설정(빈 항목 표시 · 테마 · 자동저장) / 문서(스크린샷으로 자동입력 · 초기화, 자동저장을 끄면 임시저장 행이 바로 나타나요). 행 44, 머리줄 · 닫기 버튼 없음(D09).', '닫기는 시트 밖 탭 · ⋯ 다시 누르기 · Escape예요. 스크림은 상단 줄 아래부터 덮어서 ⋯가 늘 눌려요.', '초기화는 2탭 arm 유지(3.2초, 첫 탭 뒤 350ms 무시, 메뉴 닫으면 해제). 잠긴 문구 그대로.', '포스터 교체 · 재크롭 · 고급 설정 행은 없어요(D06). 포스터는 사진 모드가 맡아요.'],
+    states: ['카드 두 장: 설정(빈칸 미리보기 · 테마 · 자동저장) / 문서(스크린샷으로 자동입력 · 초기화, 자동저장을 끄면 임시저장 행이 바로 나타나요). 행 44, 머리줄 · 닫기 버튼 없음(D09).', '닫기는 시트 밖 탭 · ⋯ 다시 누르기 · Escape예요. 스크림은 상단 줄 아래부터 덮어서 ⋯가 늘 눌려요.', '초기화는 2탭 arm 유지(3.2초, 첫 탭 뒤 350ms 무시, 메뉴 닫으면 해제). 잠긴 문구 그대로.', '포스터 교체 · 재크롭 · 고급 설정 행은 없어요(D06). 포스터는 사진 모드가 맡아요.'],
     flow: [['스크린샷으로 자동입력', 'E-02 · E-05', '인식'], ['임시저장(자동저장 꺼짐)', 'M-02', '"임시저장했어요"'], ['초기화 두 번', 'L-01', '"초기화했어요"'], ['⋯ · 밖 탭 · Escape', 'E-01', '닫기']], notes: [] });
   F({ id: 'M-02', page: 'menu', name: '저장 통보·실패', comps: ['C-TST'],
     variants: [

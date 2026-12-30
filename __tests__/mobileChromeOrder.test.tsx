@@ -123,7 +123,7 @@ describe('MobileEditorShell chrome 정보위계 (#261/#315/#363/#388)', () => {
     expect(afterMax.closest('.hidden')).not.toBeNull();
   });
 
-  test('업로드 후: 편집 메뉴에는 빈 항목 표시 스위치가 있고, 포스터 교체·재크롭은 메뉴가 아니라 도크 사진 모드에 있다(#826 S2)', async () => {
+  test('업로드 후: 편집 메뉴에는 빈칸 미리보기 스위치가 있고, 포스터 교체·재크롭은 메뉴가 아니라 도크 사진 모드에 있다(#826 S2)', async () => {
     render(<Harness />);
     seedUploaded();
     await screen.findByTestId('editor-dock');
@@ -131,7 +131,7 @@ describe('MobileEditorShell chrome 정보위계 (#261/#315/#363/#388)', () => {
     fireEvent.click(screen.getByRole('button', { name: '편집 메뉴' }));
     const menu = screen.getByRole('dialog', { name: '편집 메뉴' });
 
-    expect(within(menu).getByRole('switch', { name: '빈 항목 표시' })).toBeTruthy();
+    expect(within(menu).getByRole('switch', { name: '빈칸 미리보기' })).toBeTruthy();
     expect(within(menu).queryByRole('button', { name: '포스터 교체' }) === null).toBe(true);
     expect(within(menu).queryByRole('button', { name: '재크롭' }) === null).toBe(true);
 
