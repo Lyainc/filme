@@ -28,6 +28,7 @@
  * 범위에서 건드리는 값이 없어서고, **4번째 복사본이 생기면 그때는 추출할 것.**
  */
 import puppeteer from 'puppeteer-core';
+import { longMovie } from './mood-extremes.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -54,6 +55,8 @@ const TWO_LONG_KR = '가나다라마바사아자차카타파하, 나다라마바
 const COLOPHON_SEP = ' · ';
 
 const CASES = [
+  { mood: 'editorial', actors: longMovie.actors },
+  { mood: 'criterion', actors: longMovie.actors, reissue: longMovie.reissueDate },
   { mood: 'editorial', actors: TWO_LONG_LATIN },
   { mood: 'editorial', actors: FOUR_KR },
   { mood: 'editorial', actors: TWO_LONG_KR },
@@ -185,6 +188,9 @@ try {
       localStorage.setItem('phototicket:theme', 'light');
     }, seedFor(c));
     await page.goto(URL, { waitUntil: 'networkidle2', timeout: 60000 });
+    await page.waitForSelector('[data-testid="landing-restore"]', { visible: true });
+    await page.click('[data-testid="landing-restore"]');
+    await page.waitForSelector('[data-testid="landing"]', { hidden: true });
     await page.waitForSelector('input[type=file]', { timeout: 30000 });
     await addPoster(page);
     // 폰트 로드 전엔 measureText가 폴백 메트릭으로 재 결과가 다르다(#573 코멘트 4).

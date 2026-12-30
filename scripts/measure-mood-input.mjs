@@ -1,0 +1,105 @@
+// #861 실제 API 호출 없이 입력 패널과 복원 경계를 잰다. 출력은 로컬 진단용.
+import puppeteer from 'puppeteer-core';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { longMovie } from './mood-extremes.mjs';
+const [url, out] = process.argv.slice(2);
+if (!url || !out) throw new Error('bun scripts/measure-mood-input.mjs <url> <output>');
+mkdirSync(out, { recursive: true });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+const key = 'filme:phototicket:v1';
+const read = (page) => page.evaluate(k => JSON.parse(localStorage.getItem(k))?.movieInfo, key);
+const close = async page => {
+  await page.evaluate(() => [...document.querySelectorAll('[data-field-panel] button')].find(b => b.textContent.trim() === '닫기').click());
+  await page.waitForSelector('[data-field-panel]', { hidden: true });
+};
+const results = [];
+try {
+  for (const width of [400, 320]) for (const theme of ['dark', 'light']) {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(9000);
+    await page.setViewport({ width, height: 675 });
+    await page.evaluateOnNewDocument(t => {
+      localStorage.setItem('phototicket:theme', t);
+      const vv = Object.assign(new EventTarget(), {
+        width: innerWidth, height: innerHeight, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1,
+      });
+      Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+    }, theme);
+    await page.setRequestInterception(true);
+    let empty = false;
+    page.on('request', req => {
+      const route = new URL(req.url()).pathname;
+      const data = {
+        '/api/ocr': { theater: longMovie.theater, screen: longMovie.screen, watchTime: '25:00' },
+        '/api/kobis/search': { movieListResult: { movieList: empty ? [] : [{ movieCd: '861', movieNm: longMovie.title, movieNmEn: longMovie.titleOg, openDt: '20240229' }] } },
+        '/api/kobis/detail': { movieInfoResult: { movieInfo: { actors: longMovie.actors.split(', ').map(peopleNm => ({ peopleNm })), showTm: '215' } } },
+      }[route];
+      return data ? req.respond({ contentType: 'application/json', body: JSON.stringify(data) }) : req.continue();
+    });
+    await page.goto(url, { waitUntil: 'networkidle2' });
+    await page.click('[data-testid=landing-cta]');
+    const input = await page.waitForSelector('input[accept="image/*"]');
+    await input.uploadFile('public/assets/posters/sample-crossing.jpg');
+    await page.waitForSelector('[data-testid=landing-sheet-make]:not([aria-disabled])');
+    await page.click('[data-testid=landing-sheet-make]');
+    await page.waitForSelector('[data-testid=ocr-undo-banner]');
+    const row = f => '[data-field-row="' + f + '"] button';
+    const panel = '[data-field-panel] input';
+    await page.waitForSelector('[data-testid=landing]', { hidden: true });
+    await page.click('#dock-mode-tab-info');
+    await page.waitForSelector(row('title'), { visible: true });
+    await page.click(row('title'));
+    await page.waitForSelector(panel);
+    const capture = async name => {
+      await page.screenshot({ path: out + '/' + width + '-' + theme + '-' + name + '.png' });
+      return page.evaluate(() => {
+        const rect = s => document.querySelector(s)?.getBoundingClientRect().toJSON();
+        return { frame: rect('#phone-frame'), panel: rect('[data-field-panel]'), result: rect('[role=option]'), input: rect('[data-field-panel] input') };
+      });
+    };
+    const cleared = await capture('empty-title');
+    const blank = await page.$eval(panel, el => el.value);
+    empty = true;
+    await page.type(panel, 'A');
+    await page.waitForFunction(() => document.body.innerText.includes('검색 결과가 없어요'));
+    await capture('empty-list');
+    empty = false;
+    await page.type(panel, 'B');
+    await page.waitForSelector('[role=option] button');
+    const list = await capture('list');
+    const resize = async (keyboard, scale) => {
+      await page.evaluate((kb, zoom) => {
+        Object.assign(visualViewport, { width: innerWidth / zoom, height: (innerHeight - kb) / zoom, scale: zoom });
+        visualViewport.dispatchEvent(new Event('resize'));
+      }, keyboard, scale);
+      await new Promise(resolve => setTimeout(resolve, 350));
+    };
+    await resize(270, 1);
+    const keyboard = await capture('keyboard');
+    await resize(270, 1.25);
+    const zoom = await capture('zoom');
+    await resize(0, 1);
+    await page.click('[role=option] button');
+    await page.waitForFunction(k => JSON.parse(localStorage.getItem(k))?.movieInfo?.actors?.includes('송강호'), {}, key);
+    if (await page.$('[data-field-panel]')) await close(page);
+    await page.waitForSelector(row('seat'), { visible: true });
+    await page.click(row('seat'));
+    await page.waitForSelector(panel);
+    const seats = longMovie.seat + ', J105';
+    await page.type(panel, seats);
+    const typed = await page.$eval(panel, el => el.value);
+    await close(page);
+    await page.waitForFunction(k => JSON.parse(localStorage.getItem(k))?.movieInfo?.seat?.includes('J104'), {}, key);
+    const saved = await read(page);
+    await page.reload({ waitUntil: 'networkidle2' });
+    await page.click('[data-testid=landing-restore]');
+    await page.waitForSelector('[data-field-tap=title]');
+    const restored = await page.evaluate(() => [...document.querySelectorAll('[data-ticket-scale-wrapper]')].at(-1).innerText);
+    results.push({ width, theme, blank, cleared, list, keyboard, zoom, seats, typed, saved, restored });
+    writeFileSync(out + '/input.json', JSON.stringify(results, null, 2));
+    await page.close();
+  }
+} finally {
+  await Promise.race([browser.close(), new Promise(r => setTimeout(r, 3000))]);
+}
+process.exit(0);

@@ -45,6 +45,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
+import { extremes, recordPreview } from './mood-extremes.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -477,10 +478,22 @@ async function capture({ layout, material, coating, intensity, bg, bgScale, full
     ...(fieldOff.length ? { fieldVisibility: buildFieldVisibilityOverride(fieldOff) } : {}),
   };
 
+  const fixture = arg('extreme', null);
+  if (fixture && (fullFields || longText || fieldOff.length || switchTo || toggleFill || captureScale != null)) {
+    throw new Error('--extreme은 별도 필드·전환·배율 옵션과 함께 쓸 수 없습니다');
+  }
+  if (fixture) {
+    if (!Object.hasOwn(extremes, fixture)) throw new Error('Unknown extreme: ' + fixture);
+    const sample = extremes[fixture];
+    seed.movieInfo = sample.movieInfo;
+    Object.assign(seed.components, sample.components);
+    seed.fieldVisibility = sample.fieldVisibility;
+  }
   const browser = await launch();
   const logs = [];
   try {
     const page = await browser.newPage();
+    if (fixture) await browser.defaultBrowserContext().setDownloadBehavior({ policy: 'deny' });
     page.on('dialog', (d) => d.dismiss());
     page.on('console', (m) => {
       const t = m.text();
@@ -561,6 +574,7 @@ async function capture({ layout, material, coating, intensity, bg, bgScale, full
     mark('cropped');
     await page.evaluate(() => document.fonts.ready);
     await sleep(400);
+    if (fixture) writeFileSync(out + '.json', JSON.stringify(await recordPreview(page, out, seed), null, 2));
     const stubInteractions = stubCheck ? await checkStubInteractions(page) : null;
     const stubMeasure = layout === 'stub' ? await measureStubFilmHead(page) : null;
     if (switchTo) {
