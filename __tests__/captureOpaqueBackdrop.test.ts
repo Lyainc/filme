@@ -131,9 +131,9 @@ describe('#490/#495 — 불투명 무드 배경이 합성된 포스터를 덮지
     expect(posterIdx).toBeGreaterThanOrEqual(0);
     expect(bgFillIdx).toBeLessThan(posterIdx);
 
-    // 티켓 영역(여백 10 안쪽, 1534×960)에 칠해지고 흰 여백을 침범하지 않는다.
+    // 티켓 영역(여백 안쪽, 1534×960)에 칠해지고 흰 여백을 침범하지 않는다.
     const fill = ops[bgFillIdx] as { x: number; y: number; w: number; h: number };
-    expect(fill).toMatchObject({ x: 10, y: 10, w: 1534, h: 960 });
+    expect(fill).toMatchObject({ x: 40, y: 20, w: 1534, h: 960 });
 
     node.remove();
   });

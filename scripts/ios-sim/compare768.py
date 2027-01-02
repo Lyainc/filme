@@ -11,9 +11,9 @@ out = {}
 for cid in sys.argv[2:]:
     shot = Image.open(f'{d}/{cid}-editor.png').convert('RGB')
     saved = Image.open(f'{d}/{cid}-saved.jpg').convert('RGB')
-    # crop the 10px export margin (x2) so we compare the ticket itself
-    m = 20
-    tk = saved.crop((m, m, saved.width - m, saved.height - m))
+    # crop the export margin (short side 20px, long side 40px, x2) so we compare the ticket itself
+    mx, my = (40, 80) if saved.height >= saved.width else (80, 40)
+    tk = saved.crop((mx, my, saved.width - mx, saved.height - my))
     S = np.asarray(shot.convert('L'), dtype=np.float32)
     best = None
     # 폭 탐색 하한 560: 새 편집 화면(#826 S2 도크)의 프리뷰는 약 243pt(= 730px @3x)라 옛 하한 900에 붙었다.

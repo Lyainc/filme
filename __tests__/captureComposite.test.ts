@@ -173,8 +173,8 @@ describe('#439/#459 — z-order + contain 포스터는 좌우가 안 잘리고, 
     const result = await captureNodeToJpeg(node, OPTS);
     expect(result).toBe('data:image/jpeg;base64,OUT');
 
-    // 흰 배경 채움 = export 여백. canvasW=(960+20)*2=1960, canvasH=(1477+20)*2=2994.
-    expect(fillRects.some((r) => r.x === 0 && r.y === 0 && r.w === 1960 && r.h === 2994)).toBe(true);
+    // 흰 배경 채움 = export 여백. canvasW=(960+40)*2=2000, canvasH=(1477+80)*2=3114.
+    expect(fillRects.some((r) => r.x === 0 && r.y === 0 && r.w === 2000 && r.h === 3114)).toBe(true);
 
     // #459 페더: 상하 레터박스 씸이 있으므로 알파 램프가 필요한 위아래 밴드만 오프스크린을 거친다.
     // 순서: (1) 중앙을 메인에 직접, (2·3) 위 밴드 img→tmp→메인, (4·5) 아래 밴드, (6) base, (7) 로고.
@@ -201,8 +201,8 @@ describe('#439/#459 — z-order + contain 포스터는 좌우가 안 잘리고, 
     const boxW = 1920; // (960)*2, 여백 안쪽 폭
     expect(draws[0].dw).toBeCloseTo(boxW, 0);
     expect(draws[0].dh!).toBeLessThan(2954); // 박스 높이(1477*2)보다 작음 = 위아래 레터박스
-    // 포스터 clip 박스: (여백10)*2=20 시작, 티켓 내용 영역 1920×2954.
-    expect(rects[0]).toEqual({ x: 20, y: 20, w: 1920, h: 2954 });
+    // 포스터 clip 박스: (여백 20·40)*2=(40, 80) 시작, 티켓 내용 영역 1920×2954.
+    expect(rects[0]).toEqual({ x: 40, y: 80, w: 1920, h: 2954 });
 
     node.remove();
   });
@@ -307,7 +307,7 @@ describe('#434/#475 — 후가공 sheen 오버레이(compositeOverlay)를 포스
     // #506 c1 — gradient도 noise처럼 비트맵 한 장이라 createLinearGradient를 더는 안 쓴다.
     expect(gradStops).toHaveLength(0);
     // 오버레이 비트맵이 poster-root 박스(여백20 시작, 티켓 내용 1920×2954)에 그려진다 — clip도 동일.
-    expect(rects.some((r) => r.x === 20 && r.y === 20 && r.w === 1920 && r.h === 2954)).toBe(true);
+    expect(rects.some((r) => r.x === 40 && r.y === 80 && r.w === 1920 && r.h === 2954)).toBe(true);
     expect(draws.some((d) => d.dw === 1920 && d.dh === 2954)).toBe(true);
 
     node.remove();
@@ -355,7 +355,7 @@ describe('#434/#475 — 후가공 sheen 오버레이(compositeOverlay)를 포스
 
     // 재질(noise pattern, fillRect) 1회 + 코팅(gradient 비트맵, drawImage) 1회 — 둘 다 같은
     // poster-root 박스에 clip된다(#506 c1 이후 gradient는 fillRect가 아니라 drawImage다).
-    const isBox = (r: RectCall) => r.x === 20 && r.y === 20 && r.w === 1920 && r.h === 2954;
+    const isBox = (r: RectCall) => r.x === 40 && r.y === 80 && r.w === 1920 && r.h === 2954;
     // 재질(noise)은 pattern fillRect 정확히 1회.
     expect(fillRects.filter(isBox)).toHaveLength(1);
     // 코팅(gradient)은 비트맵 drawImage — 포스터 raster도 같은 박스를 쓰므로 존재만 본다.
@@ -394,7 +394,7 @@ describe('#471/#475 — 물리재질 종이결(noise)을 SVG-raster pattern으�
     // noise는 createLinearGradient를 쓰지 않는다(gradient 계열과 구분되는 경로).
     expect(gradStops.length).toBe(0);
     // 오버레이 fillRect가 poster-root 박스(여백20 시작, 티켓 내용 1920×2954)에 그려진다.
-    expect(fillRects.some((r) => r.x === 20 && r.y === 20 && r.w === 1920 && r.h === 2954)).toBe(true);
+    expect(fillRects.some((r) => r.x === 40 && r.y === 80 && r.w === 1920 && r.h === 2954)).toBe(true);
 
     node.remove();
   });

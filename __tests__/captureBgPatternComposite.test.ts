@@ -170,10 +170,10 @@ describe('#768 — 안 그리는 엔진(iOS)에선 스탬프가 base에서 빠�
     expect(paperIdx).toBeLessThan(stampIdx);
     expect(stampIdx).toBeLessThan(baseIdx);
 
-    // 박스(여백 10 더한 604+10, 1111+10, 300×42)로 클립하고, 400×200을 cover(0.75) → 300×150 중앙 정렬.
+    // 박스(여백 20·40 더한 604+20, 1111+40, 300×42)로 클립하고, 400×200을 cover(0.75) → 300×150 중앙 정렬.
     const clip = ops[stampIdx - 1];
-    expect(clip).toMatchObject({ kind: 'clip', x: 614, y: 1121, w: 300, h: 42 });
-    expect(ops[stampIdx]).toMatchObject({ kind: 'draw', alpha: 0.6, x: 614, y: 1121 + (42 - 150) / 2, w: 300, h: 150 });
+    expect(clip).toMatchObject({ kind: 'clip', x: 624, y: 1151, w: 300, h: 42 });
+    expect(ops[stampIdx]).toMatchObject({ kind: 'draw', alpha: 0.6, x: 624, y: 1151 + (42 - 150) / 2, w: 300, h: 150 });
     node.remove();
   });
 
@@ -207,7 +207,7 @@ describe('#768 — 안 그리는 엔진(iOS)에선 스탬프가 base에서 빠�
     const { node } = buildTicket('1', 1.5);
     await captureNodeToJpeg(node, OPTS);
     const stampIdx = ops.findIndex((o) => o.kind === 'draw' && o.src === STAMP_SRC);
-    expect(ops[stampIdx - 1]).toMatchObject({ kind: 'clip', x: 614, y: 1121, w: 300, h: 42 });
+    expect(ops[stampIdx - 1]).toMatchObject({ kind: 'clip', x: 624, y: 1151, w: 300, h: 42 });
     const draw = ops[stampIdx] as { w: number; h: number; alpha: number };
     expect(draw.w).toBeCloseTo(450, 5);
     expect(draw.h).toBeCloseTo(225, 5);
