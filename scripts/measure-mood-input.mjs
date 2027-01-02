@@ -89,8 +89,23 @@ try {
     await page.waitForSelector(panel);
     const seats = longMovie.seat + ', J105';
     await page.type(panel, seats);
+    // 입력칸은 blur 전까지 원문, 티켓 · 저장값 · blur 뒤 값은 첫 4석이다(#881).
+    const expectSeat = (label, actual, expected) => {
+      if (actual !== expected) throw new Error(`${width}/${theme} ${label}: 기대 ${JSON.stringify(expected)}, 실제 ${JSON.stringify(actual)}`);
+    };
+    const waitTicketSeat = label => page.waitForFunction(value => {
+      const ticket = [...document.querySelectorAll('[data-ticket-scale-wrapper]')].at(-1);
+      return ticket?.querySelector('[data-field-tap="seat"]')?.innerText.split('\n').includes(value);
+    }, {}, longMovie.seat).catch(async error => {
+      const actual = await page.evaluate(() => [...document.querySelectorAll('[data-ticket-scale-wrapper]')].at(-1)?.querySelector('[data-field-tap="seat"]')?.innerText);
+      throw new Error(`${width}/${theme} ${label}: 기대 ${JSON.stringify(longMovie.seat)}, 실제 ${JSON.stringify(actual)}`, { cause: error });
+    });
     const typed = await page.$eval(panel, el => el.value);
-    if (typed !== longMovie.seat) throw new Error(`${width}/${theme} 좌석 입력값: 기대 ${JSON.stringify(longMovie.seat)}, 실제 ${JSON.stringify(typed)}`);
+    expectSeat('좌석 입력값', typed, seats);
+    await waitTicketSeat('티켓 좌석');
+    // 패널 안 버튼으로 옮겨야 패널이 남는다(받는 곳 없는 blur는 키보드 내림으로 보고 닫는다).
+    await page.evaluate(() => [...document.querySelectorAll('[data-field-panel] button')].find(b => b.textContent.trim() === '닫기').focus());
+    expectSeat('blur 뒤 좌석 입력값', await page.$eval(panel, el => el.value), longMovie.seat);
     await close(page);
     await page.waitForFunction((k, value) => JSON.parse(localStorage.getItem(k))?.movieInfo?.seat === value, {}, key, longMovie.seat)
       .catch(async error => {
@@ -100,10 +115,7 @@ try {
     const saved = await read(page);
     await page.reload({ waitUntil: 'networkidle2' });
     await page.click('[data-testid=landing-restore]');
-    await page.waitForFunction(value => {
-      const ticket = [...document.querySelectorAll('[data-ticket-scale-wrapper]')].at(-1);
-      return ticket?.querySelector('[data-field-tap="seat"]')?.innerText.split('\n').includes(value);
-    }, {}, typed);
+    await waitTicketSeat('복원 좌석');
     const restored = await page.evaluate(() => [...document.querySelectorAll('[data-ticket-scale-wrapper]')].at(-1).innerText);
     results.push({ width, theme, blank, cleared, list, keyboard, zoom, seats, typed, saved, restored });
     writeFileSync(out + '/input.json', JSON.stringify(results, null, 2));
