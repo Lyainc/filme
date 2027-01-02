@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pillow", "fonttools", "brotli"]
+# dependencies = ["pillow", "fonttools", "brotli", "numpy"]
 # ///
 """실물 인쇄 캘리브레이션 도안(v3)을 JPEG로 직접 렌더한다 — #510 → #521 → #591.
 
@@ -16,16 +16,16 @@
     프로덕트와 같고, 레이아웃 코드도 CSS가 대신해 준다.
 
 export 동일성
-    프로덕트 `captureToImage`는 콘텐츠 960×1534 바깥에 `EXPORT_MARGIN_PX=10` 재단여유를 흰색으로
-    두르고 pixelRatio 2로 캡처해 1960×3108 JPEG q0.95를 만든다. 이 스크립트도 같다 —
-    980×1554 CSS px 페이지(= 콘텐츠 + 여백)를 device-scale-factor 2로 찍어 JPEG q95로 저장한다.
+    프로덕트 `captureToImage`는 콘텐츠 960×1534 바깥에 짧은 변 20 · 긴 변 40px 재단여유를 흰색으로
+    두르고 pixelRatio 2로 캡처해 2000×3228 JPEG q0.95를 만든다. 이 스크립트도 같다 —
+    1000×1614 CSS px 페이지(= 콘텐츠 + 여백)를 device-scale-factor 2로 찍고, 프로덕트와 같은 샤픈을 콘텐츠 안쪽에 준 뒤 JPEG q95로 저장한다.
 
 v3 계측기와 그 근거(메가박스 1차 인쇄 실측, #591)
  1. **비풀블리드는 자르지 않는다.** 전체를 카드의 86.1%로 축소해 가운데 앉힌다(크롭 0,
     0.0474mm/px). 콘텐츠 안쪽에 그었던 SAFE-A/B(45/90px)는 측정 대상이 없어져 삭제했다.
- 2. **`EXPORT_MARGIN_PX=10`은 장식이 아니라 재단 여유다** — CGV 공식앱 인쇄에서 상하좌우가
-    실제로 조금 잘려 나오는 것을 관찰해 둔 값(#382→#449)인데, 잘리는 양 C 자체는 실측된 적이
-    없다. v3의 1순위 산출물이 이 값이라, 네 변을 깊이별 재단 띠(0-5-10-15-20px, 적·먹 교대)로
+ 2. **export 여백은 장식이 아니라 재단 여유다** — CGV 공식앱 인쇄에서 상하좌우가
+    실제로 조금 잘려 나오는 것을 관찰해 둔 값(#382→#449)이고, 지금 값(#847)은 작은 사진 두 장으로 추정한 것이다.
+    정밀 실측은 아직 없다. 띠에서 읽는 C는 여백을 뺀 **콘텐츠** 잘림이다. v3의 1순위 산출물이 이 값이라, 네 변을 깊이별 재단 띠(0-5-10-15-20px, 적·먹 교대)로
     채웠다. 균일하게 사라지면 직선 크롭, 코너에서 곡선으로 휘면 카드 코너 반지름이라 두 원인이
     모양으로 구분된다.
  3. **코너 반지름을 실측했다** — 사진의 카드 우하단 호에 접선 구속 원을 피팅해(182점, 잔차
@@ -60,7 +60,8 @@ REPO = Path(__file__).resolve().parent.parent
 
 # ── 프로덕트 상수(src/utils/constants.ts · captureToImage.ts와 일치해야 한다) ──────────
 NATURAL_W, NATURAL_H = 960, 1534
-EXPORT_MARGIN_PX = 10
+EXPORT_MARGIN_X, EXPORT_MARGIN_Y = 20, 40  # 세로 티켓의 짧은 변 · 긴 변
+SHARPEN_AMOUNT, SHARPEN_BOX_RADIUS = 0.5, 3  # captureToImage.ts의 같은 이름 상수
 
 # ── 도안 기하 ─────────────────────────────────────────────────────────────────────
 RULER = 34  # 눈금자 밴드 폭 — 재단 띠 + 눈금·라벨 구역
@@ -82,7 +83,7 @@ GRID_CELL = (CONTENT_W - GRID_LABEL_W - GRID_GAP * 4) / 4
 
 # ── 실측·예측 배율(mm per 티켓px) ────────────────────────────────────────────────
 MEGABOX_MM_PER_PX = 0.0474  # #591 실측(비풀블리드, 카드의 86.1%)
-FULLBLEED_MM_PER_PX = 54 / NATURAL_W  # 재단량 C=10px(현 여백)일 때 = 0.05625
+FULLBLEED_MM_PER_PX = 54 / NATURAL_W  # 콘텐츠 폭이 카드 폭에 꼭 맞을 때 = 0.05625
 MEASURED_CORNER_MM = 2.94  # #591 실측(사진 원 피팅) — 규격 3.18mm보다 타이트
 DOT_MM = 25.4 / 300  # 300dpi 프린터 dot
 
@@ -368,18 +369,18 @@ def build_html(fonts: dict[str, Path]) -> str:
     <div class="sec">
       <div class="h1">FILME · PRINT CALIBRATION v3</div>
       <div class="hbody">
-        natural {NATURAL_W}×{NATURAL_H} px · export = product (+{EXPORT_MARGIN_PX}px 재단여유 ×2 →
-        {(NATURAL_W + EXPORT_MARGIN_PX * 2) * 2}×{(NATURAL_H + EXPORT_MARGIN_PX * 2) * 2} JPEG q0.95) · #510 #521 #591
+        natural {NATURAL_W}×{NATURAL_H} px · export = product (+{EXPORT_MARGIN_X}/{EXPORT_MARGIN_Y}px 재단여유 ×2 →
+        {(NATURAL_W + EXPORT_MARGIN_X * 2) * 2}×{(NATURAL_H + EXPORT_MARGIN_Y * 2) * 2} JPEG q0.95) · #510 #521 #591
         <br><span style="color:{ACCENT}">적 {FRAME_W}px 프레임</span> = 콘텐츠 edge에서 {FRAME_INSET}px 안쪽(0점 아님)
         · 선 중심 간 {FRAME_SPAN_W:g}×{FRAME_SPAN_H:g}px · 배율 = 실측 프레임폭(mm) ÷ {FRAME_SPAN_W:g}
-        <br><b>재단 띠</b>(가장자리 0-5-10-15-20px, <span style="color:{ACCENT}">적</span>·먹 교대 4겹) = 잘림량 C 실측
+        <br><b>재단 띠</b>(가장자리 0-5-10-15-20px, <span style="color:{ACCENT}">적</span>·먹 교대 4겹) = 콘텐츠 잘림량 C 실측
         — <b>남은 겹수 4/3/2/1/0 → C≈0/5/10/15/≥20</b>
         <br><b><span style="color:{ARC_COLOR}">파란 호 3겹</span></b> = 코너 반지름
         {"/".join(map(str, CORNER_ARC_RADII))}px 브래킷(메가박스 실측 {MEASURED_CORNER_MM}mm = 풀블리드
         {corner_px:.1f}px, 규격 3.18mm보다 타이트) · 변 양끝 {FINE_SPAN}px에 {FINE_PITCH}px 눈금
         <br>메가박스 실측(비풀블리드): 크롭 0, 카드의 86.1%로 축소, {MEGABOX_MM_PER_PX}mm/px · 1px=
         {MEGABOX_MM_PER_PX / DOT_MM:.2f}dot@300dpi
-        <br>풀블리드 예측: C={EXPORT_MARGIN_PX}이면 {FULLBLEED_MM_PER_PX:.5f}mm/px · 1px=
+        <br>풀블리드 예측: 콘텐츠 잘림 0이면 {FULLBLEED_MM_PER_PX:.5f}mm/px · 1px=
         {FULLBLEED_MM_PER_PX / DOT_MM:.3f}dot — <b>이 인쇄로 C와 코너 반지름을 확정한다</b>
       </div>
     </div>"""
@@ -461,8 +462,8 @@ def build_html(fonts: dict[str, Path]) -> str:
 * {{ box-sizing: content-box; }}
 html, body {{ margin: 0; padding: 0; background: #fff; }}
 /* 페이지 = 콘텐츠 + 재단여유. 프로덕트 export가 캡처 노드 바깥에 흰 여백을 두르는 것과 같다.
-   content-box라 width/height는 콘텐츠 크기이고 padding이 재단여유가 된다 → 총 {NATURAL_W + EXPORT_MARGIN_PX * 2}×{NATURAL_H + EXPORT_MARGIN_PX * 2}. */
-.page {{ width: {NATURAL_W}px; height: {NATURAL_H}px; padding: {EXPORT_MARGIN_PX}px; background: #fff; }}
+   content-box라 width/height는 콘텐츠 크기이고 padding이 재단여유가 된다 → 총 {NATURAL_W + EXPORT_MARGIN_X * 2}×{NATURAL_H + EXPORT_MARGIN_Y * 2}. */
+.page {{ width: {NATURAL_W}px; height: {NATURAL_H}px; padding: {EXPORT_MARGIN_Y}px {EXPORT_MARGIN_X}px; background: #fff; }}
 .sheet {{ position: relative; width: {NATURAL_W}px; height: {NATURAL_H}px; background: #fff; overflow: hidden; }}
 .ring {{ position: absolute; }}
 .flow {{ position: absolute; inset: {CONTENT_INSET}px; display: flex; flex-direction: column; gap: 12px; }}
@@ -516,11 +517,27 @@ def find_chrome() -> str:
     raise SystemExit("Chrome을 못 찾았어요. CHROME_PATH 환경변수로 지정해주세요.")
 
 
+def sharpen(im, scale: int):
+    """`captureToImage.ts`의 sharpenLuminance와 같은 식. 흰 여백은 빼고 콘텐츠 안쪽에만 준다."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+
+    x, y = EXPORT_MARGIN_X * scale, EXPORT_MARGIN_Y * scale
+    box = (x, y, im.width - x, im.height - y)
+    rgb = np.asarray(im.crop(box)).astype(np.int32)
+    luma = ((rgb @ np.array([77, 150, 29])) >> 8).astype(np.uint8)
+    soft = Image.fromarray(luma).filter(ImageFilter.BoxBlur(SHARPEN_BOX_RADIUS)).filter(ImageFilter.BoxBlur(SHARPEN_BOX_RADIUS))
+    delta = (luma.astype(np.int32) - np.asarray(soft)) * SHARPEN_AMOUNT
+    out = im.copy()
+    out.paste(Image.fromarray(np.clip(np.rint(rgb + delta[..., None]), 0, 255).astype(np.uint8)), box[:2])
+    return out
+
+
 def render(html: str, scale: int, quality: int, out: Path) -> tuple[int, int]:
     from PIL import Image
 
-    page_w = NATURAL_W + EXPORT_MARGIN_PX * 2
-    page_h = NATURAL_H + EXPORT_MARGIN_PX * 2
+    page_w = NATURAL_W + EXPORT_MARGIN_X * 2
+    page_h = NATURAL_H + EXPORT_MARGIN_Y * 2
     with tempfile.TemporaryDirectory() as td:
         src = Path(td) / "sheet.html"
         src.write_text(html, encoding="utf-8")
@@ -546,6 +563,7 @@ def render(html: str, scale: int, quality: int, out: Path) -> tuple[int, int]:
         im = Image.open(png).convert("RGB")
         if im.size != (page_w * scale, page_h * scale):
             raise SystemExit(f"캡처 크기가 어긋났어요: {im.size} != {(page_w * scale, page_h * scale)}")
+        im = sharpen(im, scale)
         out.parent.mkdir(parents=True, exist_ok=True)
         im.save(out, "JPEG", quality=quality, subsampling=0)
         return im.size
@@ -561,7 +579,7 @@ def verify(path: Path, scale: int) -> list[str]:
 
     a = Image.open(path).convert("RGB")
     problems: list[str] = []
-    exp = ((NATURAL_W + EXPORT_MARGIN_PX * 2) * scale, (NATURAL_H + EXPORT_MARGIN_PX * 2) * scale)
+    exp = ((NATURAL_W + EXPORT_MARGIN_X * 2) * scale, (NATURAL_H + EXPORT_MARGIN_Y * 2) * scale)
     if a.size != exp:
         problems.append(f"크기 {a.size} != {exp}")
         return problems
@@ -574,7 +592,7 @@ def verify(path: Path, scale: int) -> list[str]:
 
     # 티켓좌표(콘텐츠 edge 기준) → 이미지 픽셀
     def at(x: float, y: float) -> tuple[int, ...]:
-        return a.getpixel((round((x + EXPORT_MARGIN_PX) * scale), round((y + EXPORT_MARGIN_PX) * scale)))
+        return a.getpixel((round((x + EXPORT_MARGIN_X) * scale), round((y + EXPORT_MARGIN_Y) * scale)))
 
     # 네 변 중앙에서 깊이 방향 단면: 재단 띠 4겹(적·먹 교대) → clear → 프레임 4px
     #  550/850은 100px 주눈금(과 양끝 80px 정밀눈금)과 안 겹치는 지점 — 900을 쓰면 주눈금을 밟는다.
@@ -632,7 +650,7 @@ def main() -> None:
     for fam, p in fonts.items():
         print(f"  font  {fam:20s} {p.relative_to(REPO) if REPO in p.parents else p}")
     print(f"  배율   메가박스 실측 {MEGABOX_MM_PER_PX}mm/px · 풀블리드 예측 {FULLBLEED_MM_PER_PX:.5f}mm/px "
-          f"(C={EXPORT_MARGIN_PX})")
+          f"(콘텐츠 잘림 0 기준)")
     print(f"  코너   실측 {MEASURED_CORNER_MM}mm = 풀블리드 {MEASURED_CORNER_MM / FULLBLEED_MM_PER_PX:.1f}px "
           f"· 호 브래킷 {CORNER_ARC_RADII}")
     for bw in BC_WIDTHS:

@@ -16,7 +16,6 @@ import { LAYOUTS } from '../src/utils/layouts';
 // 기본값 true로 폴백 — #512에서 무수정).
 
 const HONORED = false; // iOS 흉내 — ctx.filter가 drawImage에 안 먹는다.
-const MARGIN = 10; // captureToImage.ts EXPORT_MARGIN_PX(비공개 상수)와 동일값(#382/#449).
 
 const POSTER_RGB: [number, number, number] = [180, 60, 40]; // 임의의 식별 가능한 포스터 원색.
 // _shared.tsx PRINT_SIM('saturate(0.92) contrast(1.05)') + material=original·coating=none 기본
@@ -103,7 +102,7 @@ mock.module('html-to-image', () => ({
 // 다른 파일이 `@/utils/captureToImage`를 `mock.module`로 한 번이라도 가로채면(resultPanelShareGating)
 // 캐시를 지워도 mock 레지스트리가 먼저 잡아 같은(=이미 메모된) 인스턴스를 돌려주기 때문이다.
 // 리셋 함수는 그 인스턴스 자체의 메모를 비우므로 가로채기와 무관하게 동작한다.
-const { captureNodeToJpeg, applyCssColorFilterToPixel, resetCtxFilterProbeForTest } =
+const { captureNodeToJpeg, applyCssColorFilterToPixel, exportMargins, resetCtxFilterProbeForTest } =
   require('../src/utils/captureToImage') as typeof import('../src/utils/captureToImage');
 
 afterAll(() => {
@@ -541,8 +540,8 @@ describe('#512 — 6무드 × 2 pixelRatio, iOS(ctx.filter 미적용) 환경에�
         await captureNodeToJpeg(node, { filename: 't.jpg', width: layout.width, height: layout.height, pixelRatio });
 
         expect(mainCtx).not.toBeNull();
-        const sx = Math.round((MARGIN + layout.width / 2) * pixelRatio);
-        const sy = Math.round((MARGIN + layout.height / 2) * pixelRatio);
+        const sx = Math.round((exportMargins(layout.width, layout.height).x + layout.width / 2) * pixelRatio);
+        const sy = Math.round((exportMargins(layout.width, layout.height).y + layout.height / 2) * pixelRatio);
         const pixel = mainCtx!.getImageData(sx, sy, 1, 1).data;
         const [r, g, b, a] = [pixel[0], pixel[1], pixel[2], pixel[3]];
         const [er, eg, eb] = applyCssColorFilterToPixel(POSTER_FILTER, ...POSTER_RGB);
@@ -597,7 +596,7 @@ describe('#512 — safeOverlay 실패 경로: 오버레이가 throw해도 clip�
     expect(result).toBe('data:image/jpeg;base64,OUT'); // 캡처가 안 죽었다 — 오버레이 실패가 전체를 무너뜨리지 않는다(#490/#495 후속).
 
     // 포스터 영역(오버레이 clip 박스 안쪽)은 여전히 정상 — 색보정이 살아있다.
-    const posterSample = mainCtx!.getImageData(Math.round(MARGIN + posterW / 2), Math.round(MARGIN + height / 2), 1, 1).data;
+    const posterSample = mainCtx!.getImageData(Math.round(exportMargins(width, height).x + posterW / 2), Math.round(exportMargins(width, height).y + height / 2), 1, 1).data;
     const [er, eg, eb] = applyCssColorFilterToPixel(POSTER_FILTER, ...POSTER_RGB);
     closeEnough(posterSample[0], er);
     closeEnough(posterSample[1], eg);
@@ -605,11 +604,34 @@ describe('#512 — safeOverlay 실패 경로: 오버레이가 throw해도 clip�
 
     // 포스터 박스 밖(오버레이 clip 밖, 여전히 티켓 내부) — clip이 안 풀렸다면(claude-review PR #513
     // 이전 상태) base가 여기까지 못 그려져 흰 여백(255,255,255)으로 남는다.
-    const outsideX = Math.round(MARGIN + width - 50);
-    const outsideSample = mainCtx!.getImageData(outsideX, Math.round(MARGIN + height / 2), 1, 1).data;
+    const outsideX = Math.round(exportMargins(width, height).x + width - 50);
+    const outsideSample = mainCtx!.getImageData(outsideX, Math.round(exportMargins(width, height).y + height / 2), 1, 1).data;
     closeEnough(outsideSample[0], 50);
     closeEnough(outsideSample[1], 90);
     closeEnough(outsideSample[2], 160);
+
+    node.remove();
+  }, CAPTURE_TIMEOUT_MS);
+});
+
+// #847 — safeCompositeStep이 실패를 삼켜서, 샤픈 호출이 빠지거나 깨져도 저장은 성공한다. 픽셀로만 드러난다.
+describe('#847 — 저장물 샤픈은 티켓 안쪽에만 들어간다', () => {
+  test('밝기가 갈리는 경계는 벌어지고, 티켓 끝과 흰 여백은 그대로다', async () => {
+    const width = 200;
+    const height = 120;
+    forcedBaseColor = [20, 20, 20, 255];
+    forcedBaseHoleUMax = 0.5; // 왼쪽 절반은 base가 비어 아래의 흰 바탕이 남는다.
+    const node = document.createElement('div');
+    stubRect(node, 0, 0, width, height);
+    document.body.appendChild(node);
+
+    await captureNodeToJpeg(node, { filename: 't.jpg', width, height, pixelRatio: 1 });
+
+    const margin = exportMargins(width, height);
+    const red = (x: number) => mainCtx!.getImageData(margin.x + x, margin.y + height / 2, 1, 1).data[0];
+    expect(red(width / 2)).toBeLessThan(20); // 경계의 어두운 쪽
+    expect(red(width - 1)).toBe(20); // 여백까지 샤픈하면 흰색과 맞닿아 더 어두워진다.
+    expect(red(width)).toBe(255);
 
     node.remove();
   }, CAPTURE_TIMEOUT_MS);
@@ -661,7 +683,7 @@ describe('#538 — 색보정 베이킹 오프스크린은 클립 교집합을 �
     }
 
     // 색보정은 그대로 걸려 있어야 한다 — 오프스크린을 줄인 게 보정을 건너뛴 게 되면 안 된다.
-    const sample = mainCtx!.getImageData(MARGIN + Math.round(posterW / 2), MARGIN + Math.round(height / 2), 1, 1).data;
+    const sample = mainCtx!.getImageData(exportMargins(width, height).x + Math.round(posterW / 2), exportMargins(width, height).y + Math.round(height / 2), 1, 1).data;
     const [er, eg, eb] = applyCssColorFilterToPixel(POSTER_FILTER, ...POSTER_RGB);
     closeEnough(sample[0], er);
     closeEnough(sample[1], eg);

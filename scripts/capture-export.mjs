@@ -398,7 +398,7 @@ async function checkStubExport(page, dataUrl, measurement) {
     const img = new Image();
     img.src = src;
     await img.decode();
-    if (img.naturalWidth !== 1960 || img.naturalHeight !== 3108) throw new Error('export 치수 불일치');
+    if (img.naturalWidth !== 2000 || img.naturalHeight !== 3228) throw new Error('export 치수 불일치');
     const canvas = document.createElement('canvas');
     canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
     const ctx = canvas.getContext('2d');
@@ -412,7 +412,7 @@ async function checkStubExport(page, dataUrl, measurement) {
       if (!(b > 200 && r < 70 && g > 80 && g < 150)) continue;
       left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); count++;
     }
-    const expected = { left: (box.left + 10) * 2, top: (box.top + 10) * 2, right: (box.left + box.width + 10) * 2 - 1, bottom: (box.top + box.height + 10) * 2 - 1 };
+    const expected = { left: (box.left + 20) * 2, top: (box.top + 40) * 2, right: (box.left + box.width + 20) * 2 - 1, bottom: (box.top + box.height + 40) * 2 - 1 };
     const actual = { left, top, right, bottom };
     if (count < box.width * box.height || Object.keys(expected).some(k => Math.abs(expected[k] - actual[k]) > 3)) {
       throw new Error(`export 스탬프 누락/좌표 불일치: ${JSON.stringify({ expected, actual, count })}`);

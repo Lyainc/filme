@@ -4,6 +4,7 @@ import {
   canShareTicketFile,
   dataUrlToJpegBlob,
   jpegFileFromDataUrl,
+  sharpenLuminance,
 } from '../src/utils/captureToImage';
 import { LAYOUTS } from '../src/utils/layouts';
 
@@ -13,20 +14,20 @@ describe('buildJpegOptions — AC12: capture dimensions invariant', () => {
     expect(opts.pixelRatio).toBe(2);
   });
 
-  test('canvasWidth = (width + 10px margin * 2) * pixelRatio', () => {
+  test('canvasWidth = (width + 20px short-side margin * 2) * pixelRatio', () => {
     const opts = buildJpegOptions(960, 1534);
-    expect(opts.canvasWidth).toBe((960 + 20) * 2);
+    expect(opts.canvasWidth).toBe((960 + 40) * 2);
   });
 
-  test('canvasHeight = (height + 10px margin * 2) * pixelRatio', () => {
+  test('canvasHeight = (height + 40px long-side margin * 2) * pixelRatio', () => {
     const opts = buildJpegOptions(960, 1534);
-    expect(opts.canvasHeight).toBe((1534 + 20) * 2);
+    expect(opts.canvasHeight).toBe((1534 + 80) * 2);
   });
 
   test('options.width/height include the export margin (SVG canvas size)', () => {
     const opts = buildJpegOptions(1534, 960);
-    expect(opts.width).toBe(1534 + 20);
-    expect(opts.height).toBe(960 + 20);
+    expect(opts.width).toBe(1534 + 80);
+    expect(opts.height).toBe(960 + 40);
   });
 
   test('style.width/height restore the original node size (margin does not stretch the ticket)', () => {
@@ -35,9 +36,9 @@ describe('buildJpegOptions — AC12: capture dimensions invariant', () => {
     expect(opts.style.height).toBe('960px');
   });
 
-  test('style.margin offsets the node by 10px inside the enlarged canvas', () => {
+  test('style.margin offsets the node by the print margin inside the enlarged canvas', () => {
     const opts = buildJpegOptions(960, 1534);
-    expect(opts.style.margin).toBe('10px');
+    expect(opts.style.margin).toBe('40px 20px');
   });
 
   test('transform: none is set (capture wrapper fix)', () => {
@@ -51,14 +52,46 @@ describe('buildJpegOptions — AC12: capture dimensions invariant', () => {
   });
 
   test.each(LAYOUTS.map((l) => [l.id, l.width, l.height] as const))(
-    'layout %s: canvasWidth=(%i+20)*2 canvasHeight=(%i+20)*2',
+    'layout %s: 긴 변(%i · %i 중 큰 쪽)에 40px, 짧은 변에 20px 여백',
     (id, width, height) => {
       const opts = buildJpegOptions(width, height);
-      expect(opts.canvasWidth).toBe((width + 20) * 2);
-      expect(opts.canvasHeight).toBe((height + 20) * 2);
+      expect(opts.canvasWidth).toBe((width + (width > height ? 80 : 40)) * 2);
+      expect(opts.canvasHeight).toBe((height + (width > height ? 40 : 80)) * 2);
       expect(opts.pixelRatio).toBe(2);
     }
   );
+});
+
+describe('sharpenLuminance — 인쇄용 샤픈(#847)', () => {
+  const W = 40;
+  const H = 30;
+  const edge = (left: number[], right: number[]) => {
+    const d = new Uint8ClampedArray(W * H * 4);
+    for (let i = 0; i < W * H; i++) d.set([...(i % W < W / 2 ? left : right), 255], i * 4);
+    return d;
+  };
+  const at = (d: Uint8ClampedArray, x: number, y = 15) => Array.from(d.slice((y * W + x) * 4, (y * W + x) * 4 + 4));
+
+  test('경계 양쪽의 밝기 차를 벌린다', () => {
+    const d = edge([100, 100, 100], [160, 160, 160]);
+    sharpenLuminance(d, W, H);
+    expect(at(d, W / 2 - 1)[0]).toBeLessThan(100);
+    expect(at(d, W / 2)[0]).toBeGreaterThan(160);
+  });
+
+  test('경계에서 먼 평평한 면과 이미지 끝, 알파는 그대로다', () => {
+    const d = edge([100, 90, 80], [160, 150, 140]);
+    sharpenLuminance(d, W, H);
+    expect(at(d, 0, 0)).toEqual([100, 90, 80, 255]);
+    expect(at(d, W - 1, H - 1)).toEqual([160, 150, 140, 255]);
+  });
+
+  test('세 채널을 같은 만큼 옮겨 색이 번지지 않는다', () => {
+    const d = edge([120, 90, 60], [170, 140, 110]);
+    sharpenLuminance(d, W, H);
+    const [r, g, b] = at(d, W / 2);
+    expect([r - g, g - b]).toEqual([30, 30]);
+  });
 });
 
 describe('dataUrlToJpegBlob — CSP-safe base64 decode (no fetch(data:))', () => {

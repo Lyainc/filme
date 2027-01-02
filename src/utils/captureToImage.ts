@@ -16,11 +16,59 @@ function isCaptureDebugEnabled(): boolean {
   return typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debug') === '1';
 }
 
-// 인쇄 기계가 여백 없는 이미지의 가장자리를 잘라내는 문제 때문에, export 결과물에만 상하좌우
-// 흰 여백을 둔다(#382). 프리뷰는 이 함수를 거치지 않는 별도 렌더 경로(TicketRenderer)라
-// 자동으로 영향 밖이다. 10px(#449) — 캔버스 자체가 960×1534로 커지면서 여백 포함 신용카드
-// 종횡비(0.631)를 맞추려면 20px로는 넘쳐 축소했다.
-const EXPORT_MARGIN_PX = 10;
+// 인쇄 기준은 CGV 포토플레이 프리미엄(항상 풀블리드)이다. 기계가 이미지를 카드보다 조금 크게 앉혀
+// 가장자리를 잘라내므로, export 결과물에만 흰 재단 여유를 둔다(#382, #847). 프리뷰는 이 함수를 거치지
+// 않는 별도 렌더 경로(TicketRenderer)라 영향 밖이다. 값의 근거: docs/PRINT_CALIBRATION.md의 CGV 프리미엄 절.
+const EXPORT_MARGIN_SHORT_PX = 20;
+const EXPORT_MARGIN_LONG_PX = 40;
+
+/** 티켓 방향에 맞춘 재단 여유. 긴 변의 양 끝이 더 많이 잘린다. */
+export function exportMargins(width: number, height: number): { x: number; y: number } {
+  return height >= width
+    ? { x: EXPORT_MARGIN_SHORT_PX, y: EXPORT_MARGIN_LONG_PX }
+    : { x: EXPORT_MARGIN_LONG_PX, y: EXPORT_MARGIN_SHORT_PX };
+}
+
+// 인쇄하면 글자 가장자리가 흐려져 저장물에만 샤픈을 살짝 준다(#847). 저장물 3px이 300dpi 기준 인쇄 점
+// 하나쯤이라, 반경이 그보다 작으면 인쇄에서 사라진다. 아래 값은 pixelRatio 2 기준이다.
+const SHARPEN_AMOUNT = 0.5;
+const SHARPEN_BOX_RADIUS = 3;
+
+/** 밝기에만 언샤프 마스크를 준다(색 번짐 방지). data는 RGBA이고 제자리에서 고친다. */
+export function sharpenLuminance(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  amount = SHARPEN_AMOUNT,
+  radius = SHARPEN_BOX_RADIUS,
+): void {
+  const n = w * h;
+  const luma = new Uint8ClampedArray(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) luma[i] = (data[j] * 77 + data[j + 1] * 150 + data[j + 2] * 29) >> 8;
+  // 상자 흐림 두 번이면 가우시안에 가깝다. 가장자리는 끝 픽셀을 늘려 쓴다.
+  const blurred = Uint8ClampedArray.from(luma);
+  const line = new Uint8ClampedArray(Math.max(w, h));
+  const size = radius * 2 + 1;
+  const boxPass = (start: number, step: number, len: number) => {
+    for (let i = 0; i < len; i++) line[i] = blurred[start + i * step];
+    let sum = line[0] * radius;
+    for (let i = 0; i <= radius; i++) sum += line[Math.min(i, len - 1)];
+    for (let i = 0; i < len; i++) {
+      blurred[start + i * step] = sum / size;
+      sum += line[Math.min(i + radius + 1, len - 1)] - line[Math.max(i - radius, 0)];
+    }
+  };
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < h; y++) boxPass(y * w, 1, w);
+    for (let x = 0; x < w; x++) boxPass(x, w, h);
+  }
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const delta = (luma[i] - blurred[i]) * amount;
+    data[j] += delta;
+    data[j + 1] += delta;
+    data[j + 2] += delta;
+  }
+}
 
 export function buildJpegOptions(
   width: number,
@@ -28,8 +76,9 @@ export function buildJpegOptions(
   quality = 0.95,
   pixelRatio = 2
 ) {
-  const marginedWidth = width + EXPORT_MARGIN_PX * 2;
-  const marginedHeight = height + EXPORT_MARGIN_PX * 2;
+  const margin = exportMargins(width, height);
+  const marginedWidth = width + margin.x * 2;
+  const marginedHeight = height + margin.y * 2;
   return {
     quality,
     pixelRatio,
@@ -52,7 +101,7 @@ export function buildJpegOptions(
       // 노드 실크기를 원본으로 되돌리고, margin으로 여백만큼 오프셋을 준다.
       width: `${width}px`,
       height: `${height}px`,
-      margin: `${EXPORT_MARGIN_PX}px`,
+      margin: `${margin.y}px ${margin.x}px`,
     },
     filter: (node: unknown) => {
       if (node instanceof Element && node.hasAttribute('data-hide-on-export')) {
@@ -493,12 +542,13 @@ function compositeRaster(
 
   // 캡처 노드는 프리뷰 배율(TicketRenderer의 transform: scale)이 걸려 있어 getBoundingClientRect가
   // 축소된 좌표를 준다. 노드 대비 '분율'로 환산하면 배율이 상쇄돼 자연(layout width/height) 좌표로
-  // 되돌아온다. 거기에 export 여백(10px)을 더하고 pixelRatio를 곱해 캔버스 device px 박스를 얻는다.
+  // 되돌아온다. 거기에 export 여백을 더하고 pixelRatio를 곱해 캔버스 device px 박스를 얻는다.
+  const margin = exportMargins(width, height);
   const r = img.getBoundingClientRect();
   const fx = (r.left - nodeRect.left) / nodeRect.width;
   const fy = (r.top - nodeRect.top) / nodeRect.height;
-  const bx = (EXPORT_MARGIN_PX + fx * width) * pixelRatio;
-  const by = (EXPORT_MARGIN_PX + fy * height) * pixelRatio;
+  const bx = (margin.x + fx * width) * pixelRatio;
+  const by = (margin.y + fy * height) * pixelRatio;
   const bw = (r.width / nodeRect.width) * width * pixelRatio;
   const bh = (r.height / nodeRect.height) * height * pixelRatio;
 
@@ -611,9 +661,10 @@ async function compositeOverlay(
 
   // compositeRaster와 동일한 분율 환산 — 프리뷰 scale이 걸린 getBoundingClientRect을 노드 대비
   // 분율로 되돌려 자연 좌표 + export 여백 + device px 박스를 얻는다.
+  const margin = exportMargins(width, height);
   const r = root.getBoundingClientRect();
-  const bx = (EXPORT_MARGIN_PX + ((r.left - nodeRect.left) / nodeRect.width) * width) * pixelRatio;
-  const by = (EXPORT_MARGIN_PX + ((r.top - nodeRect.top) / nodeRect.height) * height) * pixelRatio;
+  const bx = (margin.x + ((r.left - nodeRect.left) / nodeRect.width) * width) * pixelRatio;
+  const by = (margin.y + ((r.top - nodeRect.top) / nodeRect.height) * height) * pixelRatio;
   const bw = (r.width / nodeRect.width) * width * pixelRatio;
   const bh = (r.height / nodeRect.height) * height * pixelRatio;
 
@@ -738,9 +789,10 @@ async function compositeBgPattern(
   const sh = img.naturalHeight;
   if (!sw || !sh) return;
 
+  const margin = exportMargins(width, height);
   const toDevice = (r: DOMRect): DeviceRect => ({
-    x: (EXPORT_MARGIN_PX + ((r.left - nodeRect.left) / nodeRect.width) * width) * pixelRatio,
-    y: (EXPORT_MARGIN_PX + ((r.top - nodeRect.top) / nodeRect.height) * height) * pixelRatio,
+    x: (margin.x + ((r.left - nodeRect.left) / nodeRect.width) * width) * pixelRatio,
+    y: (margin.y + ((r.top - nodeRect.top) / nodeRect.height) * height) * pixelRatio,
     w: (r.width / nodeRect.width) * width * pixelRatio,
     h: (r.height / nodeRect.height) * height * pixelRatio,
   });
@@ -948,10 +1000,10 @@ export async function captureNodeToJpeg(
     bgCarriers.forEach((c, i) => { c.el.style.backgroundColor = prevInlineBg[i]; });
   }
 
-  const marginDev = EXPORT_MARGIN_PX * pixelRatio;
+  const margin = exportMargins(width, height);
   const canvas = document.createElement('canvas');
-  canvas.width = (width + EXPORT_MARGIN_PX * 2) * pixelRatio;
-  canvas.height = (height + EXPORT_MARGIN_PX * 2) * pixelRatio;
+  canvas.width = (width + margin.x * 2) * pixelRatio;
+  canvas.height = (height + margin.y * 2) * pixelRatio;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2d canvas context unavailable');
   // JPEG는 알파가 없으니 전체를 흰색으로 채운다 — 이게 곧 export 여백(#382·#449) 흰 프레임이 된다.
@@ -959,15 +1011,15 @@ export async function captureNodeToJpeg(
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // 티켓 내용 영역(여백 안쪽) — 모든 raster·base를 여기 맞춰 그린다.
-  const ticketRect: DeviceRect = { x: marginDev, y: marginDev, w: width * pixelRatio, h: height * pixelRatio };
+  const ticketRect: DeviceRect = { x: margin.x * pixelRatio, y: margin.y * pixelRatio, w: width * pixelRatio, h: height * pixelRatio };
   const nodeRect = node.getBoundingClientRect();
   // base에서 빼낸 불투명 배경을 캔버스에 칠한다 — 티켓 영역으로 클립해 여백(흰 프레임)을 침범하지
   // 않게 한다. 포스터 조상 것은 포스터보다 먼저 칠해야 포스터가 흰 여백 위에 뜨지 않는다(#490/#495).
   const paintCarriers = (carriers: BgCarrier[]) => {
     for (const carrier of carriers) {
       const r = carrier.el.getBoundingClientRect();
-      const bx = (EXPORT_MARGIN_PX + ((r.left - nodeRect.left) / nodeRect.width) * width) * pixelRatio;
-      const by = (EXPORT_MARGIN_PX + ((r.top - nodeRect.top) / nodeRect.height) * height) * pixelRatio;
+      const bx = (margin.x + ((r.left - nodeRect.left) / nodeRect.width) * width) * pixelRatio;
+      const by = (margin.y + ((r.top - nodeRect.top) / nodeRect.height) * height) * pixelRatio;
       const bw = (r.width / nodeRect.width) * width * pixelRatio;
       const bh = (r.height / nodeRect.height) * height * pixelRatio;
       const x = Math.max(bx, ticketRect.x);
@@ -988,7 +1040,7 @@ export async function captureNodeToJpeg(
     // base를 덮기 전, 레터박스 밴드(티켓 상단 안쪽) 픽셀을 찍어 blur 배경이 실제로 그려졌는지 확인한다
     // — 흰색(255,255,255)에 가까우면 배경 미렌더, 포스터 색이면 정상. #439 레터박스 진단.
     try {
-      const p = ctx.getImageData(Math.round(canvas.width / 2), marginDev + 6, 1, 1).data;
+      const p = ctx.getImageData(Math.round(canvas.width / 2), ticketRect.y + 6, 1, 1).data;
       console.log(`[capture:band] topBand rgba=${p[0]},${p[1]},${p[2]},${p[3]}`);
     } catch (err) {
       console.warn('[capture:band] getImageData failed', err);
@@ -1028,6 +1080,14 @@ export async function captureNodeToJpeg(
   if (debug) console.log('[capture:stage] base loaded');
   ctx.drawImage(baseImg, ticketRect.x, ticketRect.y, ticketRect.w, ticketRect.h);
   for (const img of stamps) compositeRaster(ctx, img, nodeRect, width, height, pixelRatio, ticketRect, debug);
+
+  // 티켓 안쪽만 준다 — 흰 여백과의 경계까지 넣으면 잘리는 선을 따라 밝은 테가 생긴다.
+  await safeCompositeStep(ctx, 'sharpen', async () => {
+    const { x, y, w, h } = ticketRect;
+    const pixels = ctx.getImageData(x, y, w, h);
+    sharpenLuminance(pixels.data, w, h);
+    ctx.putImageData(pixels, x, y);
+  });
 
   const result = canvas.toDataURL('image/jpeg', quality);
   if (debug) {
