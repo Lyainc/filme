@@ -2,7 +2,8 @@ import type { GetServerSideProps } from 'next';
 import dynamic from 'next/dynamic';
 import type { MoodProps } from '@/components/moods/_shared';
 import { ALL_FIELDS_ON } from '@/constants/fieldVisibility';
-import { SAMPLE_TICKETS } from '@/constants/sampleTickets';
+import { sampleCases } from '@/constants/sampleCases';
+import { SAMPLE_TICKETS, sampleMatrix, type SampleTicket } from '@/constants/sampleTickets';
 import { getLayout } from '@/utils/layouts';
 import type { LayoutId } from '@/types';
 
@@ -12,6 +13,9 @@ import type { LayoutId } from '@/types';
  * 무드를 **자연 픽셀 크기 그대로** 그린다(TicketRenderer의 스케일 래퍼를 안 태운다) — 폰트
  * 자동 축소·자간·말줄임이 실제 저장물과 같은 좌표에서 걸려야 스크린샷이 검토 자료로 쓸모가
  * 있기 때문이다. 스케일이 끼면 그 판정이 축소된 폭에서 나서 무엇이 넘쳤는지 못 본다.
+ *
+ * `?matrix=1`이면 무드 × 영화 36칸을 그린다(`sampleMatrix`, #847).
+ * `?cases=1`이면 공통 회귀 사례를 무드마다 그린다.
  *
  * 프로덕션에선 404 — 배포에 실리면 안 되는 진단 페이지다.
  *
@@ -29,19 +33,25 @@ const MOODS: Record<LayoutId, React.ComponentType<MoodProps>> = {
   '35mm-landscape': dynamic(() => import('@/components/moods/Mood35mmLandscape').then((m) => m.Mood35mmLandscape), { ssr: false }),
 };
 
-export const getServerSideProps: GetServerSideProps = async () =>
-  process.env.NODE_ENV === 'production' ? { notFound: true } : { props: {} };
+type SheetProps = { matrix: boolean; cases: boolean };
 
-export default function SampleSheet() {
+export const getServerSideProps: GetServerSideProps<SheetProps> = async ({ query }) =>
+  process.env.NODE_ENV === 'production' ? { notFound: true } : { props: { matrix: query.matrix === '1', cases: query.cases === '1' } };
+
+export default function SampleSheet({ matrix, cases }: SheetProps) {
+  const cells: ReadonlyArray<Omit<SampleTicket, 'stress'> & { mood?: string; film?: string }> = cases ? sampleCases() : matrix ? sampleMatrix() : SAMPLE_TICKETS;
+
   return (
     <main style={{ background: '#8a8a8a', padding: 40, display: 'flex', flexDirection: 'column', gap: 40 }}>
-      {SAMPLE_TICKETS.map((s) => {
+      {cells.map((s) => {
         const layout = getLayout(s.components.layout);
         const Mood = MOODS[s.components.layout];
         return (
           <div
             key={s.id}
             data-sample={s.id}
+            data-mood={s.mood}
+            data-film={s.film}
             style={{ position: 'relative', width: layout.width, height: layout.height, overflow: 'hidden' }}
           >
             <Mood
