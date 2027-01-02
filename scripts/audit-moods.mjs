@@ -486,7 +486,7 @@ if (import.meta.main) {
     const absent = strict.filter((m) => !cells.some((c) => c.mood === m));
     if (absent.length) errors.push(`--strict 무드의 칸이 없다: ${absent.join(', ')}`);
 
-    const all = cells.flatMap((c) => c.violations.map((v) => ({ mood: c.mood, film: c.film, ...v })));
+    const all = cells.flatMap((c) => c.violations.map((v) => ({ mood: c.mood, ...v })));
     const moods = [...new Set(cells.map((c) => c.mood))];
     const count = (list) => `${list.length}(${new Set(list.map((v) => `${v.mood}:${v.key}`)).size})`;
 

@@ -18,7 +18,8 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { join, resolve, sep } from 'node:path';
 import sharp from 'sharp';
 import { auditPage, LIMITS } from '../../../scripts/audit-moods.mjs';
-import { closeChrome, launchChrome } from '../../../scripts/headless-chrome.mjs';
+import { closeChrome, launchChrome, settleAssets } from '../../../scripts/headless-chrome.mjs';
+import { grid } from '../../../scripts/image-grid.mjs';
 import { renderSketches } from './sketch.mjs';
 import { SAMPLE_TICKETS } from '../../../src/constants/sampleTickets.ts';
 import { drawingPage, layoutPage, slotsPage } from './page.mjs';
@@ -38,10 +39,8 @@ const arg = (name, fallback) => (opt(name) ? resolve(opt(name)) : fallback);
 const json = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const save = (f, v) => writeFileSync(f, JSON.stringify(v, null, 2));
 const md5 = (v) => createHash('md5').update(v).digest('hex');
-/** 그림들을 번호 순서대로 격자 한 장에 앉힌다. */
-const grid = (imgs, cols, w, h, g = 16, bg = '#8a8a8a') =>
-  sharp({ create: { width: cols * (w + g) + g, height: Math.ceil(imgs.length / cols) * (h + g) + g, channels: 3, background: bg } })
-    .composite(imgs.map((input, i) => ({ input, left: g + (i % cols) * (w + g), top: g + Math.floor(i / cols) * (h + g) }))).png();
+/** 나온 값마다 세어 많은 순서의 [값, 횟수] 목록으로. */
+const ranked = (list) => Object.entries(list.reduce((a, x) => ({ ...a, [x]: (a[x] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]);
 const ASSETS = arg('assets', join(CACHE, 'blobs')), RUNTIME = arg('runtime', join(CACHE, 'dc-runtime.js')), OTHERS = arg('others', join(CACHE, 'moods'));
 const PROFILES = json(join(HERE, 'moods.json'));
 const profile = (mood) => PROFILES[mood] ?? (() => { throw new Error(`moods.json에 ${mood} 없음`); })();
@@ -429,9 +428,8 @@ async function shoot(browser, cell) {
     });
     await page.goto('http://lab.local/project/cell.dc.html', { waitUntil: 'networkidle0', timeout: 60000 });
     await page.waitForSelector('[data-name="ticket"]', { timeout: 15000 });
-    const box = await page.evaluate(async (id, deco, title) => {
-      await document.fonts.ready;
-      await Promise.all([...document.images].map((i) => i.decode().catch(() => null)));
+    await settleAssets(page);
+    const box = await page.evaluate((id, deco, title) => {
       const t = document.querySelector('[data-name="ticket"]');
       t.dataset.sample = id;
       const c = t.cloneNode(true);
@@ -597,7 +595,7 @@ for (const t of templates) {
 const perTemplate = async (fn) => Object.fromEntries(await Promise.all(templates.map(async (t) => [t.id, await fn(cells.filter((c) => c.t === t.id))])));
 // 조판 참고 측정: 카드마다 나온 것을 모아 몇 장에서 보였는지 센다. 라벨 간격은 라벨별 최소~최대.
 const layout = await perTemplate((mine) => {
-  const tally = (k) => Object.fromEntries(Object.entries(mine.flatMap((c) => [...new Set(c.result.layout[k])]).reduce((a, x) => ({ ...a, [x]: (a[x] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]));
+  const tally = (k) => Object.fromEntries(ranked(mine.flatMap((c) => [...new Set(c.result.layout[k])])));
   const gaps = {};
   for (const { label, px } of mine.flatMap((c) => c.result.layout.labelGap)) (gaps[label] ??= []).push(px);
   return { offLine: tally('offLine'), labelGap: Object.fromEntries(Object.entries(gaps).map(([k, v]) => [k, [Math.min(...v), Math.max(...v)]])), offScale: tally('offScale') };
@@ -626,8 +624,7 @@ function sameRules() {
   const each = plates.map((p) => run.candidates.filter((c) => moodOf(c) === moodOf(p)));
   const peers = each.every((l) => l.length === 1) ? each.map((l) => l[0]) : plates;
   const mine = (t) => cells.filter((c) => c.t === t.id), card = (c) => `${c.group}/${c.name}`;
-  const count = (list) => Object.entries(list.reduce((a, x) => ({ ...a, [x]: (a[x] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]);
-  const times = (list, unit = '') => count(list).map(([k, n]) => `${k}(${n}${unit})`).join(' · ');
+  const times = (list, unit = '') => ranked(list).map(([k, n]) => `${k}(${n}${unit})`).join(' · ');
   const row = (rule, of, sum) => {
     const maps = peers.map((t) => new Map(mine(t).map((c) => [card(c), of(c, t)])));
     const differs = [...maps[0].keys()].filter((k) => maps.some((m) => m.get(k) !== maps[0].get(k)));
@@ -651,7 +648,7 @@ function sameRules() {
       return [...new Set(pairs.map(([l]) => l))].map((l) => `${l}: ${times(pairs.filter(([x]) => x === l).map(([, k]) => k))}`).join('; ');
     }),
     row('칸의 순서', (c) => c.result.slots.map((s) => s.label).join(' > '), (cards) => {
-      const [top, ...rest] = count(cards.map(([, v]) => v));
+      const [top, ...rest] = ranked(cards.map(([, v]) => v));
       return `${top[0] || '라벨 없음'} (${top[1]}장)${rest.length ? `, 다른 순서 ${rest.length}가지` : ''}`;
     }),
     {
