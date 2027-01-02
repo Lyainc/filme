@@ -11,17 +11,18 @@ Loved the phototicket you got at the cinema, or want to design your own? Upload 
 ## ✨ Features
 
 - **6 design moods** — `Minimal`, `Criterion`, `35mm`, and `Stub` are portrait; `Editorial` and `35mm Wide` are landscape.
-- **Poster upload & manual crop** — drop in any image and crop it to the ticket ratio.
+- **Poster upload & manual crop** — drop in any image and crop it to the ticket ratio. You can also start without a poster.
 - **Ticket-screenshot OCR** — upload a screenshot of a real phototicket and AI reads the title, date, and seat to auto-fill the form.
 - **Movie search (KOBIS)** — look up titles via the Korean Film Council Open API.
 - **Bring-your-own logos** — upload your own theater-chain (CGV, etc.) and format (IMAX, 4DX, …) logos. No logos are bundled, to avoid copyright issues.
-- **High-resolution download** — export a print-grade JPEG instantly.
+- **High-resolution download** — export a 2000×3228 (or 3228×2000) JPEG with a white trim margin and light print sharpening.
+- **Share link** — issue a link to a ticket page; links expire after a few days.
 
 ## 🪄 How it works
 
-1. **Pick a mood** — choose a ticket design from the landing gallery; you can switch later from the design rail at the bottom of the editor.
-2. **Add a poster** — upload an image and set the crop. Have a real ticket screenshot? Drop it in and let OCR fill the form in one shot.
-3. **Fill in details** — search the movie title and add the date, screen, seat, and logos. The preview updates live.
+1. **Pick a mood** — swipe through the ticket designs on the landing screen; you can switch later in the editor's Design mode.
+2. **Start** — attach a ticket screenshot (OCR fills in the details), a poster, or both — or start with an empty ticket and type everything in.
+3. **Fill in details** — search the movie title and add the date, screen, seat, and logos. The preview updates live. Up to four seats are kept.
 4. **Download** — save the finished ticket as a high-res JPEG.
 
 > 💡 For physical prints, the **CGV Premium** kiosk is recommended — the exported image is tuned for it. Megabox and Lotte Cinema kiosks work too.

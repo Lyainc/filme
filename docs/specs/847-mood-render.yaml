@@ -87,7 +87,7 @@ context:
   existing_stack: ['Next.js Pages Router', React, TypeScript, html-to-image]
   dependencies: ['#826 D04·D10', '#861 진단', '#885 인쇄용 저장 보정', docs/MOOD_FEATURES.md, docs/PRINT_CALIBRATION.md]
   integration_points: [src/components/moods/_shared.tsx, src/components/moods/, src/utils/layouts.ts, src/utils/captureToImage.ts]
-  backlog_scan: '2026-12-30 조사에서 열린 9건·닫힌 437건에 #847과 중복되는 별도 구현 이슈가 없었다. #880은 독립 렌더 규격 초안, #861은 진단, #882는 별도 입력 패널 후속 범위다. main d3b9092b의 docs/MOOD_FEATURES.md와 docs/PRINT_CALIBRATION.md가 현행 앱과 마스터의 차이 및 인쇄용 저장 보정의 기준이다.'
+  backlog_scan: '2026-12-30 조사에서 열린 9건·닫힌 437건에 #847과 중복되는 별도 구현 이슈가 없었다. #880(머지됨)은 #861 진단과 이 렌더 규격 초안, #887은 공간 부족·숨김·0점·재개봉 규칙이고, #861은 진단, #882는 별도 입력 패널 후속 범위다. main 79aabde1의 docs/MOOD_FEATURES.md와 docs/PRINT_CALIBRATION.md가 현행 앱과 마스터의 차이 및 인쇄용 저장 보정의 기준이다. 2027-01-02 소유자 결정: 공간 부족·숨김·0점·날짜 없는 재개봉은 docs/MOOD_FEATURES.md의 확정 규칙을 따르고, 글자 크기 범위는 무드를 앱에 옮긴 뒤 정한다.'
 issues:
   source: '#847'
   tracking: []
