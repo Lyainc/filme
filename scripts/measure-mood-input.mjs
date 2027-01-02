@@ -90,9 +90,13 @@ try {
     const seats = longMovie.seat + ', J105';
     await page.type(panel, seats);
     const typed = await page.$eval(panel, el => el.value);
+    if (typed !== longMovie.seat) throw new Error(`${width}/${theme} 좌석 입력값: 기대 ${JSON.stringify(longMovie.seat)}, 실제 ${JSON.stringify(typed)}`);
     await close(page);
-    if (!typed.trim()) throw new Error('좌석 입력값이 비어 있습니다');
-    await page.waitForFunction((k, value) => JSON.parse(localStorage.getItem(k))?.movieInfo?.seat === value, {}, key, typed);
+    await page.waitForFunction((k, value) => JSON.parse(localStorage.getItem(k))?.movieInfo?.seat === value, {}, key, longMovie.seat)
+      .catch(async error => {
+        const actual = (await read(page))?.seat;
+        throw new Error(`${width}/${theme} 좌석 저장값: 기대 ${JSON.stringify(longMovie.seat)}, 실제 ${JSON.stringify(actual)}`, { cause: error });
+      });
     const saved = await read(page);
     await page.reload({ waitUntil: 'networkidle2' });
     await page.click('[data-testid=landing-restore]');
