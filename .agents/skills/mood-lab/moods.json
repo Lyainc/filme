@@ -1,0 +1,67 @@
+{
+  "stub": {
+    "omits": ["og"],
+    "decorative": ["[data-name=\"ticker\"]"],
+    "exempt": [[650, 700]],
+    "columns": [64, 272, 480, 688, 896],
+    "controls": {"overlap": "[data-name=\"pass\"]", "align": "[data-name=\"facts\"]", "space": "[data-name=\"pass\"]"},
+    "visitRequired": true
+  },
+  "minimal": {
+    "omits": ["booking", "quote"],
+    "controls": {"overlap": "[data-name=\"meta-when\"]", "align": "[data-name=\"meta-film\"]", "space": "[data-name=\"cast\"]"}
+  },
+  "criterion": {
+    "variants": {
+      "해설": {"design":"해설"},
+      "모서리": {"design":"모서리"}
+    },
+    "controls": {"overlap": "[data-name=\"essay\"]", "align": "[data-name=\"title\"]", "space": "[data-name=\"essay\"]"}
+  },
+  "editorial": {
+    "omits": ["quote"],
+    "smallText": ["[data-name=\"no-sale\"]", "[data-name=\"serial\"]"],
+    "variants": {
+      "칸 · 칸 세로줄": {"body":"칸","stub":"칸 세로줄"},
+      "칸 · 베를린 바코드": {"body":"칸","stub":"베를린 바코드"},
+      "칸 · 바로 선 날짜": {"body":"칸","stub":"바로 선 날짜"},
+      "베를린 숫자 · 칸 세로줄": {"body":"베를린 숫자","stub":"칸 세로줄"},
+      "베를린 숫자 · 베를린 바코드": {"body":"베를린 숫자","stub":"베를린 바코드"},
+      "베를린 숫자 · 바로 선 날짜": {"body":"베를린 숫자","stub":"바로 선 날짜"}
+    },
+    "controls": {"overlap": "[data-name=\"title-og\"]", "align": "[data-name=\"theater\"]", "space": "[data-name=\"time\"]"}
+  },
+  "35mm": {
+    "variants": {
+      "불이 켜지는 끝": {"concept":"불이 켜지는 끝"},
+      "고른 한 컷": {"concept":"고른 한 컷"},
+      "네거티브": {"concept":"네거티브"}
+    },
+    "posterRatio": 0.667,
+    "controls": {"overlap": "[data-name=\"title-og\"]", "align": "[data-name=\"title\"]", "space": "[data-name=\"title-og\"]"}
+  },
+  "35mm-landscape": {
+    "variants": {
+      "불이 켜지는 끝": {"concept":"불이 켜지는 끝"},
+      "고른 한 컷": {"concept":"고른 한 컷"},
+      "네거티브": {"concept":"네거티브"}
+    },
+    "posterRatio": 1.5,
+    "controls": {"overlap": "[data-name=\"title-og\"]", "align": "[data-name=\"title\"]", "space": "[data-name=\"title-og\"]"}
+  },
+  "scrap": {
+    "controls": {"overlap": "[data-name=\"title-og\"]", "align": "[data-name=\"quote\"]", "space": "[data-name=\"r-foot\"]"}
+  },
+  "credits": {
+    "variants": {
+      "글 아래": {"design":"글 아래"},
+      "글 위": {"design":"글 위"}
+    },
+    "posterRatio": 0.667,
+    "controls": {"overlap": "[data-name=\"title-og\"]", "align": "[data-name=\"roll\"] > div:nth-of-type(2)", "space": "[data-name=\"last-name\"]"}
+  },
+  "credits-landscape": {
+    "posterRatio": 1.5,
+    "controls": {"overlap": "[data-name=\"title-og\"]", "align": "[data-name=\"roll\"] > div:nth-of-type(2)", "space": "[data-name=\"last-name\"]"}
+  }
+}
