@@ -450,17 +450,12 @@ export function InPlaceFieldEditor({ photo, field, wrapperEl, ticketEl, onField,
     if (field !== 'title') kobis.setOpen(false);
   }, [field]);
 
-  // #881 5번째 좌석을 잘라내면 구분자도 사라진다. 같은 위치에서 계속 친 숫자가
-  // 4번째 좌석에 붙지 않도록, 커서를 옮기거나 값을 고칠 때까지 끝에 붙는 입력만 막는다.
-  const cappedSeat = useRef<string | null>(null);
-  const resetSeatCap = () => { cappedSeat.current = null; };
-  useEffect(resetSeatCap, [field]);
+  // 4석으로 잘린 저장값이 되돌아오면 이어 치는 글자가 엉뚱한 좌석에 붙어, 치는 동안은 원문을 보인다(#881).
+  const [seatDraft, setSeatDraft] = useState<string | null>(null);
+  useEffect(() => setSeatDraft(null), [field]);
+  const shownValue = field === 'seat' && seatDraft !== null && capSeatTokens(seatDraft) === value ? seatDraft : value;
   const setValue = (v: string) => {
-    if (field === 'seat') {
-      if (cappedSeat.current === value && v.startsWith(value) && v.length > value.length) return;
-      const capped = value.trimEnd().endsWith(',') && v.startsWith(value) ? capSeatTokens(v) : v;
-      cappedSeat.current = capped === v ? null : capped;
-    }
+    if (field === 'seat') setSeatDraft(v);
     if (isStamp) {
       photo.updateComponents({ [STAMP_KEYS[field].label]: v } as Partial<TicketComponents>);
     } else if (infoKey) {
@@ -606,15 +601,11 @@ export function InPlaceFieldEditor({ photo, field, wrapperEl, ticketEl, onField,
         inputMode={field === 'runtime' && /^\d*$/.test(value) ? 'numeric' : undefined}
         enterKeyHint={enterKeyHint}
         // 출연은 티켓이 truncateActors로 "외 N명"까지 자르지만 입력값은 잘리지 않은 원문이다(#447).
-        value={value}
+        value={shownValue}
         placeholder={label}
         onChange={(e) => setValue(e.target.value)}
-        onBlur={field === 'seat' ? resetSeatCap : undefined}
-        onPointerDown={field === 'seat' ? resetSeatCap : undefined}
-        onKeyDown={(e) => {
-          if (field === 'seat' && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) resetSeatCap();
-          onEnter(e);
-        }}
+        onBlur={field === 'seat' ? () => setSeatDraft(null) : undefined}
+        onKeyDown={onEnter}
         // 한글 IME 조합 커밋 시 trailing change 없이 값만 반영되는 IME가 있어(#82) 커밋 값으로 재검색.
         onCompositionEnd={(e) => {
           if (field === 'title') {

@@ -64,23 +64,60 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-test('#881 다섯 번째 좌석을 한 글자씩 입력해도 네 번째 좌석은 바뀌지 않는다', async () => {
-  const user = userEvent.setup();
-  render(<Harness />);
-  fireEvent.click(screen.getByText('seed'));
-  const seat = await openRow('좌석');
-  const input = within(seat).getByRole<HTMLInputElement>('textbox');
+describe('#881 좌석 5석 입력 — 입력칸은 원문, 저장값은 첫 4석', () => {
   const four = 'J101, J102, J103, J104';
-  await user.clear(input);
-  await user.type(input, four + ', J105');
-  expect(input.value).toBe(four);
-  expect(probe('seat')).toBe(four);
+  const five = four + ', J105';
+  const openSeat = async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    fireEvent.click(screen.getByText('seed'));
+    const seat = await openRow('좌석');
+    const input = within(seat).getByRole<HTMLInputElement>('textbox');
+    await user.clear(input);
+    return { user, input };
+  };
 
-  await user.keyboard('{Backspace}7');
-  expect(probe('seat')).toBe('J101, J102, J103, J107');
-  await user.clear(input);
-  await user.paste(four + ', J105');
-  expect(probe('seat')).toBe(four);
+  test('다섯 번째 좌석을 한 글자씩 쳐도 네 번째 좌석은 그대로이고, blur 뒤에는 4석만 보인다', async () => {
+    const { user, input } = await openSeat();
+    await user.type(input, five);
+    expect(input.value).toBe(five);
+    expect(probe('seat')).toBe(four);
+
+    fireEvent.blur(input);
+    expect(input.value).toBe(four);
+  });
+
+  test('5석을 붙여넣은 뒤 이어 쳐도 네 번째 좌석에 붙지 않는다', async () => {
+    const { user, input } = await openSeat();
+    await user.paste(five);
+    await user.keyboard('5');
+    expect(input.value).toBe(five + '5');
+    expect(probe('seat')).toBe(four);
+  });
+
+  test('첫 좌석 뒤에 끼워 넣으면 친 자리에 이어지고 뒤 좌석이 깨지지 않는다', async () => {
+    const { user, input } = await openSeat();
+    await user.paste(four);
+    await user.type(input, ', A1', { initialSelectionStart: 4, initialSelectionEnd: 4 });
+    expect(input.value).toBe('J101, A1, J102, J103, J104');
+    expect(probe('seat')).toBe('J101, A1, J102, J103');
+  });
+
+  test('5석 입력 후 백스페이스로 지우면 원문에서 지워진다', async () => {
+    const { user, input } = await openSeat();
+    await user.type(input, five);
+    await user.keyboard('{Backspace>6}');
+    expect(input.value).toBe(four);
+    await user.keyboard('{Backspace}7');
+    expect(probe('seat')).toBe('J101, J102, J103, J107');
+  });
+
+  test('저장값이 밖에서 바뀌면 입력칸은 저장값을 보인다', async () => {
+    const { user, input } = await openSeat();
+    await user.paste(five);
+    fireEvent.click(screen.getByText('seed'));
+    expect(input.value).toBe('H12');
+  });
 });
 
 describe('f_tap · f_inplace — 두 진입 경로가 같은 패널을 연다 (acceptance-2)', () => {

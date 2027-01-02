@@ -259,7 +259,7 @@
       { st: '기본 · 작은 필드', html: kb('seat', '좌석', irow(inp('좌석', 'k2', ' value="H12" enterkeyhint="next"')), 'text', { lift: 22 }) },
       { st: '비어 있음', html: kb('foot', '예매 번호', irow(inp('예매 번호', 'k2b', ' enterkeyhint="next"')), 'text', { lift: 2 }) }
     ],
-    states: ['옵션이 없는 필드는 첫 줄 하나만 있는 한 줄 패널이라 티켓이 남은 높이를 다 써요(D12). Return은 다음 항목, 마지막 필드에선 닫기(D13 ①).', '표시 · 숨김은 패널에 없어요. 정보 목록 행의 눈으로만 바꿔요(D14-1).'], flow: [['닫기', 'K-08', ''], ['‹ · › · Return', 'K-01~K-07', '그 무드가 그리는 필드만 순회']], notes: [] });
+    states: ['옵션이 없는 필드는 첫 줄 하나만 있는 한 줄 패널이라 티켓이 남은 높이를 다 써요(D12). Return은 다음 항목, 마지막 필드에선 닫기(D13 ①).', '표시 · 숨김은 패널에 없어요. 정보 목록 행의 눈으로만 바꿔요(D14-1).', '좌석은 네 자리까지 저장해요. 다섯 자리를 넣으면 입력 칸에는 친 대로 보이다가 칸을 벗어나면 앞 네 자리만 남아요(#881).'], flow: [['닫기', 'K-08', ''], ['‹ · › · Return', 'K-01~K-07', '그 무드가 그리는 필드만 순회']], notes: [] });
   F({ id: 'K-03', page: 'input', name: '% 직접 입력', comps: ['C-SL', 'C-FLD', 'C-KBD'],
     variants: [{ st: '기본', html: S.phone('<div class="c-canvas"><div class="tkw" style="top:8px;bottom:8px">' + S.ticket({}) + '</div></div>' + S.panel('inp', '<div class="c-krow"><label class="lb" for="k3">재질 강도</label><div class="c-field focus"><input id="k3" value="60" inputmode="numeric" enterkeyhint="done" aria-label="재질 강도 퍼센트"' + S.rl('h') + '></div><button class="c-close"><span>닫기</span></button></div>', { aria: '재질 강도 입력' }) + S.kbd('num')) }],
     states: ['값(%)을 누르면 키보드에 붙는 한 줄 패널 [이름][숫자][닫기]가 떠요(D17 2-A). 숫자 키패드 + 16px 입력, Return은 닫기. 범위 밖은 0~100으로 조용히 맞춰요(현행).', '닫으면 들어오기 전 도크 도구로 돌아가요(③).'], flow: [['닫기', 'D-03', '']], notes: ['여섯 % 입력 모두 같은 화면.'] });
