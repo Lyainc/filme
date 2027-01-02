@@ -47,7 +47,7 @@ node tools/gen-canvas.js /tmp/canvas-next <단위id> --baseline /tmp/published/p
 
 선택하지 않은 근거 보드는 기준 폴더의 내용과 크기·제목을 유지하고, 기준에 없는 보드는 새로 생성해요. 기존 `decisions/` · `wip/` 파일과 인덱스의 아트보드 배치는 그대로 이어받아요. 기준에 있는 D01·D02와 결정·작업 페이지 메모는 로컬 원본을 바꿔도 덮어쓰지 않아요. 기준 폴더에서 D01~D25의 파일 · 인덱스 등록 · 배치 순서 중 하나라도 빠졌다는 경고나 선택 단위 외 변경 경고가 나오면 게시를 멈추고 전체 기준을 확보하거나 전체 생성한 뒤 목록을 확인해요. 게시본 없이 처음 만든 로컬 출력은 D01 · D02만 초기 생성해요.
 
-게시 이후 새 버전의 전체 `project/`를 다시 내려받아 아래 명령으로 대조해요. 전체 파일 경로와 내용을 검사하며, HTML은 게시 시 바뀌는 SVG 빈 태그, HTML void 태그와 boolean 속성의 표기만 정규화해요. 생성 시 내용이 같은 HTML 파일과 줄은 이전 게시본 표기를 유지해요. JSON은 구조를 비교하고 디자인 시스템의 `design-system.json`에 한해 `lastChange`를 제외해요. 두 명령 모두 `0 file(s) differ` (종료 코드 0)가 일치예요. 차이가 있으면 경로 목록과 종료 코드 1을 반환해요.
+게시 이후 새 버전의 전체 `project/`를 다시 내려받아 아래 명령으로 대조해요. 전체 파일 경로와 내용을 검사하며, HTML은 게시 시 바뀌는 SVG 빈 태그, HTML void 태그, boolean 속성과 본문 따옴표(`&quot;`)의 표기만 정규화해요. 생성 시 내용이 같은 HTML 파일과 줄은 이전 게시본 표기를 유지해요. JSON은 구조를 비교하고 디자인 시스템의 `design-system.json`에 한해 `lastChange`를 제외해요. 두 명령 모두 `0 file(s) differ` (종료 코드 0)가 일치예요. 차이가 있으면 경로 목록과 종료 코드 1을 반환해요.
 
 ```sh
 node tools/project-diff.js /tmp/canvas-next/project /tmp/canvas-published/project
@@ -59,4 +59,4 @@ node tools/project-diff.js /tmp/ds-next/project /tmp/ds-published/project
 
 브라우저의 내보내기 → 기타 형식 및 앱 → ZIP은 열람용이에요. 인덱스가 `artboards` 배열이고 HTML에 실행 스크립트와 디자인 시스템 변수가 추가돼요. 파일을 풀어도 `boards`와 `order`가 있는 원본 `project/`로 쓸 수 없어요. 생성기는 이 ZIP을 기준 폴더로 지정하면 쓰기 전에 중단해요.
 
-2026-12-30 내려받은 FILME 리뉴얼 ZIP에는 마스터 35개(표지 포함), 근거 19개, 결정 D01~D25 총 79개 보드가 모두 있었어요. 게시본 표지는 상태 94개, #826 편집기 정리와 후속 변경을 합친 로컬 표지는 95개예요. 게시본에는 C-TAG 참조와 기존 메뉴 문구가 남아 있어요. ZIP의 실행 스크립트·삽입 스타일·폰트 경로와 HTML 표기 차이를 제외한 보조 비교에서도 표지, E-01·E-05·K-01·K-04·M-01, 근거 questions·decisions·trace-f2·trace-f4·copy-changed가 달랐어요. 이 목록은 게시할 파일을 결정하는 원본 대조를 대신하지 않아요.
+2027-01-02에 게시본 원본 `project/`(claude-artifacts MCP의 `read_file` `paths`)를 기준으로 다시 생성해 캔버스와 디자인 시스템을 레포와 맞췄어요. 캔버스는 표지 상태 95개, 보드 79개(결정 D01~D25 포함)이고, 디자인 시스템은 컴포넌트 30개예요. 디자인 시스템 게시본의 `fonts/PretendardVariable.woff2`는 생성기가 만들지 않으니 대조에서 그 파일 하나만 `ADD`로 나오는 게 정상이고, 지우지 않아요. 캔버스 안의 토큰 사본 `ds/filmeprojection/tokens.json`도 생성기가 만들지 않으니 토큰이 바뀌면 게시본에서 따로 고쳐요.

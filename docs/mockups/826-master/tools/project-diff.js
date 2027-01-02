@@ -9,7 +9,8 @@ const BOOLEAN = new Set(['disabled', 'checked', 'selected', 'multiple', 'readonl
 
 // Only normalize known serialization changes, treating quoted attributes and raw text as opaque.
 function normalizeHtml(html) {
-  return html.replace(/<!--[\s\S]*?-->|<(script|style|textarea|title)\b(?:"[^"]*"|'[^']*'|[^'">])*?>[\s\S]*?<\/\1\s*>|<([a-zA-Z][\w:-]*)(?:"[^"]*"|'[^']*'|[^'">])*?>/gi, (tag, raw, name) => {
+  return html.replace(/<!--[\s\S]*?-->|<(script|style|textarea|title)\b(?:"[^"]*"|'[^']*'|[^'">])*?>[\s\S]*?<\/\1\s*>|<([a-zA-Z][\w:-]*)(?:"[^"]*"|'[^']*'|[^'">])*?>|[^<]+/gi, (tag, raw, name) => {
+    if (tag[0] !== '<') return tag.replace(/&quot;/g, '"');
     if (!name) return tag;
     let normalized = tag.replace(/"[^"]*"|'[^']*'|(\s+)([\w:-]+)(?:[ \t]*=[ \t]*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g, (attribute, space, key) => {
       if (!key || !BOOLEAN.has(key.toLowerCase())) return attribute;

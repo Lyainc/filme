@@ -38,7 +38,7 @@ const tokens = {
     groups: [
       { name: 'UI', family: 'ui', styles: [
         { name: 't-tag', fontSize: '11px', lineHeight: '14px', fontWeight: 600, sample: '필수', usage: '태그 · 선택 라벨.' },
-        { name: 't-meta', fontSize: '12px', lineHeight: '16px', fontWeight: 400, sample: '03 / 19 · 1960 × 3108', usage: '위치 · 사양 · 날짜. tabular-nums, pr-ink-3.' },
+        { name: 't-meta', fontSize: '12px', lineHeight: '16px', fontWeight: 400, sample: '03 / 19 · 2000 × 3228', usage: '위치 · 사양 · 날짜. tabular-nums, pr-ink-3.' },
         { name: 't-caption', fontSize: '12px', lineHeight: '16px', fontWeight: 400, sample: '링크는 3일 뒤 사라져요', usage: '보조 문장 · 고지.' },
         { name: 't-body-s', fontSize: '13px', lineHeight: '20px', fontWeight: 400, sample: '재질 강도', usage: '슬라이더 라벨 · 패널 안내.' },
         { name: 't-body', fontSize: '15px', lineHeight: '22px', fontWeight: 400, sample: '포스터 없이 직접 입력', usage: '버튼 · 대상 · 옵션 · 목록.' },
