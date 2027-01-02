@@ -165,7 +165,7 @@ GROUPS.forEach(([g, label]) => {
   let x = 0;
   const fs_ = W.FRAMES.filter(f => f.page === g);
   fs_.forEach(f => { const w = frameBoard(f); const key = 'master/' + f.id + '.dc.html'; boards[key] = { x, y, w, h: H, title: f.id + ' ' + f.name, page: 'master' }; order.push(key); x += w + 80; });
-  notes['row-' + g] = { x: 0, y: y - 240, text: label, kind: 'title1', maxW: Math.max(1200, x - 80), page: 'master' };
+  notes['row-' + g] = { x: 0, y: y - 240, text: label, kind: 'title1', maxW: Math.min(8000, Math.max(1200, x - 80)) /* 캔버스 상한 */, page: 'master' };
   y += H + 120 + 260;
 });
 
@@ -278,7 +278,10 @@ if (previousIndex) {
   }
   for (const [key, note] of Object.entries(previousIndex.notes || {})) {
     if (note.page === 'decisions' || note.page === 'wip' || !(key in notes)) notes[key] = note;
+    else notes[key] = { ...note, ...notes[key] };
   }
+  // 생성기가 만들지 않는 키(noteOrder · attachments 등)는 캔버스가 쓴 그대로 둬요.
+  for (const key of Object.keys(previousIndex)) if (!(key in canvas)) canvas[key] = previousIndex[key];
   const oldOrder = (previousIndex.order || []).filter(file => file in boards);
   canvas.order = [...oldOrder, ...order.filter(file => !oldOrder.includes(file))];
 }

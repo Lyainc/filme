@@ -22,6 +22,8 @@ test('normalizes server HTML serialization without altering text, script or attr
   assert(!equalFile('board.dc.html', buf('<script>const x = "<path/>";</script>'), buf('<script>const x = "<path></path>";</script>')));
   assert(!equalFile('board.dc.html', buf('<div title=" disabled">'), buf('<div title=" disabled=\'\'">')));
   assert(!equalFile('board.dc.html', buf('<input disabled>'), buf('<input>')));
+  assert(equalFile('board.dc.html', buf('<p>&quot;원본&quot;이면</p>'), buf('<p>"원본"이면</p>')));
+  assert(!equalFile('board.dc.html', buf('<script>x = `&quot;`</script>'), buf('<script>x = `"`</script>')));
 });
 
 test('keeps baseline serialization of unchanged lines after moving and changing another line', () => {
