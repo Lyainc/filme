@@ -16,6 +16,7 @@ import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 import { sampleMatrix } from '../src/constants/sampleTickets.ts';
 import { closeChrome, launchChrome, settleSampleSheet } from './headless-chrome.mjs';
+import { grid } from './image-grid.mjs';
 
 // capture-export.mjs와 같은 호출 규약(이름만 넘기면 내부에서 `--`를 붙임) — 두 스크립트가
 // 서로 다른 규약을 쓰면 옮겨 쓸 때 조용히 기본값으로 빠진다(code-review 지적).
@@ -34,7 +35,6 @@ await mkdir(OUT, { recursive: true });
 
 const SHEET_COLS = 3;
 const SHEET_GAP = 24;
-const SHEET_BG = '#8a8a8a';
 
 /** 한 무드의 장들을 긴 변 800px로 줄여 격자 한 장으로 붙인다. */
 async function writeSheet(mood, paths) {
@@ -42,25 +42,8 @@ async function writeSheet(mood, paths) {
     paths.map((p) => sharp(p).resize(800, 800, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true }))
   );
   const { width, height } = cells[0].info;
-  const rows = Math.ceil(cells.length / SHEET_COLS);
   const path = `${OUT}/sheet-${mood}.png`;
-  await sharp({
-    create: {
-      width: SHEET_COLS * (width + SHEET_GAP) + SHEET_GAP,
-      height: rows * (height + SHEET_GAP) + SHEET_GAP,
-      channels: 3,
-      background: SHEET_BG,
-    },
-  })
-    .composite(
-      cells.map((c, i) => ({
-        input: c.data,
-        left: SHEET_GAP + (i % SHEET_COLS) * (width + SHEET_GAP),
-        top: SHEET_GAP + Math.floor(i / SHEET_COLS) * (height + SHEET_GAP),
-      }))
-    )
-    .png()
-    .toFile(path);
+  await grid(cells.map((c) => c.data), SHEET_COLS, width, height, SHEET_GAP).toFile(path);
   console.log(`비교표 → ${path}`);
 }
 
@@ -72,9 +55,10 @@ async function checkShot(path, box) {
   }
   const w = Math.floor(width / 2);
   const h = Math.floor(height / 2);
+  const full = await sharp(path).raw().toBuffer({ resolveWithObject: true });
   for (const [left, top] of [[0, 0], [w, 0], [0, h], [w, h]]) {
     // stats()는 extract를 무시하고 원본을 재므로 버퍼로 한 번 끊는다.
-    const { data, info } = await sharp(path).extract({ left, top, width: w, height: h }).raw().toBuffer({ resolveWithObject: true });
+    const { data, info } = await sharp(full.data, { raw: full.info }).extract({ left, top, width: w, height: h }).raw().toBuffer({ resolveWithObject: true });
     const { channels } = await sharp(data, { raw: info }).stats();
     if (channels.slice(0, 3).every((c) => c.stdev < 1)) return `단색 영역 (${left},${top})`;
   }

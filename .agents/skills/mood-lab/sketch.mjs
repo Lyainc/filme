@@ -4,10 +4,10 @@
  */
 import { existsSync, mkdirSync, readFileSync, rmdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { closeChrome, launchChrome } from '../../../scripts/headless-chrome.mjs';
+import { closeChrome, launchChrome, settleAssets } from '../../../scripts/headless-chrome.mjs';
 
 const KIT = join(import.meta.dir, '.cache/kit');
-export const SIZE = { width: 2594, height: 1534 };
+const SIZE = { width: 2594, height: 1534 };
 const TYPES = { css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', woff: 'font/woff', woff2: 'font/woff2' };
 
 async function slot() {
@@ -43,7 +43,7 @@ export async function renderSketches(jobs) {
         return r.respond({ contentType: TYPES[name.split('.').pop()] ?? 'application/octet-stream', body: readFileSync(f) });
       });
       await page.goto('http://sketch.local/', { waitUntil: 'networkidle0', timeout: 30000 });
-      await page.evaluate(() => document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => null)))));
+      await settleAssets(page);
       if (lost.length) throw new Error(`${html}: 못 불러옴 ${lost.join(' ')}`);
       await page.screenshot({ path: png });
       await page.close();
