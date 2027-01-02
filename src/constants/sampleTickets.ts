@@ -200,3 +200,27 @@ export const SAMPLE_TICKETS: readonly SampleTicket[] = [
     },
   },
 ];
+
+export interface SampleMatrixCell extends Omit<SampleTicket, 'stress'> {
+  /** 무드를 빌려온 표본의 id. */
+  mood: string;
+  /** 영화(포스터 + 영화 정보)를 빌려온 표본의 id. */
+  film: string;
+}
+
+/**
+ * 무드 × 영화 교차표 — 같은 무드가 다른 영화에서도 같은 계열로 보이는지 비교한다 (#847).
+ * 순서는 무드별로 묶는다.
+ */
+export function sampleMatrix(): SampleMatrixCell[] {
+  return SAMPLE_TICKETS.flatMap((mood) =>
+    SAMPLE_TICKETS.map((film) => ({
+      id: `${mood.id}__${film.id}`,
+      mood: mood.id,
+      film: film.id,
+      posterSrc: film.posterSrc,
+      movieInfo: film.movieInfo,
+      components: mood.components,
+    }))
+  );
+}
