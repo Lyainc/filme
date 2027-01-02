@@ -2,7 +2,7 @@
  * #826 S7 — /t/[id] 만료·없음은 404, 조회 실패는 재시도 가능한 503이다.
  * Cache-Control(s-maxage)은 성공 경로에만 건다.
  */
-import { describe, expect, test, afterAll, beforeEach, mock } from 'bun:test';
+import { describe, expect, test, afterAll, afterEach, beforeEach, mock } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const real = { ...require('@vercel/blob') };
@@ -82,6 +82,29 @@ describe('공유 랜딩 getServerSideProps 빈 상태', () => {
     expect('notFound' in result).toBe(false);
     expect((result.props as Record<string, unknown>).imageUrl).toBe('https://b/abc.jpg');
     expect(res.headers['Cache-Control']).toContain('s-maxage');
+  });
+});
+
+describe('공유 랜딩 이미지 크기 = 여백을 더한 공유 JPEG 크기', () => {
+  // 다른 파일이 남긴 전역 fetch에 기대지 않는다(docs/TESTING.md 6절).
+  const realFetch = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = realFetch; });
+
+  test.each([
+    ['minimal', 1000, 1614],
+    ['35mm-landscape', 1614, 1000],
+  ])('%s → %i×%i', async (layout, width, height) => {
+    listMock.mockResolvedValue({
+      blobs: [
+        { pathname: 't/abc.jpg', url: 'https://b/abc.jpg' },
+        { pathname: 't/abc.json', url: 'https://b/abc.json' },
+      ],
+    });
+    const fetchMock = mock(async () => Response.json({ layout }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const { result } = await run('abc');
+    expect(fetchMock).toHaveBeenCalledWith('https://b/abc.json');
+    expect(result.props).toMatchObject({ width, height });
   });
 });
 

@@ -97,13 +97,13 @@ describe('ResultStage 뒤로가기 배선 (#258)', () => {
     expect(screen.queryByText('포스터가 없어요. 편집 화면에서 포스터를 추가해 주세요.') === null).toBe(true);
   });
 
-  // #826 S7(D11 A · D21-1 A) — 위 줄은 ‹ 하나다. 워드마크(#380의 신형 Wordmark)와 크기 줄(1960 × 3108 · JPEG)은 없다.
+  // #826 S7(D11 A · D21-1 A) — 위 줄은 ‹ 하나다. 워드마크(#380의 신형 Wordmark)와 크기 줄(가로 × 세로 · JPEG)은 없다.
   test('위 줄엔 ‹ 버튼만 있고 워드마크 · 크기 줄이 없다 (#826 S7)', async () => {
     renderStage(() => {});
     const topbar = await screen.findByTestId('result-topbar');
     expect(topbar.querySelectorAll('button').length).toBe(1);
     expect(screen.queryByLabelText('FILME') === null).toBe(true);
-    expect(screen.queryByText(/1960\s*×\s*3108/) === null).toBe(true);
+    expect(screen.queryByText(/\d{4}\s*×\s*\d{4}/) === null).toBe(true);
   });
 });
 

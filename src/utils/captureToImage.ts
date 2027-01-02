@@ -1,3 +1,4 @@
+import { exportMargins } from './layouts';
 import { POSTER_EDGE_FEATHER, parseObjectPosition, posterFeatherAxes } from './posterFeather';
 import { TEXTURE_RECIPES, gradientBitmapSvg, isNoiseRecipe, noiseTileSvg, type TextureBlend } from './textureRecipes';
 
@@ -7,6 +8,8 @@ export interface CaptureOptions {
   filename: string;
   quality?: number;
   pixelRatio?: number;
+  /** 인쇄용 샤픈. 기본 true(저장본), 화면으로 보는 공유 링크 이미지는 끈다. */
+  sharpen?: boolean;
 }
 
 // #439 실기기 진단 로그 게이트 — ?debug=1일 때만 켠다. DebugConsole(컴포넌트)이 콘솔을 패치해
@@ -14,19 +17,6 @@ export interface CaptureOptions {
 // PR #458 P1 — 이게 없으면 일반 사용자의 모든 캡처마다 내부 파이프라인 정보가 콘솔에 찍힌다).
 function isCaptureDebugEnabled(): boolean {
   return typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debug') === '1';
-}
-
-// 인쇄 기준은 CGV 포토플레이 프리미엄(항상 풀블리드)이다. 기계가 이미지를 카드보다 조금 크게 앉혀
-// 가장자리를 잘라내므로, export 결과물에만 흰 재단 여유를 둔다(#382, #847). 프리뷰는 이 함수를 거치지
-// 않는 별도 렌더 경로(TicketRenderer)라 영향 밖이다. 값의 근거: docs/PRINT_CALIBRATION.md의 CGV 프리미엄 절.
-const EXPORT_MARGIN_SHORT_PX = 20;
-const EXPORT_MARGIN_LONG_PX = 40;
-
-/** 티켓 방향에 맞춘 재단 여유. 긴 변의 양 끝이 더 많이 잘린다. */
-export function exportMargins(width: number, height: number): { x: number; y: number } {
-  return height >= width
-    ? { x: EXPORT_MARGIN_SHORT_PX, y: EXPORT_MARGIN_LONG_PX }
-    : { x: EXPORT_MARGIN_LONG_PX, y: EXPORT_MARGIN_SHORT_PX };
 }
 
 // 인쇄하면 글자 가장자리가 흐려져 저장물에만 샤픈을 살짝 준다(#847). 저장물 3px이 300dpi 기준 인쇄 점
@@ -39,8 +29,6 @@ export function sharpenLuminance(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-  amount = SHARPEN_AMOUNT,
-  radius = SHARPEN_BOX_RADIUS,
 ): void {
   const n = w * h;
   const luma = new Uint8ClampedArray(n);
@@ -48,6 +36,7 @@ export function sharpenLuminance(
   // 상자 흐림 두 번이면 가우시안에 가깝다. 가장자리는 끝 픽셀을 늘려 쓴다.
   const blurred = Uint8ClampedArray.from(luma);
   const line = new Uint8ClampedArray(Math.max(w, h));
+  const radius = SHARPEN_BOX_RADIUS;
   const size = radius * 2 + 1;
   const boxPass = (start: number, step: number, len: number) => {
     for (let i = 0; i < len; i++) line[i] = blurred[start + i * step];
@@ -63,7 +52,7 @@ export function sharpenLuminance(
     for (let x = 0; x < w; x++) boxPass(x, w, h);
   }
   for (let i = 0, j = 0; i < n; i++, j += 4) {
-    const delta = (luma[i] - blurred[i]) * amount;
+    const delta = (luma[i] - blurred[i]) * SHARPEN_AMOUNT;
     data[j] += delta;
     data[j + 1] += delta;
     data[j + 2] += delta;
@@ -526,6 +515,19 @@ function drawPosterFeathered(
 // 순수 Canvas 2D drawImage는 그 경로를 안 타 iOS에서도 확실히 그려진다.
 interface DeviceRect { x: number; y: number; w: number; h: number }
 
+// 캡처 노드는 프리뷰 배율(TicketRenderer의 transform: scale)이 걸려 있어 getBoundingClientRect가
+// 축소된 좌표를 준다. 노드 대비 '분율'로 환산하면 배율이 상쇄돼 자연(layout width/height) 좌표로
+// 되돌아온다. 거기에 export 여백을 더하고 pixelRatio를 곱해 캔버스 device px 박스를 얻는다.
+function toDeviceRect(r: DOMRect, nodeRect: DOMRect, width: number, height: number, pixelRatio: number): DeviceRect {
+  const margin = exportMargins(width, height);
+  return {
+    x: (margin.x + ((r.left - nodeRect.left) / nodeRect.width) * width) * pixelRatio,
+    y: (margin.y + ((r.top - nodeRect.top) / nodeRect.height) * height) * pixelRatio,
+    w: (r.width / nodeRect.width) * width * pixelRatio,
+    h: (r.height / nodeRect.height) * height * pixelRatio,
+  };
+}
+
 function compositeRaster(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -540,17 +542,7 @@ function compositeRaster(
   const sh = img.naturalHeight;
   if (!sw || !sh) return;
 
-  // 캡처 노드는 프리뷰 배율(TicketRenderer의 transform: scale)이 걸려 있어 getBoundingClientRect가
-  // 축소된 좌표를 준다. 노드 대비 '분율'로 환산하면 배율이 상쇄돼 자연(layout width/height) 좌표로
-  // 되돌아온다. 거기에 export 여백을 더하고 pixelRatio를 곱해 캔버스 device px 박스를 얻는다.
-  const margin = exportMargins(width, height);
-  const r = img.getBoundingClientRect();
-  const fx = (r.left - nodeRect.left) / nodeRect.width;
-  const fy = (r.top - nodeRect.top) / nodeRect.height;
-  const bx = (margin.x + fx * width) * pixelRatio;
-  const by = (margin.y + fy * height) * pixelRatio;
-  const bw = (r.width / nodeRect.width) * width * pixelRatio;
-  const bh = (r.height / nodeRect.height) * height * pixelRatio;
+  const { x: bx, y: by, w: bw, h: bh } = toDeviceRect(img.getBoundingClientRect(), nodeRect, width, height, pixelRatio);
 
   const fit = img.style.objectFit || 'fill';
   let dw: number;
@@ -659,14 +651,7 @@ async function compositeOverlay(
   const recipe = TEXTURE_RECIPES[texture];
   if (!recipe || intensity <= 0) return;
 
-  // compositeRaster와 동일한 분율 환산 — 프리뷰 scale이 걸린 getBoundingClientRect을 노드 대비
-  // 분율로 되돌려 자연 좌표 + export 여백 + device px 박스를 얻는다.
-  const margin = exportMargins(width, height);
-  const r = root.getBoundingClientRect();
-  const bx = (margin.x + ((r.left - nodeRect.left) / nodeRect.width) * width) * pixelRatio;
-  const by = (margin.y + ((r.top - nodeRect.top) / nodeRect.height) * height) * pixelRatio;
-  const bw = (r.width / nodeRect.width) * width * pixelRatio;
-  const bh = (r.height / nodeRect.height) * height * pixelRatio;
+  const { x: bx, y: by, w: bw, h: bh } = toDeviceRect(root.getBoundingClientRect(), nodeRect, width, height, pixelRatio);
 
   if (isNoiseRecipe(recipe)) {
     // 물리재질 종이결(#471) — feTurbulence 타일 SVG를 raster화해 poster 박스에 pattern으로 반복한다.
@@ -789,13 +774,7 @@ async function compositeBgPattern(
   const sh = img.naturalHeight;
   if (!sw || !sh) return;
 
-  const margin = exportMargins(width, height);
-  const toDevice = (r: DOMRect): DeviceRect => ({
-    x: (margin.x + ((r.left - nodeRect.left) / nodeRect.width) * width) * pixelRatio,
-    y: (margin.y + ((r.top - nodeRect.top) / nodeRect.height) * height) * pixelRatio,
-    w: (r.width / nodeRect.width) * width * pixelRatio,
-    h: (r.height / nodeRect.height) * height * pixelRatio,
-  });
+  const toDevice = (r: DOMRect) => toDeviceRect(r, nodeRect, width, height, pixelRatio);
   const clip = intersectRect(toDevice(layer.getBoundingClientRect()), ticketRect);
   if (!clip) return;
   const box = toDevice(inner.getBoundingClientRect());
@@ -898,7 +877,7 @@ export async function captureNodeToJpeg(
   node: HTMLElement,
   options: CaptureOptions
 ): Promise<string> {
-  const { width, height, quality = 0.95, pixelRatio = 2 } = options;
+  const { width, height, quality = 0.95, pixelRatio = 2, sharpen = true } = options;
 
   // 지연 로드(`preload:false`) 폰트에도 이 한 줄로 충분하다(#558 실측). 아이스자람체는 한줄평이
   // 실제로 그 폰트를 쓸 때만 요청되는데, 프리뷰가 debounce 280ms(`index.tsx`) 뒤 새 폰트로 렌더되고
@@ -1017,11 +996,7 @@ export async function captureNodeToJpeg(
   // 않게 한다. 포스터 조상 것은 포스터보다 먼저 칠해야 포스터가 흰 여백 위에 뜨지 않는다(#490/#495).
   const paintCarriers = (carriers: BgCarrier[]) => {
     for (const carrier of carriers) {
-      const r = carrier.el.getBoundingClientRect();
-      const bx = (margin.x + ((r.left - nodeRect.left) / nodeRect.width) * width) * pixelRatio;
-      const by = (margin.y + ((r.top - nodeRect.top) / nodeRect.height) * height) * pixelRatio;
-      const bw = (r.width / nodeRect.width) * width * pixelRatio;
-      const bh = (r.height / nodeRect.height) * height * pixelRatio;
+      const { x: bx, y: by, w: bw, h: bh } = toDeviceRect(carrier.el.getBoundingClientRect(), nodeRect, width, height, pixelRatio);
       const x = Math.max(bx, ticketRect.x);
       const y = Math.max(by, ticketRect.y);
       const w2 = Math.min(bx + bw, ticketRect.x + ticketRect.w) - x;
@@ -1082,12 +1057,14 @@ export async function captureNodeToJpeg(
   for (const img of stamps) compositeRaster(ctx, img, nodeRect, width, height, pixelRatio, ticketRect, debug);
 
   // 티켓 안쪽만 준다 — 흰 여백과의 경계까지 넣으면 잘리는 선을 따라 밝은 테가 생긴다.
-  await safeCompositeStep(ctx, 'sharpen', async () => {
-    const { x, y, w, h } = ticketRect;
-    const pixels = ctx.getImageData(x, y, w, h);
-    sharpenLuminance(pixels.data, w, h);
-    ctx.putImageData(pixels, x, y);
-  });
+  if (sharpen) {
+    await safeCompositeStep(ctx, 'sharpen', async () => {
+      const { x, y, w, h } = ticketRect;
+      const pixels = ctx.getImageData(x, y, w, h);
+      sharpenLuminance(pixels.data, w, h);
+      ctx.putImageData(pixels, x, y);
+    });
+  }
 
   const result = canvas.toDataURL('image/jpeg', quality);
   if (debug) {
