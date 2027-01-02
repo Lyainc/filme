@@ -84,3 +84,16 @@ export const LAYOUTS: readonly LayoutSpec[] = [
 export function getLayout(id: LayoutId): LayoutSpec {
   return LAYOUTS.find((l) => l.id === id) ?? LAYOUTS[0];
 }
+
+// 인쇄 기준은 CGV 포토플레이 프리미엄(항상 풀블리드)이다. 기계가 이미지를 카드보다 조금 크게 앉혀
+// 가장자리를 잘라내므로, export 결과물에만 흰 재단 여유를 둔다(#382, #847). 프리뷰는 이 함수를 거치지
+// 않는 별도 렌더 경로(TicketRenderer)라 영향 밖이다. 값의 근거: docs/PRINT_CALIBRATION.md의 CGV 프리미엄 절.
+const EXPORT_MARGIN_SHORT_PX = 20;
+const EXPORT_MARGIN_LONG_PX = 40;
+
+/** 티켓 방향에 맞춘 재단 여유. 긴 변의 양 끝이 더 많이 잘린다. */
+export function exportMargins(width: number, height: number): { x: number; y: number } {
+  return height >= width
+    ? { x: EXPORT_MARGIN_SHORT_PX, y: EXPORT_MARGIN_LONG_PX }
+    : { x: EXPORT_MARGIN_LONG_PX, y: EXPORT_MARGIN_SHORT_PX };
+}

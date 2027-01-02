@@ -5,7 +5,7 @@ import { list } from '@vercel/blob';
 import { Wordmark } from '@/components/v2/Wordmark';
 import { Eyebrow } from '@/components/v2/Eyebrow';
 import { DEFAULT_TICKET_TTL_DAYS, UNOFFICIAL_TICKET_NOTICE } from '@/utils/ticketCleanup';
-import { getLayout, LAYOUTS } from '@/utils/layouts';
+import { exportMargins, getLayout, LAYOUTS } from '@/utils/layouts';
 import { buildShareMessage } from '@/utils/shareMessage';
 import { OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from '@/utils/ogImage';
 import { cn } from '@/utils/cn';
@@ -113,6 +113,11 @@ export const getServerSideProps: GetServerSideProps<LandingProps> = async ({
     'Cache-Control',
     'public, s-maxage=3600, stale-while-revalidate=3600',
   );
+
+  // 공유 JPEG은 티켓에 인쇄 여백을 두른 크기다.
+  const margin = exportMargins(width, height);
+  width += margin.x * 2;
+  height += margin.y * 2;
 
   return { props: { imageUrl, title, pageUrl, width, height, ogImageUrl, ogDescription } };
 };

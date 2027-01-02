@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { LAYOUTS } from '../src/utils/layouts';
+import { exportMargins, LAYOUTS } from '../src/utils/layouts';
 
 // #512 — 프리뷰(브라우저 CSS 렌더)와 export 합성(captureToImage.ts)이 포스터 영역에서 실제로 같은
 // 픽셀을 내는지, 진짜 소프트웨어 canvas 2D(실제 pixel buffer + getImageData/putImageData)로 검증한다.
@@ -102,7 +102,7 @@ mock.module('html-to-image', () => ({
 // 다른 파일이 `@/utils/captureToImage`를 `mock.module`로 한 번이라도 가로채면(resultPanelShareGating)
 // 캐시를 지워도 mock 레지스트리가 먼저 잡아 같은(=이미 메모된) 인스턴스를 돌려주기 때문이다.
 // 리셋 함수는 그 인스턴스 자체의 메모를 비우므로 가로채기와 무관하게 동작한다.
-const { captureNodeToJpeg, applyCssColorFilterToPixel, exportMargins, resetCtxFilterProbeForTest } =
+const { captureNodeToJpeg, applyCssColorFilterToPixel, resetCtxFilterProbeForTest } =
   require('../src/utils/captureToImage') as typeof import('../src/utils/captureToImage');
 
 afterAll(() => {

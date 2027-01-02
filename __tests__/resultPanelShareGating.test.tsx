@@ -33,6 +33,7 @@ let captureImpl: () => Promise<string> = () => Promise.resolve('data:image/jpeg;
 let canShare = false;
 let showErrorCalls = 0;
 let downloadCalls = 0;
+let captureOptions: { sharpen?: boolean }[] = [];
 
 beforeAll(() => {
   realTicketRenderer = { ...require('@/components/TicketRenderer') };
@@ -53,7 +54,10 @@ beforeAll(() => {
     },
     // 미리 만든 파일 · 누를 때 캡처한 파일 모두 이 경로로 공유 시트에 간다(#858).
     shareTicketFile: () => shareImpl(),
-    captureNodeToJpeg: () => captureImpl(),
+    captureNodeToJpeg: (_node: unknown, options: { sharpen?: boolean }) => {
+      captureOptions.push(options);
+      return captureImpl();
+    },
   }));
   realErrorToast = { ...require('@/utils/errorToast') };
   mock.module('@/utils/errorToast', () => ({
@@ -122,6 +126,7 @@ beforeEach(() => {
   canShare = false;
   showErrorCalls = 0;
   downloadCalls = 0;
+  captureOptions = [];
   fetchCalls = [];
   fetchImpl = async () => new Response(JSON.stringify({ id: 'abc', url: '' }), { status: 200 });
   writeTextCalls = [];
@@ -187,7 +192,7 @@ describe('a3 버튼 · 고지 · 저장 통보', () => {
       expect(screen.getByTestId(id).className.includes('whitespace-nowrap')).toBe(true);
     }
     expect(screen.queryByRole('heading', { name: /FILME/ }) === null).toBe(true);
-    expect(screen.queryByText(/1960\s*×\s*3108/) === null).toBe(true);
+    expect(screen.queryByText(/\d{4}\s*×\s*\d{4}/) === null).toBe(true);
     expect(screen.queryByText(/새 티켓 만들기/) === null).toBe(true);
     expect(hasText(UNOFFICIAL_TICKET_NOTICE)).toBe(true);
     await click('링크 복사');
@@ -368,6 +373,17 @@ describe('a7 /api/ticket은 링크 · 공유 클릭에서만', () => {
     await click('링크 공유');
     await flush();
     expect(ticketCalls()).toBe(1);
+  });
+});
+
+describe('캡처 샤픈', () => {
+  test('저장은 기본값(샤픈), 링크 캡처는 sharpen:false', async () => {
+    render(stage());
+    await click('이미지 저장');
+    await flush();
+    await click('링크 복사');
+    await flush();
+    expect(captureOptions.map((o) => o.sharpen)).toEqual([undefined, false]);
   });
 });
 

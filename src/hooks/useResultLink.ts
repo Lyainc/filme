@@ -38,6 +38,7 @@ export function useResultLink({ capture, movieInfo, layout, onCopied, onFailed }
           height: layout.height,
           pixelRatio: 1,
           quality: 0.82,
+          sharpen: false,
         });
       } finally {
         // 캡처가 끝나면 가드를 놓는다 — 업로드 동안 [저장]은 버튼 비활성(permaLoading)이 막는다.

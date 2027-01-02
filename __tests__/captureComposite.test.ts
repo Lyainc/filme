@@ -399,3 +399,30 @@ describe('#471/#475 — 물리재질 종이결(noise)을 SVG-raster pattern으�
     node.remove();
   });
 });
+
+describe('샤픈 단계 — 공유 링크는 sharpen:false', () => {
+  test.each([
+    [undefined, 1],
+    [false, 0],
+  ])('sharpen=%p면 티켓 영역 픽셀 읽기 %i번', async (sharpen, expected) => {
+    const reads: number[] = [];
+    const recordingGetContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
+      const ctx = (recordingGetContext as (k: string) => unknown).call(this, kind);
+      if (!ctx) return ctx;
+      return Object.assign(ctx as object, {
+        getImageData: (_x: number, _y: number, w: number) => {
+          if (w === OPTS.width * 2) reads.push(w);
+          return { data: new Uint8ClampedArray(4) };
+        },
+        putImageData() {},
+      });
+    } as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    const node = document.createElement('div');
+    stubRect(node, 0, 0, OPTS.width, OPTS.height);
+
+    await captureNodeToJpeg(node, { ...OPTS, sharpen });
+
+    expect(reads.length).toBe(expected);
+  });
+});
